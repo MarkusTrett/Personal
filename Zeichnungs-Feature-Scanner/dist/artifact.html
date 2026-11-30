@@ -3,24 +3,24 @@
 <style>
 /* Layout: Arbeitsplatz wie am Zeichenbrett – links das Blatt, rechts die Schritte 1–5 als Positionsballons. */
 :root {
-  --bg: #eef0f1; --surface: #ffffff; --surface-2: #f5f7f8; --ink: #0b1a1f; --muted: #515a5c; --line: #cfd6d8;
-  --accent: #3c8326; --accent-ink: #ffffff; --accent-soft: #e2f0dc; --band: #285c1a; --band-ink: #ffffff;
-  --gruen: #3c8326; --gelb: #fcc300; --blau: #0069ab; --rot: #d20a42; --auf-farbe: #ffffff; --auf-gelb: #0b1a1f;
-  --ok: #2f6b1d; --warn: #7a5d00; --warn-soft: #fff3c4; --bad: #d20a42; --redact: #0b1a1f;
+  --bg: #000000; --surface: #000000; --surface-2: #0d0f10; --ink: #f1f4f5; --muted: #a3adb1; --line: #2c3235;
+  --accent: #5fb548; --accent-ink: #000000; --accent-soft: #14280f; --band: #000000; --band-ink: #ffffff;
+  --gruen: #5fb548; --gelb: #fcc300; --blau: #3f9ad6; --rot: #f04a76; --auf-farbe: #000000; --auf-gelb: #000000;
+  --ok: #5fb548; --warn: #fcc300; --warn-soft: #2e2600; --bad: #f04a76; --redact: #000; color-scheme: dark;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, "SF Mono", Menlo, monospace;
   --r: 4px;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0b1519; --surface: #14232a; --surface-2: #1b2d35; --ink: #e8eef0; --muted: #9db0b7; --line: #2b3f48;
-  --accent: #6cbf52; --accent-ink: #0b1a1f; --accent-soft: #1f3a1a; --band: #14300d; --band-ink: #ffffff;
-  --gruen: #6cbf52; --gelb: #fcc300; --blau: #4da3dc; --rot: #f0557f; --auf-farbe: #0b1a1f; --auf-gelb: #0b1a1f;
-  --ok: #6cbf52; --warn: #fcc300; --warn-soft: #3d3205; --bad: #f0557f; --redact: #000; color-scheme: dark } }
+  --bg: #000000; --surface: #000000; --surface-2: #0d0f10; --ink: #f1f4f5; --muted: #a3adb1; --line: #2c3235;
+  --accent: #5fb548; --accent-ink: #000000; --accent-soft: #14280f; --band: #000000; --band-ink: #ffffff;
+  --gruen: #5fb548; --gelb: #fcc300; --blau: #3f9ad6; --rot: #f04a76; --auf-farbe: #000000; --auf-gelb: #000000;
+  --ok: #5fb548; --warn: #fcc300; --warn-soft: #2e2600; --bad: #f04a76; --redact: #000; color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: #0b1519; --surface: #14232a; --surface-2: #1b2d35; --ink: #e8eef0; --muted: #9db0b7; --line: #2b3f48;
-  --accent: #6cbf52; --accent-ink: #0b1a1f; --accent-soft: #1f3a1a; --band: #14300d; --band-ink: #ffffff;
-  --gruen: #6cbf52; --gelb: #fcc300; --blau: #4da3dc; --rot: #f0557f; --auf-farbe: #0b1a1f; --auf-gelb: #0b1a1f;
-  --ok: #6cbf52; --warn: #fcc300; --warn-soft: #3d3205; --bad: #f0557f; --redact: #000; color-scheme: dark }
+  --bg: #000000; --surface: #000000; --surface-2: #0d0f10; --ink: #f1f4f5; --muted: #a3adb1; --line: #2c3235;
+  --accent: #5fb548; --accent-ink: #000000; --accent-soft: #14280f; --band: #000000; --band-ink: #ffffff;
+  --gruen: #5fb548; --gelb: #fcc300; --blau: #3f9ad6; --rot: #f04a76; --auf-farbe: #000000; --auf-gelb: #000000;
+  --ok: #5fb548; --warn: #fcc300; --warn-soft: #2e2600; --bad: #f04a76; --redact: #000; color-scheme: dark }
 /* Jeder Schritt hat seine Farbe: 1 Laden grün, 2 Schwärzen rot, 3 Features blau, 4 Claude gelb, 5 Ausgabe grün */
 .steps button:nth-child(1), body[data-step="1"] { --step: var(--gruen); --step-ink: var(--auf-farbe); }
 .steps button:nth-child(2), body[data-step="2"] { --step: var(--rot); --step-ink: var(--auf-farbe); }
@@ -132,7 +132,7 @@ pre { font: 11.5px/1.45 var(--mono); background: var(--surface-2); border-radius
 hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 
 .modal { position: fixed; inset: 0; background: rgba(8, 12, 16, .55); display: grid; place-items: center; padding: 16px; z-index: 50; }
-.dlg { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; width: min(640px, 100%); max-height: 92vh; overflow: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; width: min(640px, 100%); max-height: 92vh; overflow: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .dlg img { max-width: 100%; border: 1px solid var(--line); background: #fff; }
 .dlg .end { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .checkline { display: flex; gap: 8px; align-items: flex-start; }
