@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Baut aus src/ die fertigen Einzeldateien.
+
+  dist/Zeichnungs-Feature-Scanner.html  zum Herunterladen und Doppelklicken. Enthält pdf.js, Beispiel und eine
+                                        Content-Security-Policy, die jede Netzwerkverbindung verbietet.
+  dist/artifact.html                    dieselbe App für die Veröffentlichung als Claude-Artefakt (dort gibt es
+                                        den direkten Knopf zu Claude).
+"""
+import base64, glob, os
+
+W = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(W, "..")
+lies = lambda *p: open(os.path.join(R, *p), encoding="utf-8").read()
+b64 = lambda *p: base64.b64encode(open(os.path.join(R, *p), "rb").read()).decode()
+sicher = lambda js: js.replace("</script", "<\\/script")
+
+css, body = lies("src", "app.css"), lies("src", "index.html")
+app = "\n".join(lies(f) for f in sorted(glob.glob(os.path.join(R, "src", "js", "*.js"))))
+app = app.replace("if (typeof module !== 'undefined') module.exports = FS;", "")
+pdfjs = sicher(lies("vendor", "pdfjs-3.11.174", "pdf.min.js"))
+worker = sicher(lies("vendor", "pdfjs-3.11.174", "pdf.worker.min.js"))
+daten = ("window.FS_BEISPIEL_PDF='%s';window.FS_BEISPIEL_STEP='%s';" %
+         (b64("beispiel", "Flansch_MB-4711-03.pdf"), b64("beispiel", "Flansch_MB-4711-03.step")))
+
+inhalt = ("<title>Zeichnungs-Feature-Scanner</title>\n"
+          '<meta name="claude:viewport-fit-sides" content="cover">\n'
+          "<style>\n" + css + "</style>\n" + body +
+          "\n<script>/* pdf.js 3.11.174, Apache-2.0, Mozilla */\n" + pdfjs + "</script>\n"
+          "<script>/* pdf.js Worker, läuft im Hauptfenster */\n" + worker + "</script>\n"
+          "<script>" + daten + "</script>\n<script>\n" + sicher(app) + "\n</script>\n")
+
+CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; "
+       "font-src data:; connect-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'")
+lokal = ('<!doctype html>\n<html lang="de"><head><meta charset="utf-8">\n'
+         '<meta http-equiv="Content-Security-Policy" content="%s">\n'
+         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+         "<style>[hidden]{display:none!important}img{max-width:100%%}</style>\n</head><body>\n%s</body></html>\n") % (CSP, inhalt)
+
+os.makedirs(os.path.join(R, "dist"), exist_ok=True)
+for name, text in (("Zeichnungs-Feature-Scanner.html", lokal), ("artifact.html", inhalt)):
+    open(os.path.join(R, "dist", name), "w", encoding="utf-8").write(text)
+    print(name, round(len(text.encode()) / 1e6, 2), "MB")

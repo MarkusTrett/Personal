@@ -1,0 +1,176 @@
+<div class="wrap">
+  <header class="top">
+    <h1>Zeichnungs-Feature-Scanner</h1>
+    <span class="chip" id="chipNet">Lokal: nichts verlässt diesen PC</span>
+    <span class="chip bsp" id="chipBsp" hidden>Beispiel mit erfundenen Daten</span>
+    <span class="sp"></span>
+    <span class="muted" id="ver"></span>
+  </header>
+
+  <nav class="steps" role="tablist" aria-label="Schritte">
+    <button role="tab" data-step="1" id="tab1"><span class="no">1</span><span>Laden<small>PDF, STEP, Werkstoff</small></span></button>
+    <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span>Schwärzen<small id="tab2s">Kundendaten</small></span></button>
+    <button role="tab" data-step="3" id="tab3"><span class="no">3</span><span>Features<small id="tab3s">Bohrungen, Gewinde …</small></span></button>
+    <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Claude<small id="tab4s">Ablauf prüfen lassen</small></span></button>
+    <button role="tab" data-step="5" id="tab5"><span class="no">5</span><span>Ausgabe<small>Excel, GPS, PPT</small></span></button>
+  </nav>
+
+  <main class="work">
+    <section class="viewer" aria-label="Zeichnung">
+      <div class="vbar">
+        <div class="seg" role="group" aria-label="Ansicht">
+          <button id="vPdf" aria-pressed="true">Zeichnung</button><button id="vStep" aria-pressed="false">Modell</button>
+        </div>
+        <span id="pgNav" class="row"><button class="btn sm" id="pgPrev" aria-label="Vorige Seite">‹</button><span class="mono" id="pgLbl">1/1</span><button class="btn sm" id="pgNext" aria-label="Nächste Seite">›</button></span>
+        <span class="sp"></span>
+        <button class="btn sm" id="zOut" aria-label="Kleiner">−</button><button class="btn sm" id="zFit">Einpassen</button><button class="btn sm" id="zIn" aria-label="Größer">+</button>
+      </div>
+      <div class="stage" id="stage">
+        <div class="sheet" id="sheet"><canvas id="cv"></canvas><canvas id="ov"></canvas></div>
+        <div class="empty" id="noPdf" hidden>Noch keine Zeichnung geladen.<br>Zieh ein PDF auf das Feld rechts.</div>
+      </div>
+      <canvas id="c3d" hidden></canvas>
+      <div class="hint" id="vHint"></div>
+    </section>
+
+    <aside class="panel">
+      <!-- 1 -->
+      <div class="pane" id="pane1">
+        <div class="drop" id="drop">
+          <b>Zeichnung (PDF) und Modell (STEP/STP) hierher ziehen</b>
+          <span class="muted">Die Dateien werden nur in diesem Browserfenster gelesen.</span>
+          <div class="row"><button class="btn pri" id="pick">Dateien wählen</button><button class="btn" id="bsp">Beispiel laden</button></div>
+          <input type="file" id="file" accept=".pdf,.step,.stp,.p21,application/pdf" multiple hidden>
+        </div>
+        <ul class="files" id="files"></ul>
+        <div class="grp">
+          <h3>Werkstoff</h3>
+          <div class="row">
+            <label class="f">Werkstoff<input type="text" id="mat" list="matList" placeholder="z. B. 42CrMo4 oder 1.7225" autocomplete="off"></label>
+            <label class="f">Zustand / Härte<input type="text" id="matZ" placeholder="z. B. vergütet, 311 HB" autocomplete="off"></label>
+          </div>
+          <div class="row">
+            <label class="f" style="flex:0 1 130px">ISO-Gruppe<select id="iso"><option value="">offen</option><option>P</option><option>M</option><option>K</option><option>N</option><option>S</option><option>H</option></select></label>
+            <label class="f">Maschine (optional)<input type="text" id="masch" placeholder="z. B. 5-Achs-BAZ, HSK-A63" autocomplete="off"></label>
+          </div>
+          <datalist id="matList"><option value="C45 (1.0503)"><option value="42CrMo4 (1.7225)"><option value="16MnCr5 (1.7131)"><option value="S355J2 (1.0577)"><option value="1.1730 (C45U)"><option value="1.2312 (40CrMnMoS8-6)"><option value="X5CrNi18-10 (1.4301)"><option value="X2CrNiMo17-12-2 (1.4404)"><option value="EN-GJL-250"><option value="EN-GJS-400-15"><option value="AlZnMgCu1.5 (3.4365, 7075)"><option value="AlMgSi1 (3.2315, 6082)"><option value="TiAl6V4 (3.7165)"><option value="Inconel 718 (2.4668)"></datalist>
+          <p class="muted" id="matHint"></p>
+        </div>
+        <button class="btn pri" data-go="2">Weiter zum Schwärzen</button>
+      </div>
+
+      <!-- 2 -->
+      <div class="pane" id="pane2" hidden>
+        <div class="grp">
+          <h2>Kundendaten schwärzen</h2>
+          <p class="muted">Vorschläge kommen aus dem Text der Zeichnung. Logos, Stempel und alles Übersehene ziehst du mit der Maus als Rechteck auf.</p>
+          <div class="sum" id="bSum"></div>
+        </div>
+        <label class="f">Diese Begriffe immer schwärzen (Komma getrennt)<input type="text" id="begriffe" placeholder="Kundenname, Projektname …" autocomplete="off"></label>
+        <div class="row"><button class="btn sm" id="bFeld">Ganzes Schriftfeld schwärzen</button><button class="btn sm" id="bAuto">Vorschläge neu suchen</button><button class="btn sm" id="bKeine">Alle aus</button></div>
+        <ul class="blist" id="blist"></ul>
+        <div class="grp" id="stepAnonBox" hidden>
+          <h3>STEP: aus der Datei entfernt</h3>
+          <dl class="kv" id="stepAnon"></dl>
+          <p class="muted" id="stepAnonN"></p>
+        </div>
+        <div class="grp">
+          <h3>Geschwärzt speichern</h3>
+          <p class="muted">Die Seiten werden zu Bildern. Unter den Balken bleibt kein Text und keine Linie erhalten.</p>
+          <div class="row"><button class="btn" id="xPdf">PDF speichern</button><button class="btn" id="xPng">PNG speichern</button><button class="btn" id="xStep">Anonyme STEP speichern</button></div>
+        </div>
+        <button class="btn pri" data-go="3">Weiter zu den Features</button>
+      </div>
+
+      <!-- 3 -->
+      <div class="pane" id="pane3" hidden>
+        <div class="grp">
+          <h2>Features aus Zeichnung und Modell</h2>
+          <div class="sum" id="fSum"></div>
+          <p class="muted" id="fInfo"></p>
+        </div>
+        <div class="tw"><table id="ftab"><thead><tr><th>Status</th><th>Feature</th><th>Anz.</th><th>Quelle</th></tr></thead><tbody></tbody></table></div>
+        <div class="row"><button class="btn" id="xFeat">Feature-Liste als Excel</button><button class="btn" id="xCsv">als CSV</button></div>
+        <button class="btn pri" data-go="4">Weiter zu Claude</button>
+      </div>
+
+      <!-- 4 -->
+      <div class="pane" id="pane4" hidden>
+        <div class="grp">
+          <h2>Claude darüber schauen lassen</h2>
+          <p>Claude bekommt nur das geschwärzte Bild und die anonyme Feature-Liste. Daraus kommt der Ablauf mit Walter-Werkzeugliste, geprüft gegen das STEP-Inventar.</p>
+        </div>
+        <button class="btn pri big" id="claudeBtn">Claude darüber schauen lassen</button>
+        <p class="muted" id="claudeMode"></p>
+        <div class="note" id="claudeRun" hidden></div>
+        <div class="grp" id="claudeOut" hidden>
+          <h3>Ergebnis</h3>
+          <p id="cSum"></p>
+          <div id="cPruef"></div>
+        </div>
+        <details id="manuell">
+          <summary>Stattdessen selbst im Claude-Chat erledigen</summary>
+          <div class="grp" style="margin-top:8px">
+            <ol class="chk"><li>Geschwärztes Bild speichern und den Auftrag kopieren.</li><li>Beides im Claude-Chat einfügen.</li><li>Claudes Antwort (den JSON-Block) hier einfügen.</li></ol>
+            <div class="row"><button class="btn sm" id="mBild">Geschwärztes Bild speichern</button><button class="btn sm" id="mAuftrag">Auftrag kopieren</button></div>
+            <textarea id="mAntwort" placeholder='Antwort von Claude hier einfügen: {"zusammenfassung": …}'></textarea>
+            <div class="row"><button class="btn sm" id="mUeber">Antwort übernehmen</button></div>
+          </div>
+        </details>
+        <button class="btn pri" data-go="5">Weiter zur Ausgabe</button>
+      </div>
+
+      <!-- 5 -->
+      <div class="pane" id="pane5" hidden>
+        <div class="grp">
+          <h2>Werkzeugliste</h2>
+          <p class="muted" id="planSrc"></p>
+        </div>
+        <div class="tw"><table id="ptab"><thead><tr><th>Pos.</th><th>Werkzeuggruppe</th><th>GPS-Daten</th></tr></thead><tbody></tbody></table></div>
+        <button class="btn pri big" id="xXlsx">Projekt-Excel speichern</button>
+        <p class="muted">Tabelle1 im Aufbau deiner Projektliste (Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten), dazu Arbeitsplan, Schnittdaten, Features und Prüfung.</p>
+        <hr>
+        <div class="grp">
+          <h2>Walter GPS</h2>
+          <p class="muted">GPS läuft bei Claude am Windows-PC mit dem Skill walter-gps-schnittdaten. Der Knopf kopiert den fertigen Auftrag mit Werkstoff und Werkzeugliste. Die Excel hängst du dort an.</p>
+          <button class="btn big" id="gpsBtn">Walter GPS: Auftrag kopieren</button>
+          <details><summary>Auftrag ansehen</summary><pre id="gpsTxt"></pre></details>
+          <label class="f">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>
+          <div class="row"><button class="btn sm" id="gpsLoad">Werte einlesen</button><span class="muted" id="gpsMsg"></span></div>
+        </div>
+        <hr>
+        <div class="grp">
+          <h2>PowerPoint</h2>
+          <p class="muted">Die PPT entsteht ebenfalls am Windows-PC, mit den Skills walter-werkzeugplan-ppt und walter-ppt-praesentationsreif. Excel und geschwärztes PDF dort anhängen.</p>
+          <button class="btn big" id="pptBtn">PPT: Auftrag kopieren</button>
+          <details><summary>Auftrag ansehen</summary><pre id="pptTxt"></pre></details>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal" id="matDlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="matDlgT">
+    <h2 id="matDlgT">Welcher Werkstoff ist es?</h2>
+    <p class="muted" id="matDlgHint">Der Werkstoff bestimmt die Werkzeugsorte und später die GPS-Schnittdaten.</p>
+    <div class="row">
+      <label class="f">Werkstoff<input type="text" id="dMat" list="matList" autocomplete="off"></label>
+      <label class="f">Zustand / Härte<input type="text" id="dMatZ" placeholder="z. B. geglüht, 230 HB" autocomplete="off"></label>
+    </div>
+    <div class="end"><button class="btn" id="dSkip">Später</button><button class="btn pri" id="dOk">Übernehmen</button></div>
+  </div>
+</div>
+
+<div class="modal" id="relDlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="relT">
+    <h2 id="relT">Freigabe: Das geht an Claude</h2>
+    <p class="muted">Bitte prüfen, ob auf dem Bild noch Kundendaten zu sehen sind. Gesendet wird nur, was hier steht.</p>
+    <div id="relImgs" class="grp"></div>
+    <details><summary>Anonyme Daten ansehen (<span id="relN"></span>)</summary><pre id="relData"></pre></details>
+    <div class="note warn" id="relWarn" hidden></div>
+    <label class="checkline"><input type="checkbox" id="relOk"><span>Ich habe das Bild geprüft. Es sind keine Kundendaten mehr zu sehen.</span></label>
+    <div class="end"><button class="btn" id="relNo">Abbrechen</button><button class="btn pri" id="relGo" disabled>Jetzt an Claude senden</button></div>
+  </div>
+</div>
+<div id="toast" hidden role="status"></div>
