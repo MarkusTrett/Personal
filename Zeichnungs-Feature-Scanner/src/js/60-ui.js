@@ -78,6 +78,7 @@
   /* ================= Rechnen: Features, Abgleich, Plan ================= */
   function rechnen() {
     S.zfeats = []; S.zinfo = {};
+    if (!S.pdf && !S.step) { S.merged = []; S.plan = null; return; }
     if (S.pdf) {
       const frei = []; S.pdf.pages.forEach(p => p.phrasen.forEach(ph => { if (!verdeckt(ph, p.nr)) frei.push(ph); }));
       const r = FS.zeichnungLesen(frei); S.zfeats = r.feats; S.zinfo = r.info;
@@ -91,11 +92,12 @@
   /* ================= Ansicht ================= */
   const cv = $('cv'), ov = $('ov');
   async function zeichne() {
-    const hat = !!S.pdf, pdfAn = S.ansicht === 'pdf';
-    $('stage').hidden = !pdfAn; $('c3d').hidden = pdfAn; $('vPdf').setAttribute('aria-pressed', pdfAn); $('vStep').setAttribute('aria-pressed', !pdfAn);
-    $('pgNav').hidden = !pdfAn || !hat || S.pdf.pages.length < 2; ['zOut', 'zFit', 'zIn'].forEach(i => { $(i).hidden = !pdfAn; });
-    $('sheet').hidden = !hat; $('noPdf').hidden = hat;
-    if (!pdfAn) { zeichne3d(); hint(); return; }
+    const hat = !!S.pdf, hatS = !!S.step, pdfAn = S.ansicht === 'pdf';
+    const tPdf = pdfAn && !hat, tStep = (!pdfAn && !hatS) || (tPdf && !hatS);
+    $('leer').hidden = !(tPdf || tStep); $('upPdf').hidden = !tPdf; $('upStep').hidden = !tStep;
+    $('stage').hidden = !pdfAn || !hat; $('c3d').hidden = pdfAn || !hatS; $('vPdf').setAttribute('aria-pressed', pdfAn); $('vStep').setAttribute('aria-pressed', !pdfAn);
+    $('pgNav').hidden = !pdfAn || !hat || S.pdf.pages.length < 2; ['zOut', 'zFit', 'zIn'].forEach(i => { $(i).hidden = !pdfAn || !hat; });
+    if (!pdfAn) { if (hatS) zeichne3d(); hint(); return; }
     if (!hat) { hint(); return; }
     const p = S.pdf.pages[S.page];
     if (S.fit) { const breit = $('stage').clientWidth - 22; S.zoom = Math.max(0.2, breit / p.w); }
@@ -120,8 +122,9 @@
   }
   function hint() {
     const h = $('vHint');
-    if (S.ansicht === 'step') h.textContent = S.step ? `Drahtmodell aus der anonymisierten STEP-Datei. Ziehen dreht die Ansicht. Rohteil: ${S.step.rohteil} mm.` : 'Kein STEP-Modell geladen.';
-    else if (!S.pdf) h.textContent = '';
+    if (!S.pdf && !S.step) h.textContent = 'Die Dateien werden nur in diesem Browserfenster gelesen. Zum Ausprobieren gibt es rechts ein Beispiel.';
+    else if (S.ansicht === 'step') h.textContent = S.step ? `Drahtmodell aus der anonymisierten STEP-Datei. Ziehen dreht die Ansicht. Rohteil: ${S.step.rohteil} mm.` : 'Kein STEP-Modell geladen.';
+    else if (!S.pdf) h.textContent = 'Noch keine Zeichnung geladen. Ohne Zeichnung fehlen Passungen, Gewinde und Toleranzen.';
     else if (S.schritt === 2) h.textContent = 'Mit der Maus ein Rechteck aufziehen, um zu schwärzen. Klick auf einen Balken schaltet ihn aus und wieder ein.';
     else if (S.schritt === 3) h.textContent = 'Klick auf eine Zeile rechts zeigt die Stelle in der Zeichnung.';
     else h.textContent = 'Schwarze Balken zeigen, was beim Speichern und Senden unkenntlich ist.';
@@ -196,6 +199,8 @@
         + ((p.stimmig || []).length ? `<h3 style="margin-top:10px">Geprüft und stimmig</h3><ul class="chk">${li(p.stimmig)}</ul>` : '') + ((p.offen || []).length ? `<h3 style="margin-top:10px">Offen</h3><ul class="chk">${li(p.offen)}</ul>` : '');
     }
     // 5
+    if (!S.plan) { $('planSrc').textContent = 'Noch nichts geladen. Die Werkzeugliste entsteht, sobald eine Zeichnung oder ein STEP da ist.'; $('ptab').tBodies[0].innerHTML = ''; $('gpsTxt').textContent = $('pptTxt').textContent = ''; }
+    ['xXlsx', 'gpsBtn', 'pptBtn', 'gpsLoad', 'xFeat', 'xCsv'].forEach(i => { $(i).disabled = !S.plan; });
     if (S.plan) {
       $('planSrc').textContent = S.planClaude ? 'Ablauf von Claude, geprüft gegen das STEP-Inventar. Bestellcodes sind Kandidaten.' : 'Rohentwurf nach festen Regeln, ohne KI. Mit „Claude darüber schauen lassen“ wird daraus ein geprüfter Ablauf.';
       $('ptab').tBodies[0].innerHTML = S.plan.werkzeuge.map(w => `<tr><td class="num">${w.pos}</td><td><b>${esc(w.name)}</b><span class="sub mono">${esc(w.komponenten.map(k => k.bezeichnung).join(' · ') || w.familie || '')}</span>${w.hinweis ? '<span class="sub">' + esc(w.hinweis) + '</span>' : ''}</td><td>${w.gps && w.gps.vc != null ? '<span class="mono">' + esc(FS.gpsText(w)) + '</span>' : '<span class="st info">offen</span>'}${w.gps && w.gps.meldung ? '<span class="sub">' + esc(w.gps.meldung) + '</span>' : ''}</td></tr>`).join('');
@@ -276,9 +281,11 @@
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { schritt(+b.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   $('pick').onclick = () => $('file').click(); $('file').onchange = e => { dateien(e.target.files); e.target.value = ''; };
   $('bsp').onclick = () => beispielLaden();
+  $('upPdf').onclick = () => $('filePdf').click(); $('upStep').onclick = () => $('fileStep').click();
+  ['filePdf', 'fileStep'].forEach(i => { $(i).onchange = e => { dateien(e.target.files); e.target.value = ''; }; });
   const drop = $('drop');
-  ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.relatedTarget === null) drop.classList.remove('over'); }));
+  ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); $('upPdf').classList.add('over'); $('upStep').classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.relatedTarget === null) [drop, $('upPdf'), $('upStep')].forEach(x => x.classList.remove('over')); }));
   document.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { schritt(1); dateien(e.dataTransfer.files); } });
   const matChange = () => { S.werkstoff = $('mat').value.trim(); S.zustand = $('matZ').value.trim(); S.iso = FS.isoGruppe(S.werkstoff) || $('iso').value; $('iso').value = S.iso; store.set('mat', S.werkstoff); matHint(); rechnen(); listen(); };
   $('mat').onchange = matChange; $('matZ').onchange = () => { S.zustand = $('matZ').value.trim(); listen(); }; $('iso').onchange = () => { S.iso = $('iso').value; matHint(); rechnen(); listen(); }; $('masch').onchange = () => { S.maschine = $('masch').value.trim(); };
@@ -320,5 +327,5 @@
   $('begriffe').value = store.get('begriffe');
   $('ver').textContent = lokal ? 'lokale Datei' : '';
   if (!lokal) FS.capBereit = Promise.all([window.claude.use('sample').then(s => { FS.cap.sample = s; }), window.claude.use('downloads').then(d => { FS.cap.downloads = d; })]).catch(() => {});
-  beispielLaden().catch(e => { console.error(e); FS.toast('Start fehlgeschlagen: ' + (e.message || e), 9000); listen(); });
+  rechnen(); alles();
 })();

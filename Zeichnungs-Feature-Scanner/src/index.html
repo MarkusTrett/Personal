@@ -27,7 +27,12 @@
       </div>
       <div class="stage" id="stage">
         <div class="sheet" id="sheet"><canvas id="cv"></canvas><canvas id="ov"></canvas></div>
-        <div class="empty" id="noPdf" hidden>Noch keine Zeichnung geladen.<br>Zieh ein PDF auf das Feld rechts.</div>
+      </div>
+      <div class="leer" id="leer" hidden>
+        <button class="up" id="upPdf" type="button"><span class="ext">PDF</span><b>PDF hier hochladen</b><span class="muted">Bauteilzeichnung hineinziehen oder klicken</span></button>
+        <button class="up" id="upStep" type="button"><span class="ext">STEP</span><b>STEP oder STP hier hochladen</b><span class="muted">3D-Modell hineinziehen oder klicken</span></button>
+        <input type="file" id="filePdf" accept=".pdf,application/pdf" hidden>
+        <input type="file" id="fileStep" accept=".step,.stp,.p21" hidden>
       </div>
       <canvas id="c3d" hidden></canvas>
       <div class="hint" id="vHint"></div>
