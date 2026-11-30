@@ -119,7 +119,7 @@
       else { c.setLineDash([5, 4]); c.lineWidth = 1.5; c.strokeStyle = '#b3261e'; c.strokeRect(b.x * k, b.y * k, b.w * k, b.h * k); c.setLineDash([]); }
       if (S.selBox === b.id) { c.lineWidth = 3; c.strokeStyle = '#e8590c'; c.strokeRect(b.x * k - 2, b.y * k - 2, b.w * k + 4, b.h * k + 4); }
     });
-    if (S.selFeat) { c.lineWidth = 3; c.strokeStyle = '#0a8f98'; c.fillStyle = 'rgba(10,143,152,.14)';
+    if (S.selFeat) { c.lineWidth = 3; c.strokeStyle = '#1d1d1b'; c.fillStyle = 'rgba(255,204,0,.38)';
       S.zfeats.filter(z => S.selFeat.includes(z.id) && z.seite === p.nr).forEach(z => { const r = [z.box.x * k - 5, z.box.y * k - 5, z.box.w * k + 10, z.box.h * k + 10]; c.fillRect(...r); c.strokeRect(...r); }); }
     if (temp) { c.fillStyle = 'rgba(12,15,18,.55)'; c.fillRect(temp.x * k, temp.y * k, temp.w * k, temp.h * k); }
   }
