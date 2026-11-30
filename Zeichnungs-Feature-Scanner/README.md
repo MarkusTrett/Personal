@@ -20,8 +20,8 @@ Rohentwurf für Arbeitsplan und Walter-Werkzeugliste macht.
    drehfraes-bearbeitungsplan, walter-werkzeug-pruefen (walter-tools.com), walter-werkzeuge-optimieren,
    bearbeitung-gegen-step-pruefen, sandvik-fable-onlinehilfe und walter-projektliste-excel. **Schnellanalyse:**
    Claude antwortet direkt im Artefakt, ohne Website und ohne Skills. Die Antwort wird jeweils wieder eingefügt.
-5. **Ausgabe** – Projekt-Excel im Aufbau der Walter-Projektliste (Tabelle1: Pos., SAP, Stk., Gruppennummer,
-   Name, GPS-Daten; dazu Arbeitsplan, Schnittdaten, Features, Prüfung STEP, Gegenprüfung).
+5. **Ausgabe** – Projekt-Excel im Aufbau der Walter-Projektliste (Tabelle1: Pos, SAP Nummer, Gruppennummer,
+   Bestellbezeichnung, Bemerkungen; GPS-Werte stehen in den Bemerkungen der Gruppenzeile; dazu Arbeitsplan, Schnittdaten, Features, Prüfung STEP, Gegenprüfung).
    **Gegenprüfung:** Die fertige Liste wird rückwärts gegen Zeichnung und STEP geprüft: jede Zeile gegen ein
    Feature (Durchmesser, Tiefe, Anzahl, Werkzeug passt) und jedes Feature gegen die Liste. Das machen feste
    Regeln (immer) und ein zweiter Auftrag an Claude (nach der Freigabe).
