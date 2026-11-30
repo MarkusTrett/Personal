@@ -71,6 +71,7 @@ p { margin: 0; } .muted { color: var(--muted); } .mono { font-family: var(--mono
 .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
 .btn.pri:hover { border-color: var(--accent-ink); }
 .btn.big { padding: 11px 16px; font-size: 15px; width: 100%; }
+.btn .no { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); border: 1.5px solid var(--accent-ink); font: 600 12px var(--mono); margin-right: 8px; vertical-align: -3px; }
 .btn.sm { padding: 3px 8px; font-size: 12.5px; font-weight: 500; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 4px var(--accent); }
@@ -111,6 +112,8 @@ td .sub { color: var(--muted); font-size: 12px; display: block; }
 .sum { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
 .sum b { font: 650 15px var(--mono); }
 ol.chk, ul.chk { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+ol.gl { list-style: none; padding-left: 0; max-height: 320px; overflow: auto; }
+ol.gl li { border-left: 3px solid var(--line); padding-left: 8px; }
 details > summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 details pre { margin: 6px 0 0; }
 pre { font: 11.5px/1.45 var(--mono); background: var(--surface-2); border-radius: var(--r); padding: 8px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; margin: 0; }

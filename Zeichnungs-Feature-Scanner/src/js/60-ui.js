@@ -88,6 +88,7 @@
     }
     S.merged = FS.abgleich(S.zfeats, S.step);
     const dz = S.step && S.step.bohrungen.find(b => b.durch);
+    S.dicke = dz ? dz.tiefe : null;
     S.regelPlan = FS.planEntwurf(S.merged, { iso: S.iso, rohteil: S.step ? S.step.rohteil : '', dicke: dz ? dz.tiefe : null });
     if (S.planClaude) { const alt = S.planClaude.werkzeuge; S.plan = S.planClaude; void alt; } else { const altGps = S.plan && S.plan.quelle === S.regelPlan.quelle ? S.plan.werkzeuge : []; S.plan = S.regelPlan; S.plan.werkzeuge.forEach(w => { const a = altGps.find(x => x.pos === w.pos && x.name === w.name); if (a && a.gps) w.gps = a.gps; }); }
   }
@@ -203,12 +204,26 @@
     }
     // 5
     if (!S.plan) { $('planSrc').textContent = 'Noch nichts geladen. Die Werkzeugliste entsteht, sobald eine Zeichnung oder ein STEP da ist.'; $('ptab').tBodies[0].innerHTML = ''; $('gpsTxt').textContent = $('pptTxt').textContent = ''; }
-    ['xXlsx', 'gpsBtn', 'pptBtn', 'gpsLoad', 'xFeat', 'xCsv'].forEach(i => { $(i).disabled = !S.plan; });
+    ['xXlsx', 'gpsBtn', 'pptBtn', 'cvBtn', 'gpsLoad', 'xFeat', 'xCsv'].forEach(i => { $(i).disabled = !S.plan; });
+    $('gegenBox').hidden = !S.plan;
     if (S.plan) {
-      $('planSrc').textContent = S.planClaude ? 'Ablauf von Claude, geprüft gegen das STEP-Inventar. Bestellcodes sind Kandidaten.' : 'Rohentwurf nach festen Regeln, ohne KI. Mit „Claude darüber schauen lassen“ wird daraus ein geprüfter Ablauf.';
-      $('ptab').tBodies[0].innerHTML = S.plan.werkzeuge.map(w => `<tr><td class="num">${w.pos}</td><td><b>${esc(w.name)}</b><span class="sub mono">${esc(w.komponenten.map(k => k.bezeichnung).join(' · ') || w.familie || '')}</span>${w.hinweis ? '<span class="sub">' + esc(w.hinweis) + '</span>' : ''}</td><td>${w.gps && w.gps.vc != null ? '<span class="mono">' + esc(FS.gpsText(w)) + '</span>' : '<span class="st info">offen</span>'}${w.gps && w.gps.meldung ? '<span class="sub">' + esc(w.gps.meldung) + '</span>' : ''}</td></tr>`).join('');
-      $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S);
+      const L = FS.gegenLokal(S), C = S.gegenClaude ? S.gegenClaude.eintraege : [], alle = C.concat(L), z = FS.gegenZaehlen(alle), SN = { falsch: 'falsch', fehlt: 'fehlt', offen: 'offen', ok: 'ok' };
+      $('gSum').innerHTML = `<span><b>${z.fehler}</b> Abweichungen</span><span><b>${z.offen}</b> offen</span><span><b>${z.ok}</b> in Ordnung</span>`;
+      $('gInfo').textContent = S.gegenClaude ? (S.gegenClaude.ergebnis || 'Claude und die Regelprüfung haben jede Zeile gegen Zeichnung und STEP geprüft.') : (S.planClaude ? 'Die Gegenprüfung durch Claude fehlt noch für diesen Stand. Bisher nur Regelprüfung.' : 'Regelprüfung ohne KI: Durchmesser, Anzahl und Tiefe jeder Zeile gegen Zeichnung und STEP, und umgekehrt.');
+      const zeig = alle.filter(x => x.status !== 'ok');
+      $('gList').innerHTML = zeig.length ? zeig.map(x => `<li><span class="st ${x.status === 'offen' ? 'info' : 'warn'}">${SN[x.status]}</span> ${x.zeile ? '<span class="mono">' + esc(x.zeile) + '</span> ' : ''}<b>${esc(x.feature)}</b> <span class="src">${esc(x.quelle)}</span><br>${esc(x.befund)}${x.vorschlag ? '<br><span class="muted">Vorschlag: ' + esc(x.vorschlag) + '</span>' : ''}</li>`).join('') : '<li>Keine Abweichung gefunden. Jede Zeile hat ein passendes Feature, jedes Feature eine Zeile.</li>';
+      $('gRun').hidden = !FS.cap.sample; $('gRun').textContent = S.gegenClaude ? 'Gegenprüfung durch Claude wiederholen' : 'Gegenprüfung durch Claude starten';
     }
+    if (S.plan) {
+      $('planSrc').textContent = S.planClaude ? 'Ablauf von Claude. Bestellcodes sind Kandidaten.' : 'Rohentwurf nach festen Regeln, ohne KI. Mit „Claude darüber schauen lassen“ wird daraus ein geprüfter Ablauf.';
+      $('ptab').tBodies[0].innerHTML = S.plan.werkzeuge.map(w => `<tr><td class="num">${w.pos}</td><td><b>${esc(w.name)}</b><span class="sub mono">${esc(w.komponenten.map(k => k.bezeichnung).join(' · ') || w.familie || '')}</span>${w.hinweis ? '<span class="sub">' + esc(w.hinweis) + '</span>' : ''}</td><td>${w.gps && w.gps.vc != null ? '<span class="mono">' + esc(FS.gpsText(w)) + '</span>' : '<span class="st info">offen</span>'}${w.gps && w.gps.meldung ? '<span class="sub">' + esc(w.gps.meldung) + '</span>' : ''}</td></tr>`).join('');
+      kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
+    }
+  }
+  function kdLesen() {
+    S.kd = { kunde: $('kdKunde').value.trim(), teil: $('kdTeil').value.trim(), zng: $('kdZng').value.trim(), proj: $('kdProj').value.trim(), mit: $('kdMit').checked };
+    $('kdOhne').hidden = S.kd.mit;
+    $('kdListe').textContent = FS.KD_FELDER.map(f => f[1] + '  →  ' + (S.kd[f[0]] || '(leer)')).join('\n');
   }
   async function alles() { listen(); await zeichne(); }
 
@@ -264,7 +279,8 @@
       const opt = { modelTier: 'complex', signal: abbr.signal, cache: false, onText: ({ text }) => { const t = $('runT'); if (t) t.textContent = `Claude schreibt den Ablauf … (${text.length} Zeichen)`; } };
       if (relBilder.length) opt.images = relBilder;
       const j = await FS.cap.sample.json(FS.claudeAuftrag(S, relBilder.length > 0), opt);
-      S.gesendet = true; uebernehmen(j); run.hidden = true;
+      S.gesendet = true; uebernehmen(j);
+      await gegenClaude(run); run.hidden = run.className === 'note';
     } catch (e) {
       const code = e && e.code, T = { not_granted: 'Du hast die Freigabe für Claude abgelehnt. Es wurde nichts gesendet.', cancelled: 'Abgebrochen.', rate_limited: 'Gerade zu viele Anfragen. Bitte in einer Minute noch einmal versuchen.', images_unavailable: 'In dieser Ansicht können keine Bilder gesendet werden. Nutze den Weg über den Chat weiter unten.', image_rejected: 'Das Bild wurde nicht angenommen. Nutze den Weg über den Chat weiter unten.', prompt_too_large: 'Die Feature-Liste ist zu groß für eine Anfrage.', invalid_json: 'Claude hat geantwortet, aber nicht im erwarteten Format. Die Antwort steht unten im Textfeld, du kannst sie prüfen und übernehmen.' };
       if (code !== 'not_granted' && code !== 'cancelled') S.gesendet = true;
@@ -273,8 +289,21 @@
     }
     $('claudeBtn').disabled = false; listen();
   }
+  async function gegenClaude(run) {                           // zweiter Auftrag: Liste rückwärts gegen Zeichnung und STEP
+    if (!FS.cap.sample || !S.plan) return;
+    if (!run) { run = $('claudeRun'); run.hidden = false; run.className = 'note'; run.innerHTML = '<span class="spin"></span><span id="runT"></span>'; if (!relBilder.length) relBilder = await claudeBilder(900000, 3); }
+    const t = $('runT'); if (t) t.textContent = 'Ablauf steht. Claude prüft die Liste jetzt rückwärts gegen Zeichnung und STEP …';
+    try {
+      const opt = { modelTier: 'complex', cache: false, signal: abbr ? abbr.signal : undefined, onText: ({ text }) => { const x = $('runT'); if (x) x.textContent = `Gegenprüfung läuft … (${text.length} Zeichen)`; } };
+      if (relBilder.length) opt.images = relBilder;
+      S.gegenClaude = FS.gegenAntwort(await FS.cap.sample.json(FS.gegenAuftrag(S, relBilder.length > 0), opt), S); S.gesendet = true;
+      const z = FS.gegenZaehlen(S.gegenClaude.eintraege); FS.toast(z.fehler ? `Gegenprüfung: ${z.fehler} Abweichung(en). Details unter „Ausgabe“.` : 'Gegenprüfung ohne Abweichung.', 7000);
+      run.className = 'note'; run.hidden = true;
+    } catch (e) { run.className = 'note warn'; run.hidden = false; run.textContent = 'Der Ablauf wurde übernommen, aber die Gegenprüfung durch Claude ist nicht durchgelaufen' + (e && e.code === 'cancelled' ? ' (abgebrochen).' : '. Unter „Ausgabe“ kannst du sie wiederholen.'); }
+    listen();
+  }
   function uebernehmen(j) {
-    const r = FS.claudeAntwort(j); S.planClaude = r.plan; S.plan = r.plan; S.pruefung = r.pruefung; S.zusammenfassung = r.zusammenfassung;
+    const r = FS.claudeAntwort(j); S.gegenClaude = null; S.planClaude = r.plan; S.plan = r.plan; S.pruefung = r.pruefung; S.zusammenfassung = r.zusammenfassung;
     listen(); FS.toast(`Ablauf übernommen: ${r.plan.werkzeuge.length} Werkzeuggruppen, ${r.plan.arbeitsplan.length} Arbeitsschritte.`);
   }
 
@@ -320,9 +349,15 @@
   $('relNo').onclick = () => { $('relDlg').hidden = true; }; $('relGo').onclick = senden;
   $('mBild').onclick = async () => { if (!S.pdf) { FS.toast('Keine Zeichnung geladen.'); return; } const b = await claudeBilder(null, 3); for (let i = 0; i < b.length; i++) await FS.speichern(`Zeichnung_geschwaerzt_S${i + 1}.jpg`, b[i]); };
   $('mAuftrag').onclick = async () => { FS.toast(await FS.kopieren(FS.claudeAuftrag(S, !!S.pdf)) ? 'Auftrag kopiert. Im Claude-Chat einfügen und das geschwärzte Bild anhängen.' : 'Kopieren hat nicht geklappt.'); };
+  $('gRun').onclick = async () => { if (!S.gesendet) { FS.toast('Bitte zuerst unter „Claude“ die Freigabe erteilen.'); schritt(4); return; } abbr = new AbortController(); schritt(4); await gegenClaude(); schritt(5); };
+  $('gAuftrag').onclick = async () => { FS.toast(await FS.kopieren(FS.gegenAuftrag(S, !!S.pdf)) ? 'Prüfauftrag kopiert. Im Claude-Chat mit dem geschwärzten Bild einfügen.' : 'Kopieren hat nicht geklappt.'); };
+  $('gUeber').onclick = () => { try { S.gegenClaude = FS.gegenAntwort($('gAntwort').value, S); listen(); FS.toast('Gegenprüfung übernommen.'); } catch (e) { FS.toast(e.message, 6000); } };
   $('mUeber').onclick = () => { try { uebernehmen($('mAntwort').value); } catch (e) { FS.toast(e.message, 6000); } };
   $('gpsBtn').onclick = async () => { FS.toast(await FS.kopieren(FS.gpsAuftrag(S)) ? 'Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.' : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
-  $('pptBtn').onclick = async () => { FS.toast(await FS.kopieren(FS.pptAuftrag(S)) ? 'Auftrag kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.' : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
+  ['kdKunde', 'kdTeil', 'kdZng', 'kdProj'].forEach(i => { $(i).oninput = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); }; }); $('kdMit').onchange = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); };
+  $('kdCopy').onclick = async () => { FS.toast(await FS.kopieren($('kdListe').textContent) ? 'Liste kopiert.' : 'Kopieren hat nicht geklappt.'); };
+  $('cvBtn').onclick = async () => { FS.toast(await FS.kopieren(FS.cutviewAuftrag(S)) ? 'Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.' : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
+  $('pptBtn').onclick = async () => { kdLesen(); FS.toast(await FS.kopieren(FS.pptAuftrag(S)) ? (S.kd.mit ? 'Auftrag mit Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.' : 'Auftrag ohne Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.') : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
   $('gpsLoad').onclick = () => { try { const r = FS.gpsEinlesen($('gpsIn').value, S.plan.werkzeuge); $('gpsMsg').textContent = `${r.n} Pos. übernommen` + (r.fehlt.length ? `, unbekannt: ${r.fehlt.join(', ')}` : ''); listen(); } catch (e) { $('gpsMsg').textContent = e.message; } };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
 

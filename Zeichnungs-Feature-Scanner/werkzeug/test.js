@@ -32,4 +32,18 @@ assert.strictEqual(M.find(m => m.kern === 6.8).typ, 'Gewinde');
 assert.strictEqual(M.find(m => m.text === 'M10').status, 'warn');
 const plan = FS.planEntwurf(M, { iso: 'P', rohteil: g.rohteil, dicke: 20 });
 assert(plan.werkzeuge.length > 5 && plan.arbeitsplan.every(p => plan.werkzeuge.some(w => w.pos === p.pos)));
+require(path.join(R, 'src/js/45-gegen.js'));
+const S = { merged: M, step: g, plan, dicke: 20, zinfo: {} };
+let G = FS.gegenLokal(S);
+assert(G.some(x => x.status === 'offen' && /Anzahl|weichen ab/.test(x.befund)), 'Abweichung Zeichnung/STEP muss offen erscheinen');
+// Fehler einbauen: falscher Durchmesser, falsche Anzahl, fehlendes Gewinde
+const p2 = JSON.parse(JSON.stringify(plan)); const b66 = p2.werkzeuge.find(w => w.dc === 6.6); b66.dc = 6.5;
+p2.arbeitsplan.find(p => /Ø6,8/.test(p.bearbeitung)).anzahl = 1;
+const gi = p2.werkzeuge.findIndex(w => /Gewinde M8/.test(w.name)); const gpos = p2.werkzeuge[gi].pos; p2.werkzeuge.splice(gi, 1); p2.arbeitsplan = p2.arbeitsplan.filter(p => p.pos !== gpos);
+G = FS.gegenLokal({ merged: M, step: g, plan: p2, dicke: 20 });
+assert(G.some(x => x.status === 'falsch' && /Ø6,5 kommt weder/.test(x.befund)), 'falscher Ø nicht erkannt');
+assert(G.some(x => /Bohrung Ø6,6/.test(x.feature) && x.status !== 'ok'), 'fehlender Bohrer nicht erkannt');
+assert(G.some(x => x.status === 'falsch' && /Anzahl im Arbeitsplan 1/.test(x.befund)), 'falsche Anzahl nicht erkannt');
+assert(G.some(x => x.status === 'fehlt' && /Gewinde/.test(x.feature)), 'fehlendes Gewinde nicht erkannt');
+assert(FS.gegenAntwort('{"ergebnis":"x","zeilen":[{"zeile":"Pos. 10","status":"ok"}]}', S).eintraege.some(x => x.status === 'offen' && /kein Prüfergebnis/.test(x.befund)));
 console.log('alle Tests bestanden');

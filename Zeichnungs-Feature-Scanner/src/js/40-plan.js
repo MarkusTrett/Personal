@@ -210,6 +210,12 @@
     (pf.nicht_passend || []).forEach((x, i) => pr.push([{ v: 'Was nicht passt', s: 'x' }, w((i + 1) + '. ' + (x.feature || '')), x.quelle || '', w(x.befund || ''), w(x.vorschlag || '')]));
     (pf.stimmig || []).forEach(x => pr.push(['Geprüft und stimmig', w(typeof x === 'string' ? x : x.feature || '')]));
     (pf.offen || []).forEach(x => pr.push(['Offen', w(typeof x === 'string' ? x : x.feature || '')]));
+    const SN = { falsch: 'falsch', fehlt: 'fehlt', offen: 'offen', ok: 'in Ordnung' };
+    const gp = [[h('Geprüft von'), h('Status'), h('Zeile'), h('Feature / Werkzeug'), h('Befund'), h('Vorschlag')]];
+    const gz = S.gegenClaude ? S.gegenClaude.eintraege : [];
+    if (S.gegenClaude && S.gegenClaude.ergebnis) gp.push(['Claude', '', '', { v: 'Gesamturteil', s: 'b' }, w(S.gegenClaude.ergebnis)]);
+    if (!S.gegenClaude) gp.push(['Claude', { v: 'nicht gelaufen', s: 'x' }, '', '', w('Die Gegenprüfung durch Claude wurde für diesen Stand nicht ausgeführt. Unten steht nur die Regelprüfung.')]);
+    gz.concat(FS.gegenLokal(S)).forEach(x => gp.push([x.quelle, x.status === 'ok' ? SN.ok : { v: SN[x.status], s: 'x' }, x.zeile, w(x.feature), w(x.befund), w(x.vorschlag)]));
     const info = [[{ v: 'Zeichnungs-Feature-Scanner', s: 't' }], ['Erstellt', new Date().toLocaleString('de-AT')], ['Bauteil', S.bauteil || 'Bauteil'], ['Werkstoff', S.werkstoff || 'offen'], ['Zustand / Härte', S.zustand || ''], ['ISO-Gruppe', S.iso || ''], ['Rohteil (aus STEP)', S.step ? S.step.rohteil : ''], ['Arbeitsplan von', S.plan.quelle], [],
       [w('Entwurf. Bestellcodes und Familien sind Vorschläge und mit dem Skill walter-werkzeug-pruefen auf walter-tools.com zu bestätigen. SAP-Nummern werden nicht geraten und bleiben leer. Schnittdaten kommen aus Walter GPS (Skill walter-gps-schnittdaten).')],
       [w('Kundendaten: Diese Datei enthält keine Angaben aus dem Schriftfeld und keine Kopfdaten der STEP-Datei.')]];
@@ -219,6 +225,7 @@
       { name: 'Schnittdaten', cols: [6, 40, 20, 30, 14, 6, 7, 5, 7, 6, 6, 8, 8, 7, 10, 6, 9, 10, 22, 40, 20], freeze: 1, rows: sd },
       { name: 'Features', cols: [9, 16, 46, 6, 9, 8, 16, 11, 14, 10, 7, 60], freeze: 1, rows: ft },
       { name: 'Prüfung STEP', cols: [20, 44, 14, 60, 50], freeze: 1, rows: pr },
+      { name: 'Gegenprüfung', cols: [16, 12, 12, 46, 62, 44], freeze: 1, rows: gp },
       { name: 'Info', cols: [24, 90], rows: info },
     ]);
   };
@@ -251,6 +258,8 @@
 
 ${mitBild ? 'Im Anhang: die Bauteilzeichnung als Bild. Kundendaten sind geschwärzt; versuche nicht, sie zu erraten.' : 'Es ist kein Bild dabei, arbeite nur mit den Daten.'}
 Die Daten wurden lokal aus Zeichnung (Maßtexte) und STEP (Zylinder, Böden, Fasen) gelesen. Die Texterkennung versteht die Zeichnung nicht: Korrigiere mit dem Bild, was falsch zugeordnet ist.
+
+Arbeite genau und Schritt für Schritt. Zähle jede Bohrung einzeln nach, bevor du eine Anzahl schreibst. Übernimm Durchmesser, Tiefen und Anzahlen unverändert aus STEP und Zeichnung und runde nichts. Wo Zeichnung und STEP sich widersprechen oder etwas nicht sicher lesbar ist, rate nicht: schreibe es unter \"offen\" bzw. \"nicht_passend\". Prüfe vor dem Antworten selbst, ob jede Bohrung, Senkung, jedes Gewinde, jede Tasche und jedes Passmaß einen Arbeitsschritt mit Werkzeug hat und ob die Summe der Anzahlen je Durchmesser mit dem STEP übereinstimmt.
 
 Vorgehen:
 1. Bohrungsinventar aus dem STEP gegen die Zeichnung prüfen: Anzahl je Durchmesser, Tiefen, Senkungen. Gewinde stehen im STEP als Kern-Ø (6,8 = M8, 8,5 = M10, 10,2 = M12, 11,45 = G1/4 …). Sehr flache Zylinder (≈0,5 mm) sind Planansenkungen. L/D > 30 als offene Frage markieren.
@@ -299,17 +308,46 @@ Aufgabe:
 Werkzeugliste (Pos. | Name | Bestellcode/Familie | GPS-Aufgabe | Art | Dc | z | Tiefe | ap | ae | Gewinde):
 ${zeilen}`;
   };
+  FS.KD_FELDER = [['kunde', '[KUNDE]'], ['teil', '[BAUTEIL]'], ['zng', '[ZEICHNUNGSNR]'], ['proj', '[PROJEKTNR]']];
   FS.pptAuftrag = function (S) {
+    const kd = S.kd || {}, mit = !!kd.mit && FS.KD_FELDER.some(f => kd[f[0]]);
+    const kopf = mit
+      ? 'Kopfdaten für Titelfolie und Fußzeile: ' + [['Kunde', kd.kunde], ['Bauteil', kd.teil], ['Zeichnungs-Nr.', kd.zng], ['Projekt-Nr.', kd.proj]].filter(x => x[1]).map(x => x[0] + ' ' + x[1]).join(', ') + '.'
+      : 'Kunde, Bauteilname, Zeichnungs- und Projektnummer kennst du nicht. Setze dafür überall genau diese Platzhalter ein: [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], [PROJEKTNR]. Frag nicht danach und rate nichts, ich ersetze sie selbst in PowerPoint.';
     return `Erstelle die Walter-Übersichts-PPT zu diesem Bauteil. Nutze die Skills walter-werkzeugplan-ppt und danach walter-ppt-praesentationsreif.
 
-Anbei: die Projekt-Excel (Tabelle1 mit Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten; dazu Arbeitsplan und Schnittdaten) und die geschwärzte Bauteilzeichnung als PDF.
+Anbei: die Projekt-Excel (Tabelle1 mit Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten; dazu Arbeitsplan, Schnittdaten und Gegenprüfung) und die geschwärzte Bauteilzeichnung als PDF.
 Werkstoff: ${S.werkstoff || 'siehe Excel'}${S.zustand ? ' (' + S.zustand + ')' : ''}${S.iso ? ', ISO ' + S.iso : ''}. ${S.plan.werkzeuge.length} Werkzeuggruppen, Pos. ${S.plan.werkzeuge.map(w => w.pos).join(', ')}.
+${kopf}
 
 Bitte:
 1. Als Vorlage meine letzte Projekt-PPT nehmen (frag mich nach dem Ordner, falls unklar) und als neue Version speichern, nichts überschreiben.
-2. Je Pos. eine Folie „Pos xx / Kurztitel“ im Layout aus dem Skill: Produktbilder von walter-tools.com, Stückliste, Schnittdaten-Tabelle mit den gerundeten Werten, Kasten Bearbeitung/Aufspannung/Hinweis. GPS-Originale nur in die Notizen.
+2. Je Pos. eine Folie „Pos xx / Kurztitel“ im Layout aus dem Skill: Produktbilder von walter-tools.com, Stückliste, Schnittdaten-Tabelle mit den gerundeten Werten (aus CutView, sonst aus dem Blatt Schnittdaten), Kasten Bearbeitung/Aufspannung/Hinweis. GPS-Originale nur in die Notizen.
 3. Zeichnungsausschnitt je Werkzeug aus der geschwärzten Zeichnung.
 4. Werkzeugübersicht (Pos | Bearbeitung | Aufsp. | Werkzeug) und am Ende den Fehlercheck aus walter-ppt-praesentationsreif.
-5. Offene Punkte aus dem Blatt „Prüfung STEP“ als Liste nennen.`;
+5. Offene Punkte aus den Blättern „Prüfung STEP“ und „Gegenprüfung“ als Liste nennen.`;
+  };
+  FS.cutviewAuftrag = function (S) {
+    const de = FS.de, W = S.plan.werkzeuge;
+    const ops = S.plan.arbeitsplan.map(p => { const w = W.find(x => x.pos === p.pos) || {}; return [p.nr, p.op || '', p.anzahl != null ? p.anzahl : '', p.bearbeitung, w.typ || '', w.dc != null ? de(w.dc) : '', w.tiefe != null ? de(w.tiefe) : '', p.pos != null ? p.pos : '', p.bemerkung || ''].join('\t'); }).join('\n');
+    const wz = W.map(w => { const g = w.gps || {}; return [w.pos, w.name, w.bestellcode || w.familie || '', w.typ || '', w.dc != null ? de(w.dc) : '', w.z || '', w.art || '', g.vc != null ? de(g.vc, 0) : '', g.f != null ? de(g.f, 4) + (g.typ ? ' ' + g.typ : '') : ''].join('\t'); }).join('\n');
+    const offen = W.filter(w => !w.gps || w.gps.vc == null).length;
+    return `Erstelle den Bearbeitungsablauf in CutView 5. Nutze den Skill cutview-ablauf.
+
+Quelle ist diesmal nicht die PPT, sondern die angehängte Projekt-Excel: Blatt „Arbeitsplan“ (Seite/OP, Anzahl, Bearbeitung, Pos.), Blatt „Schnittdaten“ (Dc, z, Tiefe, vc, f je Pos.) und Tabelle1 (Bestellbezeichnungen, SAP).
+Werkstoff: ${S.werkstoff || 'bitte nachfragen'}${S.zustand ? ' (' + S.zustand + ')' : ''}${S.iso ? ', ISO ' + S.iso : ''}.${S.step ? ' Rohteil laut STEP: ' + S.step.rohteil + ' mm.' : ''}${S.maschine ? ' Maschine: ' + S.maschine + '.' : ''}
+${offen ? `Achtung: Bei ${offen} von ${W.length} Pos. fehlen noch GPS-Schnittdaten. Zuerst den GPS-Lauf machen oder mich fragen, ob CutView-Vorschläge genommen werden sollen.` : 'Schnittdaten: die gerundeten GPS-Werte aus der Liste verwenden.'}
+
+Bitte:
+1. Die Rückfragen aus dem Skill einmal gebündelt stellen (Schnittdaten, Entgraten einbeziehen, Annahmen eintragen).
+2. Zuerst den Entwurf als Excel zeigen (Seite, Anzahl, Bearbeitung, CutView-Typ, D1, L/Tiefe, Wkzg, Hinweis), dann in CutView anlegen: Werkzeuge mit Bearb-ID, d, z_eff, Schneidstoff, vc, fz; danach den Arbeitsplan.
+3. Anzahlen und Tiefen nicht ändern. Sie sind gegen Zeichnung und STEP geprüft (Blatt „Gegenprüfung“). Was dort als offen oder falsch steht, vor dem Eintragen mit mir klären.
+4. Am Ende „Kontrollieren“ und die Zeitberechnung laufen lassen und mir Hauptzeit, Nebenzeit und Auffälligkeiten nennen.
+
+Arbeitsplan (Nr. | OP | Anzahl | Bearbeitung | Typ | D | Tiefe | Pos. | Bemerkung):
+${ops}
+
+Werkzeuge (Pos. | Name | Bestellcode/Familie | Typ | Dc | z | Art | vc | f):
+${wz}`;
   };
 })();

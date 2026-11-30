@@ -18,9 +18,14 @@ Rohentwurf für Arbeitsplan und Walter-Werkzeugliste macht.
    Feature-Liste) und verlangt eine Freigabe. Als Claude-Artefakt geht das direkt; in der lokalen Datei
    werden Bild und Auftrag für den Claude-Chat bereitgelegt und die Antwort wieder eingefügt.
 5. **Ausgabe** – Projekt-Excel im Aufbau der Walter-Projektliste (Tabelle1: Pos., SAP, Stk., Gruppennummer,
-   Name, GPS-Daten; dazu Arbeitsplan, Schnittdaten, Features, Prüfung STEP). Die Knöpfe „Walter GPS“ und „PPT“
-   kopieren den fertigen Auftrag für Claude am Windows-PC (Skills `walter-gps-schnittdaten`,
-   `walter-werkzeugplan-ppt`, `walter-ppt-praesentationsreif`). GPS-Werte lassen sich als JSON wieder einlesen.
+   Name, GPS-Daten; dazu Arbeitsplan, Schnittdaten, Features, Prüfung STEP, Gegenprüfung).
+   **Gegenprüfung:** Die fertige Liste wird rückwärts gegen Zeichnung und STEP geprüft: jede Zeile gegen ein
+   Feature (Durchmesser, Tiefe, Anzahl, Werkzeug passt) und jedes Feature gegen die Liste. Das machen feste
+   Regeln (immer) und ein zweiter Auftrag an Claude (nach der Freigabe).
+   Drei Knöpfe kopieren den fertigen Auftrag für Claude am Windows-PC: „GPS-Daten in Excel einfügen“
+   (`walter-gps-schnittdaten`), „Ablauf in CutView erstellen“ (`cutview-ablauf`) und „PPT generieren“
+   (`walter-werkzeugplan-ppt`, `walter-ppt-praesentationsreif`). Kundendaten für die PPT sind optional und
+   gehen nie in die Analyse; ohne Haken setzt Claude nur Platzhalter, die man in PowerPoint selbst ersetzt.
 
 ## Datenschutz
 

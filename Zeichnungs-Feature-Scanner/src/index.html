@@ -12,7 +12,7 @@
     <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span>Schwärzen<small id="tab2s">Kundendaten</small></span></button>
     <button role="tab" data-step="3" id="tab3"><span class="no">3</span><span>Features<small id="tab3s">Bohrungen, Gewinde …</small></span></button>
     <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Claude<small id="tab4s">Ablauf prüfen lassen</small></span></button>
-    <button role="tab" data-step="5" id="tab5"><span class="no">5</span><span>Ausgabe<small>Excel, GPS, PPT</small></span></button>
+    <button role="tab" data-step="5" id="tab5"><span class="no">5</span><span>Ausgabe<small>Excel, GPS, CutView, PPT</small></span></button>
   </nav>
 
   <main class="work">
@@ -113,7 +113,7 @@
       <div class="pane" id="pane4" hidden>
         <div class="grp">
           <h2>Claude darüber schauen lassen</h2>
-          <p>Claude bekommt nur das geschwärzte Bild und die anonyme Feature-Liste. Daraus kommt der Ablauf mit Walter-Werkzeugliste, geprüft gegen das STEP-Inventar.</p>
+          <p>Claude bekommt nur das geschwärzte Bild und die anonyme Feature-Liste. Daraus kommt der Ablauf mit Walter-Werkzeugliste. Danach prüft Claude in einem zweiten Durchgang die fertige Liste rückwärts gegen Zeichnung und STEP.</p>
         </div>
         <button class="btn pri big" id="claudeBtn">Claude darüber schauen lassen</button>
         <p class="muted" id="claudeMode"></p>
@@ -142,22 +142,63 @@
           <p class="muted" id="planSrc"></p>
         </div>
         <div class="tw"><table id="ptab"><thead><tr><th>Pos.</th><th>Werkzeuggruppe</th><th>GPS-Daten</th></tr></thead><tbody></tbody></table></div>
-        <button class="btn pri big" id="xXlsx">Projekt-Excel speichern</button>
-        <p class="muted">Tabelle1 im Aufbau deiner Projektliste (Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten), dazu Arbeitsplan, Schnittdaten, Features und Prüfung.</p>
-        <hr>
-        <div class="grp">
-          <h2>Walter GPS</h2>
-          <p class="muted">GPS läuft bei Claude am Windows-PC mit dem Skill walter-gps-schnittdaten. Der Knopf kopiert den fertigen Auftrag mit Werkstoff und Werkzeugliste. Die Excel hängst du dort an.</p>
-          <button class="btn big" id="gpsBtn">Walter GPS: Auftrag kopieren</button>
-          <details><summary>Auftrag ansehen</summary><pre id="gpsTxt"></pre></details>
-          <label class="f">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>
-          <div class="row"><button class="btn sm" id="gpsLoad">Werte einlesen</button><span class="muted" id="gpsMsg"></span></div>
+        <div class="grp" id="gegenBox" hidden>
+          <h2>Gegenprüfung: Liste gegen Zeichnung und STEP</h2>
+          <div class="sum" id="gSum"></div>
+          <p class="muted" id="gInfo"></p>
+          <ol class="chk gl" id="gList"></ol>
+          <div class="row"><button class="btn sm" id="gRun" hidden>Gegenprüfung durch Claude starten</button></div>
+          <details><summary>Gegenprüfung selbst im Claude-Chat erledigen</summary>
+            <div class="grp" style="margin-top:8px">
+              <div class="row"><button class="btn sm" id="gAuftrag">Prüfauftrag kopieren</button></div>
+              <textarea id="gAntwort" placeholder='Antwort von Claude hier einfügen: {"ergebnis": …}'></textarea>
+              <div class="row"><button class="btn sm" id="gUeber">Prüfergebnis übernehmen</button></div>
+            </div>
+          </details>
         </div>
+        <button class="btn pri big" id="xXlsx">Projekt-Excel speichern</button>
+        <p class="muted">Tabelle1 im Aufbau deiner Projektliste (Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten), dazu Arbeitsplan, Schnittdaten, Features, Prüfung STEP und das Blatt Gegenprüfung.</p>
         <hr>
         <div class="grp">
-          <h2>PowerPoint</h2>
-          <p class="muted">Die PPT entsteht ebenfalls am Windows-PC, mit den Skills walter-werkzeugplan-ppt und walter-ppt-praesentationsreif. Excel und geschwärztes PDF dort anhängen.</p>
-          <button class="btn big" id="pptBtn">PPT: Auftrag kopieren</button>
+          <h2>Übergabe an Claude am Windows-PC</h2>
+          <p class="muted">Die drei Schritte laufen dort über deine Skills, weil sie Browser, Excel, CutView und PowerPoint brauchen. Jeder Knopf kopiert den fertigen Auftrag. Am PC bei Claude einfügen und die Projekt-Excel anhängen.</p>
+        </div>
+        <div class="grp">
+          <button class="btn big" id="gpsBtn"><span class="no">1</span> GPS-Daten in Excel einfügen</button>
+          <p class="muted">Skill walter-gps-schnittdaten: Schnittdaten je Pos. aus Walter GPS, gerundet, in Spalte I und ins Blatt Schnittdaten.</p>
+          <details><summary>Auftrag ansehen und GPS-Werte hier einlesen</summary>
+            <pre id="gpsTxt"></pre>
+            <label class="f" style="margin-top:8px">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>
+            <div class="row" style="margin-top:6px"><button class="btn sm" id="gpsLoad">Werte einlesen</button><span class="muted" id="gpsMsg"></span></div>
+          </details>
+        </div>
+        <div class="grp">
+          <button class="btn big" id="cvBtn"><span class="no">2</span> Ablauf in CutView erstellen</button>
+          <p class="muted">Skill cutview-ablauf: Werkzeuge und Arbeitsplan in CutView 5 anlegen, Zeitberechnung ohne Fehler.</p>
+          <details><summary>Auftrag ansehen</summary><pre id="cvTxt"></pre></details>
+        </div>
+        <div class="grp">
+          <button class="btn big" id="pptBtn"><span class="no">3</span> PPT generieren</button>
+          <p class="muted">Skills walter-werkzeugplan-ppt und walter-ppt-praesentationsreif. Zusätzlich das geschwärzte PDF anhängen.</p>
+          <details id="kdBox"><summary>Kundendaten für die PPT (optional)</summary>
+            <div class="grp" style="margin-top:8px">
+              <div class="row">
+                <label class="f">Kunde<input type="text" id="kdKunde" autocomplete="off"></label>
+                <label class="f">Bauteil / Benennung<input type="text" id="kdTeil" autocomplete="off"></label>
+              </div>
+              <div class="row">
+                <label class="f">Zeichnungs-Nr.<input type="text" id="kdZng" autocomplete="off"></label>
+                <label class="f">Projekt-Nr.<input type="text" id="kdProj" autocomplete="off"></label>
+              </div>
+              <p class="muted">Diese Angaben bleiben in diesem Fenster. Sie gehen nie in die Analyse und werden nicht gespeichert.</p>
+              <label class="checkline"><input type="checkbox" id="kdMit"><span>Kundendaten in den PPT-Auftrag schreiben. Dann liest Claude am PC sie mit.</span></label>
+              <div id="kdOhne" class="note">
+                <b>Ohne KI:</b> Claude setzt in der PPT nur Platzhalter. Du ersetzt sie danach selbst in PowerPoint mit Strg+H:
+                <pre id="kdListe" style="margin-top:6px"></pre>
+                <div class="row" style="margin-top:6px"><button class="btn sm" id="kdCopy">Ersetzen-Liste kopieren</button></div>
+              </div>
+            </div>
+          </details>
           <details><summary>Auftrag ansehen</summary><pre id="pptTxt"></pre></details>
         </div>
       </div>

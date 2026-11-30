@@ -74,6 +74,7 @@ p { margin: 0; } .muted { color: var(--muted); } .mono { font-family: var(--mono
 .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
 .btn.pri:hover { border-color: var(--accent-ink); }
 .btn.big { padding: 11px 16px; font-size: 15px; width: 100%; }
+.btn .no { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); border: 1.5px solid var(--accent-ink); font: 600 12px var(--mono); margin-right: 8px; vertical-align: -3px; }
 .btn.sm { padding: 3px 8px; font-size: 12.5px; font-weight: 500; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 4px var(--accent); }
@@ -114,6 +115,8 @@ td .sub { color: var(--muted); font-size: 12px; display: block; }
 .sum { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
 .sum b { font: 650 15px var(--mono); }
 ol.chk, ul.chk { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+ol.gl { list-style: none; padding-left: 0; max-height: 320px; overflow: auto; }
+ol.gl li { border-left: 3px solid var(--line); padding-left: 8px; }
 details > summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 details pre { margin: 6px 0 0; }
 pre { font: 11.5px/1.45 var(--mono); background: var(--surface-2); border-radius: var(--r); padding: 8px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; margin: 0; }
@@ -143,7 +146,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
     <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span>Schwärzen<small id="tab2s">Kundendaten</small></span></button>
     <button role="tab" data-step="3" id="tab3"><span class="no">3</span><span>Features<small id="tab3s">Bohrungen, Gewinde …</small></span></button>
     <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Claude<small id="tab4s">Ablauf prüfen lassen</small></span></button>
-    <button role="tab" data-step="5" id="tab5"><span class="no">5</span><span>Ausgabe<small>Excel, GPS, PPT</small></span></button>
+    <button role="tab" data-step="5" id="tab5"><span class="no">5</span><span>Ausgabe<small>Excel, GPS, CutView, PPT</small></span></button>
   </nav>
 
   <main class="work">
@@ -244,7 +247,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
       <div class="pane" id="pane4" hidden>
         <div class="grp">
           <h2>Claude darüber schauen lassen</h2>
-          <p>Claude bekommt nur das geschwärzte Bild und die anonyme Feature-Liste. Daraus kommt der Ablauf mit Walter-Werkzeugliste, geprüft gegen das STEP-Inventar.</p>
+          <p>Claude bekommt nur das geschwärzte Bild und die anonyme Feature-Liste. Daraus kommt der Ablauf mit Walter-Werkzeugliste. Danach prüft Claude in einem zweiten Durchgang die fertige Liste rückwärts gegen Zeichnung und STEP.</p>
         </div>
         <button class="btn pri big" id="claudeBtn">Claude darüber schauen lassen</button>
         <p class="muted" id="claudeMode"></p>
@@ -273,22 +276,63 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
           <p class="muted" id="planSrc"></p>
         </div>
         <div class="tw"><table id="ptab"><thead><tr><th>Pos.</th><th>Werkzeuggruppe</th><th>GPS-Daten</th></tr></thead><tbody></tbody></table></div>
-        <button class="btn pri big" id="xXlsx">Projekt-Excel speichern</button>
-        <p class="muted">Tabelle1 im Aufbau deiner Projektliste (Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten), dazu Arbeitsplan, Schnittdaten, Features und Prüfung.</p>
-        <hr>
-        <div class="grp">
-          <h2>Walter GPS</h2>
-          <p class="muted">GPS läuft bei Claude am Windows-PC mit dem Skill walter-gps-schnittdaten. Der Knopf kopiert den fertigen Auftrag mit Werkstoff und Werkzeugliste. Die Excel hängst du dort an.</p>
-          <button class="btn big" id="gpsBtn">Walter GPS: Auftrag kopieren</button>
-          <details><summary>Auftrag ansehen</summary><pre id="gpsTxt"></pre></details>
-          <label class="f">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>
-          <div class="row"><button class="btn sm" id="gpsLoad">Werte einlesen</button><span class="muted" id="gpsMsg"></span></div>
+        <div class="grp" id="gegenBox" hidden>
+          <h2>Gegenprüfung: Liste gegen Zeichnung und STEP</h2>
+          <div class="sum" id="gSum"></div>
+          <p class="muted" id="gInfo"></p>
+          <ol class="chk gl" id="gList"></ol>
+          <div class="row"><button class="btn sm" id="gRun" hidden>Gegenprüfung durch Claude starten</button></div>
+          <details><summary>Gegenprüfung selbst im Claude-Chat erledigen</summary>
+            <div class="grp" style="margin-top:8px">
+              <div class="row"><button class="btn sm" id="gAuftrag">Prüfauftrag kopieren</button></div>
+              <textarea id="gAntwort" placeholder='Antwort von Claude hier einfügen: {"ergebnis": …}'></textarea>
+              <div class="row"><button class="btn sm" id="gUeber">Prüfergebnis übernehmen</button></div>
+            </div>
+          </details>
         </div>
+        <button class="btn pri big" id="xXlsx">Projekt-Excel speichern</button>
+        <p class="muted">Tabelle1 im Aufbau deiner Projektliste (Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten), dazu Arbeitsplan, Schnittdaten, Features, Prüfung STEP und das Blatt Gegenprüfung.</p>
         <hr>
         <div class="grp">
-          <h2>PowerPoint</h2>
-          <p class="muted">Die PPT entsteht ebenfalls am Windows-PC, mit den Skills walter-werkzeugplan-ppt und walter-ppt-praesentationsreif. Excel und geschwärztes PDF dort anhängen.</p>
-          <button class="btn big" id="pptBtn">PPT: Auftrag kopieren</button>
+          <h2>Übergabe an Claude am Windows-PC</h2>
+          <p class="muted">Die drei Schritte laufen dort über deine Skills, weil sie Browser, Excel, CutView und PowerPoint brauchen. Jeder Knopf kopiert den fertigen Auftrag. Am PC bei Claude einfügen und die Projekt-Excel anhängen.</p>
+        </div>
+        <div class="grp">
+          <button class="btn big" id="gpsBtn"><span class="no">1</span> GPS-Daten in Excel einfügen</button>
+          <p class="muted">Skill walter-gps-schnittdaten: Schnittdaten je Pos. aus Walter GPS, gerundet, in Spalte I und ins Blatt Schnittdaten.</p>
+          <details><summary>Auftrag ansehen und GPS-Werte hier einlesen</summary>
+            <pre id="gpsTxt"></pre>
+            <label class="f" style="margin-top:8px">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>
+            <div class="row" style="margin-top:6px"><button class="btn sm" id="gpsLoad">Werte einlesen</button><span class="muted" id="gpsMsg"></span></div>
+          </details>
+        </div>
+        <div class="grp">
+          <button class="btn big" id="cvBtn"><span class="no">2</span> Ablauf in CutView erstellen</button>
+          <p class="muted">Skill cutview-ablauf: Werkzeuge und Arbeitsplan in CutView 5 anlegen, Zeitberechnung ohne Fehler.</p>
+          <details><summary>Auftrag ansehen</summary><pre id="cvTxt"></pre></details>
+        </div>
+        <div class="grp">
+          <button class="btn big" id="pptBtn"><span class="no">3</span> PPT generieren</button>
+          <p class="muted">Skills walter-werkzeugplan-ppt und walter-ppt-praesentationsreif. Zusätzlich das geschwärzte PDF anhängen.</p>
+          <details id="kdBox"><summary>Kundendaten für die PPT (optional)</summary>
+            <div class="grp" style="margin-top:8px">
+              <div class="row">
+                <label class="f">Kunde<input type="text" id="kdKunde" autocomplete="off"></label>
+                <label class="f">Bauteil / Benennung<input type="text" id="kdTeil" autocomplete="off"></label>
+              </div>
+              <div class="row">
+                <label class="f">Zeichnungs-Nr.<input type="text" id="kdZng" autocomplete="off"></label>
+                <label class="f">Projekt-Nr.<input type="text" id="kdProj" autocomplete="off"></label>
+              </div>
+              <p class="muted">Diese Angaben bleiben in diesem Fenster. Sie gehen nie in die Analyse und werden nicht gespeichert.</p>
+              <label class="checkline"><input type="checkbox" id="kdMit"><span>Kundendaten in den PPT-Auftrag schreiben. Dann liest Claude am PC sie mit.</span></label>
+              <div id="kdOhne" class="note">
+                <b>Ohne KI:</b> Claude setzt in der PPT nur Platzhalter. Du ersetzt sie danach selbst in PowerPoint mit Strg+H:
+                <pre id="kdListe" style="margin-top:6px"></pre>
+                <div class="row" style="margin-top:6px"><button class="btn sm" id="kdCopy">Ersetzen-Liste kopieren</button></div>
+              </div>
+            </div>
+          </details>
           <details><summary>Auftrag ansehen</summary><pre id="pptTxt"></pre></details>
         </div>
       </div>
@@ -1249,6 +1293,12 @@ FS.kopieren = async text => {
     (pf.nicht_passend || []).forEach((x, i) => pr.push([{ v: 'Was nicht passt', s: 'x' }, w((i + 1) + '. ' + (x.feature || '')), x.quelle || '', w(x.befund || ''), w(x.vorschlag || '')]));
     (pf.stimmig || []).forEach(x => pr.push(['Geprüft und stimmig', w(typeof x === 'string' ? x : x.feature || '')]));
     (pf.offen || []).forEach(x => pr.push(['Offen', w(typeof x === 'string' ? x : x.feature || '')]));
+    const SN = { falsch: 'falsch', fehlt: 'fehlt', offen: 'offen', ok: 'in Ordnung' };
+    const gp = [[h('Geprüft von'), h('Status'), h('Zeile'), h('Feature / Werkzeug'), h('Befund'), h('Vorschlag')]];
+    const gz = S.gegenClaude ? S.gegenClaude.eintraege : [];
+    if (S.gegenClaude && S.gegenClaude.ergebnis) gp.push(['Claude', '', '', { v: 'Gesamturteil', s: 'b' }, w(S.gegenClaude.ergebnis)]);
+    if (!S.gegenClaude) gp.push(['Claude', { v: 'nicht gelaufen', s: 'x' }, '', '', w('Die Gegenprüfung durch Claude wurde für diesen Stand nicht ausgeführt. Unten steht nur die Regelprüfung.')]);
+    gz.concat(FS.gegenLokal(S)).forEach(x => gp.push([x.quelle, x.status === 'ok' ? SN.ok : { v: SN[x.status], s: 'x' }, x.zeile, w(x.feature), w(x.befund), w(x.vorschlag)]));
     const info = [[{ v: 'Zeichnungs-Feature-Scanner', s: 't' }], ['Erstellt', new Date().toLocaleString('de-AT')], ['Bauteil', S.bauteil || 'Bauteil'], ['Werkstoff', S.werkstoff || 'offen'], ['Zustand / Härte', S.zustand || ''], ['ISO-Gruppe', S.iso || ''], ['Rohteil (aus STEP)', S.step ? S.step.rohteil : ''], ['Arbeitsplan von', S.plan.quelle], [],
       [w('Entwurf. Bestellcodes und Familien sind Vorschläge und mit dem Skill walter-werkzeug-pruefen auf walter-tools.com zu bestätigen. SAP-Nummern werden nicht geraten und bleiben leer. Schnittdaten kommen aus Walter GPS (Skill walter-gps-schnittdaten).')],
       [w('Kundendaten: Diese Datei enthält keine Angaben aus dem Schriftfeld und keine Kopfdaten der STEP-Datei.')]];
@@ -1258,6 +1308,7 @@ FS.kopieren = async text => {
       { name: 'Schnittdaten', cols: [6, 40, 20, 30, 14, 6, 7, 5, 7, 6, 6, 8, 8, 7, 10, 6, 9, 10, 22, 40, 20], freeze: 1, rows: sd },
       { name: 'Features', cols: [9, 16, 46, 6, 9, 8, 16, 11, 14, 10, 7, 60], freeze: 1, rows: ft },
       { name: 'Prüfung STEP', cols: [20, 44, 14, 60, 50], freeze: 1, rows: pr },
+      { name: 'Gegenprüfung', cols: [16, 12, 12, 46, 62, 44], freeze: 1, rows: gp },
       { name: 'Info', cols: [24, 90], rows: info },
     ]);
   };
@@ -1290,6 +1341,8 @@ FS.kopieren = async text => {
 
 ${mitBild ? 'Im Anhang: die Bauteilzeichnung als Bild. Kundendaten sind geschwärzt; versuche nicht, sie zu erraten.' : 'Es ist kein Bild dabei, arbeite nur mit den Daten.'}
 Die Daten wurden lokal aus Zeichnung (Maßtexte) und STEP (Zylinder, Böden, Fasen) gelesen. Die Texterkennung versteht die Zeichnung nicht: Korrigiere mit dem Bild, was falsch zugeordnet ist.
+
+Arbeite genau und Schritt für Schritt. Zähle jede Bohrung einzeln nach, bevor du eine Anzahl schreibst. Übernimm Durchmesser, Tiefen und Anzahlen unverändert aus STEP und Zeichnung und runde nichts. Wo Zeichnung und STEP sich widersprechen oder etwas nicht sicher lesbar ist, rate nicht: schreibe es unter \"offen\" bzw. \"nicht_passend\". Prüfe vor dem Antworten selbst, ob jede Bohrung, Senkung, jedes Gewinde, jede Tasche und jedes Passmaß einen Arbeitsschritt mit Werkzeug hat und ob die Summe der Anzahlen je Durchmesser mit dem STEP übereinstimmt.
 
 Vorgehen:
 1. Bohrungsinventar aus dem STEP gegen die Zeichnung prüfen: Anzahl je Durchmesser, Tiefen, Senkungen. Gewinde stehen im STEP als Kern-Ø (6,8 = M8, 8,5 = M10, 10,2 = M12, 11,45 = G1/4 …). Sehr flache Zylinder (≈0,5 mm) sind Planansenkungen. L/D > 30 als offene Frage markieren.
@@ -1338,18 +1391,168 @@ Aufgabe:
 Werkzeugliste (Pos. | Name | Bestellcode/Familie | GPS-Aufgabe | Art | Dc | z | Tiefe | ap | ae | Gewinde):
 ${zeilen}`;
   };
+  FS.KD_FELDER = [['kunde', '[KUNDE]'], ['teil', '[BAUTEIL]'], ['zng', '[ZEICHNUNGSNR]'], ['proj', '[PROJEKTNR]']];
   FS.pptAuftrag = function (S) {
+    const kd = S.kd || {}, mit = !!kd.mit && FS.KD_FELDER.some(f => kd[f[0]]);
+    const kopf = mit
+      ? 'Kopfdaten für Titelfolie und Fußzeile: ' + [['Kunde', kd.kunde], ['Bauteil', kd.teil], ['Zeichnungs-Nr.', kd.zng], ['Projekt-Nr.', kd.proj]].filter(x => x[1]).map(x => x[0] + ' ' + x[1]).join(', ') + '.'
+      : 'Kunde, Bauteilname, Zeichnungs- und Projektnummer kennst du nicht. Setze dafür überall genau diese Platzhalter ein: [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], [PROJEKTNR]. Frag nicht danach und rate nichts, ich ersetze sie selbst in PowerPoint.';
     return `Erstelle die Walter-Übersichts-PPT zu diesem Bauteil. Nutze die Skills walter-werkzeugplan-ppt und danach walter-ppt-praesentationsreif.
 
-Anbei: die Projekt-Excel (Tabelle1 mit Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten; dazu Arbeitsplan und Schnittdaten) und die geschwärzte Bauteilzeichnung als PDF.
+Anbei: die Projekt-Excel (Tabelle1 mit Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten; dazu Arbeitsplan, Schnittdaten und Gegenprüfung) und die geschwärzte Bauteilzeichnung als PDF.
 Werkstoff: ${S.werkstoff || 'siehe Excel'}${S.zustand ? ' (' + S.zustand + ')' : ''}${S.iso ? ', ISO ' + S.iso : ''}. ${S.plan.werkzeuge.length} Werkzeuggruppen, Pos. ${S.plan.werkzeuge.map(w => w.pos).join(', ')}.
+${kopf}
 
 Bitte:
 1. Als Vorlage meine letzte Projekt-PPT nehmen (frag mich nach dem Ordner, falls unklar) und als neue Version speichern, nichts überschreiben.
-2. Je Pos. eine Folie „Pos xx / Kurztitel“ im Layout aus dem Skill: Produktbilder von walter-tools.com, Stückliste, Schnittdaten-Tabelle mit den gerundeten Werten, Kasten Bearbeitung/Aufspannung/Hinweis. GPS-Originale nur in die Notizen.
+2. Je Pos. eine Folie „Pos xx / Kurztitel“ im Layout aus dem Skill: Produktbilder von walter-tools.com, Stückliste, Schnittdaten-Tabelle mit den gerundeten Werten (aus CutView, sonst aus dem Blatt Schnittdaten), Kasten Bearbeitung/Aufspannung/Hinweis. GPS-Originale nur in die Notizen.
 3. Zeichnungsausschnitt je Werkzeug aus der geschwärzten Zeichnung.
 4. Werkzeugübersicht (Pos | Bearbeitung | Aufsp. | Werkzeug) und am Ende den Fehlercheck aus walter-ppt-praesentationsreif.
-5. Offene Punkte aus dem Blatt „Prüfung STEP“ als Liste nennen.`;
+5. Offene Punkte aus den Blättern „Prüfung STEP“ und „Gegenprüfung“ als Liste nennen.`;
+  };
+  FS.cutviewAuftrag = function (S) {
+    const de = FS.de, W = S.plan.werkzeuge;
+    const ops = S.plan.arbeitsplan.map(p => { const w = W.find(x => x.pos === p.pos) || {}; return [p.nr, p.op || '', p.anzahl != null ? p.anzahl : '', p.bearbeitung, w.typ || '', w.dc != null ? de(w.dc) : '', w.tiefe != null ? de(w.tiefe) : '', p.pos != null ? p.pos : '', p.bemerkung || ''].join('\t'); }).join('\n');
+    const wz = W.map(w => { const g = w.gps || {}; return [w.pos, w.name, w.bestellcode || w.familie || '', w.typ || '', w.dc != null ? de(w.dc) : '', w.z || '', w.art || '', g.vc != null ? de(g.vc, 0) : '', g.f != null ? de(g.f, 4) + (g.typ ? ' ' + g.typ : '') : ''].join('\t'); }).join('\n');
+    const offen = W.filter(w => !w.gps || w.gps.vc == null).length;
+    return `Erstelle den Bearbeitungsablauf in CutView 5. Nutze den Skill cutview-ablauf.
+
+Quelle ist diesmal nicht die PPT, sondern die angehängte Projekt-Excel: Blatt „Arbeitsplan“ (Seite/OP, Anzahl, Bearbeitung, Pos.), Blatt „Schnittdaten“ (Dc, z, Tiefe, vc, f je Pos.) und Tabelle1 (Bestellbezeichnungen, SAP).
+Werkstoff: ${S.werkstoff || 'bitte nachfragen'}${S.zustand ? ' (' + S.zustand + ')' : ''}${S.iso ? ', ISO ' + S.iso : ''}.${S.step ? ' Rohteil laut STEP: ' + S.step.rohteil + ' mm.' : ''}${S.maschine ? ' Maschine: ' + S.maschine + '.' : ''}
+${offen ? `Achtung: Bei ${offen} von ${W.length} Pos. fehlen noch GPS-Schnittdaten. Zuerst den GPS-Lauf machen oder mich fragen, ob CutView-Vorschläge genommen werden sollen.` : 'Schnittdaten: die gerundeten GPS-Werte aus der Liste verwenden.'}
+
+Bitte:
+1. Die Rückfragen aus dem Skill einmal gebündelt stellen (Schnittdaten, Entgraten einbeziehen, Annahmen eintragen).
+2. Zuerst den Entwurf als Excel zeigen (Seite, Anzahl, Bearbeitung, CutView-Typ, D1, L/Tiefe, Wkzg, Hinweis), dann in CutView anlegen: Werkzeuge mit Bearb-ID, d, z_eff, Schneidstoff, vc, fz; danach den Arbeitsplan.
+3. Anzahlen und Tiefen nicht ändern. Sie sind gegen Zeichnung und STEP geprüft (Blatt „Gegenprüfung“). Was dort als offen oder falsch steht, vor dem Eintragen mit mir klären.
+4. Am Ende „Kontrollieren“ und die Zeitberechnung laufen lassen und mir Hauptzeit, Nebenzeit und Auffälligkeiten nennen.
+
+Arbeitsplan (Nr. | OP | Anzahl | Bearbeitung | Typ | D | Tiefe | Pos. | Bemerkung):
+${ops}
+
+Werkzeuge (Pos. | Name | Bestellcode/Familie | Typ | Dc | z | Art | vc | f):
+${wz}`;
+  };
+})();
+
+/* Gegenprüfung: die fertige Werkzeugliste rückwärts gegen Zeichnung und STEP prüfen.
+   Teil 1 sind feste Regeln (laufen immer, ohne KI). Teil 2 ist ein zweiter Auftrag an Claude.
+   Angelehnt an den Skill bearbeitung-gegen-step-pruefen. Reine Funktionen ohne DOM. */
+'use strict';
+(function () {
+  const de = FS.de, nah = (a, b, t = 0.06) => a != null && b != null && Math.abs(a - b) <= t;
+  const hatD = (text, d) => new RegExp('ø\\s?' + de(d).replace(',', '[,.]') + '(?![\\d,.])', 'i').test(text);
+  const NUT = ['Tasche', 'Nut', 'Langloch', 'Passfedernut', 'Freimachung'];
+
+  FS.gegenLokal = function (S) {
+    const M = S.merged || [], W = (S.plan && S.plan.werkzeuge) || [], P = (S.plan && S.plan.arbeitsplan) || [], E = [], dicke = S.dicke || null;
+    const e = (status, zeile, feature, befund, vorschlag) => E.push({ status, zeile, feature, befund, vorschlag: vorschlag || '', quelle: 'Regelprüfung' });
+    const rows = w => P.filter(p => p.pos === w.pos);
+    const text = w => (w.name + ' ' + (w.aufgabe || '') + ' ' + w.komponenten.map(k => k.bezeichnung).join(' ') + ' ' + rows(w).map(p => p.bearbeitung + ' ' + p.feature).join(' ')).toLowerCase();
+    const istBohr = w => /^bohr/i.test(w.typ || ''), istGew = w => /gewinde/i.test(w.typ || ''), istFein = w => /reib|feinbohr|fräs/i.test(w.typ || '');
+    const nM = m => m.typ + ' ' + m.bez + ((m.n || 1) > 1 ? ` (${m.n}x)` : '');
+    const gewName = m => (m.gewinde || m.text || '').replace(/-.*$/, '').replace(/\s/g, '').toLowerCase();
+
+    /* --- A. Vorwärts: Ist jedes Feature aus Zeichnung/STEP in der Liste? --- */
+    const bedarf = new Map();                               // Bohr-Ø → {n, tiefe, wofuer}
+    const brauch = (d, n, tiefe, wofuer) => { const k = d.toFixed(2), b = bedarf.get(k) || { d, n: 0, tiefe: 0, wofuer: [] }; b.n += n; b.tiefe = Math.max(b.tiefe, tiefe || 0); b.wofuer.push(wofuer); bedarf.set(k, b); };
+    M.forEach(m => {
+      const n = m.n || 1, tief = m.durch ? dicke : m.tiefe;
+      if (m.typ === 'Bohrung' && m.d != null) brauch(m.d, n, tief, nM(m));
+      if (m.typ === 'Gewinde') { const k = m.kern || FS.gewindeZuKern(m.gewinde || m.text || ''); if (k) brauch(k, n, m.kern ? tief : (m.kerntiefe || m.tiefe), 'Kernloch ' + (m.gewinde || m.text)); }
+    });
+    bedarf.forEach(b => {
+      const T = W.filter(w => istBohr(w) && nah(w.dc, b.d)), f = `Bohrung Ø${de(b.d)} (${b.n}x): ${b.wofuer.join(', ')}`;
+      if (!T.length) { if (W.some(w => hatD(text(w), b.d))) e('offen', '', f, 'Ø wird im Text genannt, aber kein Bohrwerkzeug hat diesen Durchmesser (Dc).', 'Dc des Werkzeugs prüfen'); else e('fehlt', '', f, 'Kein Werkzeug und kein Arbeitsschritt für diesen Durchmesser.', 'Bohrer und Arbeitsschritt ergänzen'); return; }
+      const rs = T.flatMap(rows), bekannt = rs.length && rs.every(r => r.anzahl != null), sum = rs.reduce((a, r) => a + (r.anzahl || 0), 0), z = 'Pos. ' + T.map(w => w.pos).join(', ');
+      if (bekannt && sum !== b.n) e('falsch', z, f, `Anzahl im Arbeitsplan ${sum}, in Zeichnung/STEP ${b.n}.`, 'Anzahl im Arbeitsplan korrigieren');
+      else if (!bekannt) e('offen', z, f, 'Im Arbeitsplan steht keine Anzahl.', `Anzahl ${b.n} eintragen`);
+      const tmax = Math.max(...T.map(w => w.tiefe || 0));
+      if (b.tiefe && tmax && tmax < b.tiefe - 0.3) e('falsch', z, f, `Werkzeugtiefe ${de(tmax)} ist kleiner als die nötige Tiefe ${de(b.tiefe)}.`, 'Tiefe und Werkzeuglänge anpassen');
+      else if (bekannt && sum === b.n) e('ok', z, f, 'Durchmesser, Anzahl und Tiefe passen.');
+    });
+    M.forEach(m => {
+      const f = nM(m);
+      if (m.typ === 'Gewinde') {
+        const g = gewName(m), T = W.filter(w => istGew(w) && ((w.gewinde || '').replace(/\s/g, '').toLowerCase().startsWith(g) || new RegExp(g.replace(/[.,]/g, '[.,]') + '(?![\\d,.])', 'i').test(text(w).replace(/\s/g, ''))));
+        if (!T.length) { e('fehlt', '', f, 'Kein Gewindewerkzeug für dieses Gewinde.', 'Gewindefräser oder Gewindebohrer ergänzen'); return; }
+        const rs = T.flatMap(rows), sum = rs.reduce((a, r) => a + (r.anzahl || 0), 0), z = 'Pos. ' + T.map(w => w.pos).join(', ');
+        if (rs.length && rs.every(r => r.anzahl != null) && sum !== (m.n || 1)) e('falsch', z, f, `Anzahl im Arbeitsplan ${sum}, in Zeichnung/STEP ${m.n || 1}.`, 'Anzahl korrigieren');
+        else { const gt = m.gewTiefe || (m.kern ? null : m.tiefe), tw = Math.max(...T.map(w => w.tiefe || 0)); if (gt && tw && tw < gt - 0.3) e('falsch', z, f, `Gewindetiefe im Werkzeug ${de(tw)}, in der Zeichnung ${de(gt)}.`, 'Gewindelänge korrigieren'); else e('ok', z, f, 'Gewinde ist abgedeckt.'); }
+      } else if (m.typ === 'Passbohrung') {
+        const T = W.filter(w => !istBohr(w) && istFein(w) && (nah(w.dc, m.d) || hatD(text(w), m.d)));
+        if (!T.length) e('fehlt', '', f, `Kein Fertigwerkzeug für das Passmaß ${m.passung || ''} (nur Bohren reicht nicht).`, 'Reiben, Feinbohren oder zirkular Schlichten ergänzen');
+        else e('ok', 'Pos. ' + T.map(w => w.pos).join(', '), f, 'Fertigbearbeitung für das Passmaß ist vorhanden.');
+      } else if (NUT.includes(m.typ)) {
+        const T = W.filter(w => text(w).includes(m.typ.toLowerCase()) || /tasche|nut/i.test(w.aufgabe || ''));
+        if (!T.length) e('fehlt', '', f, 'Kein Fräswerkzeug für dieses Feature.', 'Fräser und Arbeitsschritt ergänzen');
+        else { const zuGross = T.filter(w => m.eckradius && w.dc && w.dc > 2 * m.eckradius + 0.01);
+          if (zuGross.length) e('falsch', 'Pos. ' + zuGross.map(w => w.pos).join(', '), f, `Fräser Ø${de(zuGross[0].dc)} passt nicht in den Eckradius R${de(m.eckradius)}.`, `Fräser höchstens Ø${de(2 * m.eckradius)}`); else e('ok', 'Pos. ' + T.map(w => w.pos).join(', '), f, 'Feature ist abgedeckt.'); }
+      }
+      (m.senk || []).filter(s => s.t >= 0.6).forEach(s => {
+        const fs = `Senkung Ø${de(s.d)} T${de(s.t)} an Ø${de(m.d)} (${m.n || 1}x)`, T = W.filter(w => hatD(text(w), s.d) || (!istBohr(w) && nah(w.dc, s.d)));
+        if (!T.length) e('fehlt', '', fs, 'Die Senkung kommt in der Liste nicht vor.', 'Senkwerkzeug oder Zirkularfräsen ergänzen');
+        else { const gr = T.filter(w => /fräs/i.test(w.typ || '') && w.dc && w.dc >= s.d); if (gr.length) e('falsch', 'Pos. ' + gr[0].pos, fs, `Fräser Ø${de(gr[0].dc)} ist nicht kleiner als die Senkung.`, 'kleineren Fräser wählen'); else e('ok', 'Pos. ' + T.map(w => w.pos).join(', '), fs, 'Senkung ist abgedeckt.'); }
+      });
+      if (m.status === 'warn') e('offen', '', f, 'Zeichnung und STEP weichen ab: ' + m.hinweis.join('; '), 'vor dem Kundentermin klären');
+    });
+
+    /* --- B. Rückwärts: Gehört jede Zeile der Liste zu einem echten Feature? --- */
+    const passD = M.filter(m => m.typ === 'Passbohrung').map(m => m.d), bohrD = [...bedarf.values()].map(b => b.d);
+    W.forEach(w => {
+      const z = 'Pos. ' + w.pos, rs = rows(w);
+      if (!rs.length) e('falsch', z, w.name, 'Werkzeug ohne Arbeitsschritt im Arbeitsplan.', 'Arbeitsschritt ergänzen oder Werkzeug streichen');
+      if (istBohr(w) && w.dc) {
+        const vor = passD.some(d => w.dc < d && w.dc >= d * 0.5);
+        if (!bohrD.some(d => nah(d, w.dc)) && !vor) e('falsch', z, w.name, `Ø${de(w.dc)} kommt weder im STEP noch in der Zeichnung vor.`, 'Durchmesser prüfen (anderes Bauteil? Tippfehler?)');
+        const xd = /D[CB]\d{3}-(\d\d)-(\d\d\.\d{3})/.exec(w.bestellcode || '');
+        if (xd) { if (!nah(parseFloat(xd[2]), w.dc, 0.001)) e('falsch', z, w.name, `Bestellcode nennt Ø${de(parseFloat(xd[2]), 3)}, das Werkzeug soll Ø${de(w.dc)} bohren.`, 'Bestellcode korrigieren');
+          if (w.tiefe && w.tiefe > parseInt(xd[1], 10) * w.dc + 0.5) e('falsch', z, w.name, `Tiefe ${de(w.tiefe)} ist mehr als ${parseInt(xd[1], 10)}xD (${de(parseInt(xd[1], 10) * w.dc)}).`, 'längere Ausführung wählen'); }
+      }
+      if (/reib/i.test(w.typ || '') && w.dc && !passD.some(d => nah(d, w.dc))) e('falsch', z, w.name, `Reibahle Ø${de(w.dc)} ohne passendes Passmaß in Zeichnung/STEP.`, 'Durchmesser prüfen');
+      if (istGew(w) && !M.some(m => m.typ === 'Gewinde' && (text(w).replace(/\s/g, '').includes(gewName(m)) || (w.gewinde || '').replace(/\s/g, '').toLowerCase().startsWith(gewName(m))))) e('falsch', z, w.name, 'Dieses Gewinde steht nicht in der Zeichnung und passt zu keinem Kernloch im STEP.', 'Gewindegröße prüfen');
+      if (w.sap || w.komponenten.some(k => k.sap)) e('offen', z, w.name, 'SAP-Nummer eingetragen: muss auf walter-tools.com bestätigt sein.', 'Skill walter-werkzeug-pruefen');
+    });
+    P.filter(p => p.pos != null && !W.some(w => w.pos === p.pos)).forEach(p => e('falsch', 'Nr. ' + p.nr, p.bearbeitung, `Arbeitsschritt verweist auf Pos. ${p.pos}, die es in der Werkzeugliste nicht gibt.`, 'Pos. korrigieren'));
+    P.filter(p => p.pos == null).forEach(p => e('offen', 'Nr. ' + p.nr, p.bearbeitung, 'Arbeitsschritt ohne Werkzeug.', 'Pos. zuordnen'));
+    const ord = { falsch: 0, fehlt: 1, offen: 2, ok: 3 }; E.sort((a, b) => ord[a.status] - ord[b.status]);
+    return E;
+  };
+  FS.gegenZaehlen = E => ({ fehler: E.filter(x => x.status === 'falsch' || x.status === 'fehlt').length, offen: E.filter(x => x.status === 'offen').length, ok: E.filter(x => x.status === 'ok').length });
+
+  FS.gegenAuftrag = function (S, mitBild) {
+    const W = S.plan.werkzeuge.map(w => ({ pos: w.pos, name: w.name, typ: w.typ, aufgabe: w.aufgabe || undefined, familie: w.familie, bestellcode: w.bestellcode || undefined, dc: w.dc, z: w.z || undefined, tiefe: w.tiefe, ap: w.ap || undefined, ae: w.ae || undefined, gewinde: w.gewinde || undefined, komponenten: w.komponenten.map(k => k.bezeichnung) }));
+    return `Du bist Prüfer. Eine Werkzeugliste mit Arbeitsplan wurde für ein Bauteil erstellt. Prüfe sie jetzt im umgekehrten Verfahren gegen die Zeichnung und das STEP-Inventar. Grundsatz: erst prüfen, dann antworten. Schreibe nie „passt“, ohne den Abgleich für diese Zeile wirklich gemacht zu haben.
+
+${mitBild ? 'Im Anhang: die Bauteilzeichnung als Bild (Kundendaten geschwärzt). Lies die Maße dort selbst nach, verlasse dich nicht nur auf die Feature-Liste.' : 'Es ist kein Bild dabei, prüfe gegen die Daten.'}
+
+Teil A, von der Liste zum Bauteil: Gehe JEDE Zeile des Arbeitsplans und JEDES Werkzeug einzeln durch. Gibt es das Feature in Zeichnung und STEP? Stimmen Durchmesser, Tiefe und Anzahl? Passt das Werkzeug zum Feature (Dc, Nutzlänge zur Tiefe, Fräser-Ø zum Eckradius, Aufmaß vor Passmaßen, Vorbohr-Ø zum Folgewerkzeug, Kernloch-Ø zum Gewinde)?
+Teil B, vom Bauteil zur Liste: Gehe JEDE Bohrung, Senkung, jedes Gewinde, jede Tasche, Fase und jedes tolerierte Maß aus Zeichnung und STEP durch. Kommt es im Arbeitsplan vor? Zähle je Durchmesser: Anzahl im STEP gegen Summe im Arbeitsplan. Hat jedes Passmaß (H7 …) und jede feine Oberfläche ein Fertigwerkzeug?
+Hinweise: Gewinde stehen im STEP als Kern-Ø (6,8 = M8, 8,5 = M10, 10,2 = M12, 11,45 = G1/4). Flache Zylinder um 0,5 mm sind Planansenkungen. L/D > 30 ist eine offene Frage an den Kunden. Ändere nichts, was eine Entscheidung des Anwenders ist; nenne es als Vorschlag.
+
+Antworte NUR mit einem JSON-Objekt in genau dieser Form (deutsch):
+{"ergebnis":"1-2 Sätze Gesamturteil",
+ "zeilen":[{"zeile":"Pos. 20 oder Nr. 40","status":"ok|falsch|offen","feature":"","befund":"was genau geprüft wurde und was herauskam","vorschlag":""}],
+ "fehlende_features":[{"feature":"","quelle":"Zeichnung|STEP","befund":"","vorschlag":""}]}
+In "zeilen" muss jede Pos. der Werkzeugliste genau einmal vorkommen.
+
+WERKZEUGLISTE:
+${JSON.stringify(W)}
+ARBEITSPLAN:
+${JSON.stringify(S.plan.arbeitsplan)}
+BAUTEILDATEN:
+${JSON.stringify(FS.anonymDaten(S))}`;
+  };
+  FS.gegenAntwort = function (j, S) {
+    if (typeof j === 'string') { const a = j.indexOf('{'), b = j.lastIndexOf('}'); if (a < 0 || b < 0) throw new Error('In der Antwort steht kein JSON-Block.'); try { j = JSON.parse(j.slice(a, b + 1)); } catch (x) { throw new Error('Der JSON-Block ist unvollständig oder beschädigt.'); } }
+    if (!j || !Array.isArray(j.zeilen)) throw new Error('Die Antwort enthält keine geprüften Zeilen.');
+    const t = v => v == null ? '' : String(v), st = v => /^ok/i.test(t(v)) ? 'ok' : /falsch|fehl/i.test(t(v)) ? 'falsch' : 'offen', E = [];
+    j.zeilen.forEach(x => E.push({ status: st(x.status), zeile: t(x.zeile), feature: t(x.feature), befund: t(x.befund), vorschlag: t(x.vorschlag), quelle: 'Claude' }));
+    (Array.isArray(j.fehlende_features) ? j.fehlende_features : []).forEach(x => E.push({ status: 'fehlt', zeile: '', feature: t(x.feature) + (x.quelle ? ' (' + t(x.quelle) + ')' : ''), befund: t(x.befund), vorschlag: t(x.vorschlag), quelle: 'Claude' }));
+    const ungeprueft = S.plan.werkzeuge.filter(w => !E.some(e => new RegExp('(^|\\D)' + w.pos + '(\\D|$)').test(e.zeile)));
+    ungeprueft.forEach(w => E.push({ status: 'offen', zeile: 'Pos. ' + w.pos, feature: w.name, befund: 'Claude hat zu dieser Pos. kein Prüfergebnis geliefert.', vorschlag: 'Gegenprüfung wiederholen oder von Hand prüfen', quelle: 'Claude' }));
+    const ord = { falsch: 0, fehlt: 1, offen: 2, ok: 3 }; E.sort((a, b) => ord[a.status] - ord[b.status]);
+    return { ergebnis: t(j.ergebnis), eintraege: E };
   };
 })();
 
@@ -1443,6 +1646,7 @@ Bitte:
     }
     S.merged = FS.abgleich(S.zfeats, S.step);
     const dz = S.step && S.step.bohrungen.find(b => b.durch);
+    S.dicke = dz ? dz.tiefe : null;
     S.regelPlan = FS.planEntwurf(S.merged, { iso: S.iso, rohteil: S.step ? S.step.rohteil : '', dicke: dz ? dz.tiefe : null });
     if (S.planClaude) { const alt = S.planClaude.werkzeuge; S.plan = S.planClaude; void alt; } else { const altGps = S.plan && S.plan.quelle === S.regelPlan.quelle ? S.plan.werkzeuge : []; S.plan = S.regelPlan; S.plan.werkzeuge.forEach(w => { const a = altGps.find(x => x.pos === w.pos && x.name === w.name); if (a && a.gps) w.gps = a.gps; }); }
   }
@@ -1558,12 +1762,26 @@ Bitte:
     }
     // 5
     if (!S.plan) { $('planSrc').textContent = 'Noch nichts geladen. Die Werkzeugliste entsteht, sobald eine Zeichnung oder ein STEP da ist.'; $('ptab').tBodies[0].innerHTML = ''; $('gpsTxt').textContent = $('pptTxt').textContent = ''; }
-    ['xXlsx', 'gpsBtn', 'pptBtn', 'gpsLoad', 'xFeat', 'xCsv'].forEach(i => { $(i).disabled = !S.plan; });
+    ['xXlsx', 'gpsBtn', 'pptBtn', 'cvBtn', 'gpsLoad', 'xFeat', 'xCsv'].forEach(i => { $(i).disabled = !S.plan; });
+    $('gegenBox').hidden = !S.plan;
     if (S.plan) {
-      $('planSrc').textContent = S.planClaude ? 'Ablauf von Claude, geprüft gegen das STEP-Inventar. Bestellcodes sind Kandidaten.' : 'Rohentwurf nach festen Regeln, ohne KI. Mit „Claude darüber schauen lassen“ wird daraus ein geprüfter Ablauf.';
-      $('ptab').tBodies[0].innerHTML = S.plan.werkzeuge.map(w => `<tr><td class="num">${w.pos}</td><td><b>${esc(w.name)}</b><span class="sub mono">${esc(w.komponenten.map(k => k.bezeichnung).join(' · ') || w.familie || '')}</span>${w.hinweis ? '<span class="sub">' + esc(w.hinweis) + '</span>' : ''}</td><td>${w.gps && w.gps.vc != null ? '<span class="mono">' + esc(FS.gpsText(w)) + '</span>' : '<span class="st info">offen</span>'}${w.gps && w.gps.meldung ? '<span class="sub">' + esc(w.gps.meldung) + '</span>' : ''}</td></tr>`).join('');
-      $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S);
+      const L = FS.gegenLokal(S), C = S.gegenClaude ? S.gegenClaude.eintraege : [], alle = C.concat(L), z = FS.gegenZaehlen(alle), SN = { falsch: 'falsch', fehlt: 'fehlt', offen: 'offen', ok: 'ok' };
+      $('gSum').innerHTML = `<span><b>${z.fehler}</b> Abweichungen</span><span><b>${z.offen}</b> offen</span><span><b>${z.ok}</b> in Ordnung</span>`;
+      $('gInfo').textContent = S.gegenClaude ? (S.gegenClaude.ergebnis || 'Claude und die Regelprüfung haben jede Zeile gegen Zeichnung und STEP geprüft.') : (S.planClaude ? 'Die Gegenprüfung durch Claude fehlt noch für diesen Stand. Bisher nur Regelprüfung.' : 'Regelprüfung ohne KI: Durchmesser, Anzahl und Tiefe jeder Zeile gegen Zeichnung und STEP, und umgekehrt.');
+      const zeig = alle.filter(x => x.status !== 'ok');
+      $('gList').innerHTML = zeig.length ? zeig.map(x => `<li><span class="st ${x.status === 'offen' ? 'info' : 'warn'}">${SN[x.status]}</span> ${x.zeile ? '<span class="mono">' + esc(x.zeile) + '</span> ' : ''}<b>${esc(x.feature)}</b> <span class="src">${esc(x.quelle)}</span><br>${esc(x.befund)}${x.vorschlag ? '<br><span class="muted">Vorschlag: ' + esc(x.vorschlag) + '</span>' : ''}</li>`).join('') : '<li>Keine Abweichung gefunden. Jede Zeile hat ein passendes Feature, jedes Feature eine Zeile.</li>';
+      $('gRun').hidden = !FS.cap.sample; $('gRun').textContent = S.gegenClaude ? 'Gegenprüfung durch Claude wiederholen' : 'Gegenprüfung durch Claude starten';
     }
+    if (S.plan) {
+      $('planSrc').textContent = S.planClaude ? 'Ablauf von Claude. Bestellcodes sind Kandidaten.' : 'Rohentwurf nach festen Regeln, ohne KI. Mit „Claude darüber schauen lassen“ wird daraus ein geprüfter Ablauf.';
+      $('ptab').tBodies[0].innerHTML = S.plan.werkzeuge.map(w => `<tr><td class="num">${w.pos}</td><td><b>${esc(w.name)}</b><span class="sub mono">${esc(w.komponenten.map(k => k.bezeichnung).join(' · ') || w.familie || '')}</span>${w.hinweis ? '<span class="sub">' + esc(w.hinweis) + '</span>' : ''}</td><td>${w.gps && w.gps.vc != null ? '<span class="mono">' + esc(FS.gpsText(w)) + '</span>' : '<span class="st info">offen</span>'}${w.gps && w.gps.meldung ? '<span class="sub">' + esc(w.gps.meldung) + '</span>' : ''}</td></tr>`).join('');
+      kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
+    }
+  }
+  function kdLesen() {
+    S.kd = { kunde: $('kdKunde').value.trim(), teil: $('kdTeil').value.trim(), zng: $('kdZng').value.trim(), proj: $('kdProj').value.trim(), mit: $('kdMit').checked };
+    $('kdOhne').hidden = S.kd.mit;
+    $('kdListe').textContent = FS.KD_FELDER.map(f => f[1] + '  →  ' + (S.kd[f[0]] || '(leer)')).join('\n');
   }
   async function alles() { listen(); await zeichne(); }
 
@@ -1619,7 +1837,8 @@ Bitte:
       const opt = { modelTier: 'complex', signal: abbr.signal, cache: false, onText: ({ text }) => { const t = $('runT'); if (t) t.textContent = `Claude schreibt den Ablauf … (${text.length} Zeichen)`; } };
       if (relBilder.length) opt.images = relBilder;
       const j = await FS.cap.sample.json(FS.claudeAuftrag(S, relBilder.length > 0), opt);
-      S.gesendet = true; uebernehmen(j); run.hidden = true;
+      S.gesendet = true; uebernehmen(j);
+      await gegenClaude(run); run.hidden = run.className === 'note';
     } catch (e) {
       const code = e && e.code, T = { not_granted: 'Du hast die Freigabe für Claude abgelehnt. Es wurde nichts gesendet.', cancelled: 'Abgebrochen.', rate_limited: 'Gerade zu viele Anfragen. Bitte in einer Minute noch einmal versuchen.', images_unavailable: 'In dieser Ansicht können keine Bilder gesendet werden. Nutze den Weg über den Chat weiter unten.', image_rejected: 'Das Bild wurde nicht angenommen. Nutze den Weg über den Chat weiter unten.', prompt_too_large: 'Die Feature-Liste ist zu groß für eine Anfrage.', invalid_json: 'Claude hat geantwortet, aber nicht im erwarteten Format. Die Antwort steht unten im Textfeld, du kannst sie prüfen und übernehmen.' };
       if (code !== 'not_granted' && code !== 'cancelled') S.gesendet = true;
@@ -1628,8 +1847,21 @@ Bitte:
     }
     $('claudeBtn').disabled = false; listen();
   }
+  async function gegenClaude(run) {                           // zweiter Auftrag: Liste rückwärts gegen Zeichnung und STEP
+    if (!FS.cap.sample || !S.plan) return;
+    if (!run) { run = $('claudeRun'); run.hidden = false; run.className = 'note'; run.innerHTML = '<span class="spin"></span><span id="runT"></span>'; if (!relBilder.length) relBilder = await claudeBilder(900000, 3); }
+    const t = $('runT'); if (t) t.textContent = 'Ablauf steht. Claude prüft die Liste jetzt rückwärts gegen Zeichnung und STEP …';
+    try {
+      const opt = { modelTier: 'complex', cache: false, signal: abbr ? abbr.signal : undefined, onText: ({ text }) => { const x = $('runT'); if (x) x.textContent = `Gegenprüfung läuft … (${text.length} Zeichen)`; } };
+      if (relBilder.length) opt.images = relBilder;
+      S.gegenClaude = FS.gegenAntwort(await FS.cap.sample.json(FS.gegenAuftrag(S, relBilder.length > 0), opt), S); S.gesendet = true;
+      const z = FS.gegenZaehlen(S.gegenClaude.eintraege); FS.toast(z.fehler ? `Gegenprüfung: ${z.fehler} Abweichung(en). Details unter „Ausgabe“.` : 'Gegenprüfung ohne Abweichung.', 7000);
+      run.className = 'note'; run.hidden = true;
+    } catch (e) { run.className = 'note warn'; run.hidden = false; run.textContent = 'Der Ablauf wurde übernommen, aber die Gegenprüfung durch Claude ist nicht durchgelaufen' + (e && e.code === 'cancelled' ? ' (abgebrochen).' : '. Unter „Ausgabe“ kannst du sie wiederholen.'); }
+    listen();
+  }
   function uebernehmen(j) {
-    const r = FS.claudeAntwort(j); S.planClaude = r.plan; S.plan = r.plan; S.pruefung = r.pruefung; S.zusammenfassung = r.zusammenfassung;
+    const r = FS.claudeAntwort(j); S.gegenClaude = null; S.planClaude = r.plan; S.plan = r.plan; S.pruefung = r.pruefung; S.zusammenfassung = r.zusammenfassung;
     listen(); FS.toast(`Ablauf übernommen: ${r.plan.werkzeuge.length} Werkzeuggruppen, ${r.plan.arbeitsplan.length} Arbeitsschritte.`);
   }
 
@@ -1675,9 +1907,15 @@ Bitte:
   $('relNo').onclick = () => { $('relDlg').hidden = true; }; $('relGo').onclick = senden;
   $('mBild').onclick = async () => { if (!S.pdf) { FS.toast('Keine Zeichnung geladen.'); return; } const b = await claudeBilder(null, 3); for (let i = 0; i < b.length; i++) await FS.speichern(`Zeichnung_geschwaerzt_S${i + 1}.jpg`, b[i]); };
   $('mAuftrag').onclick = async () => { FS.toast(await FS.kopieren(FS.claudeAuftrag(S, !!S.pdf)) ? 'Auftrag kopiert. Im Claude-Chat einfügen und das geschwärzte Bild anhängen.' : 'Kopieren hat nicht geklappt.'); };
+  $('gRun').onclick = async () => { if (!S.gesendet) { FS.toast('Bitte zuerst unter „Claude“ die Freigabe erteilen.'); schritt(4); return; } abbr = new AbortController(); schritt(4); await gegenClaude(); schritt(5); };
+  $('gAuftrag').onclick = async () => { FS.toast(await FS.kopieren(FS.gegenAuftrag(S, !!S.pdf)) ? 'Prüfauftrag kopiert. Im Claude-Chat mit dem geschwärzten Bild einfügen.' : 'Kopieren hat nicht geklappt.'); };
+  $('gUeber').onclick = () => { try { S.gegenClaude = FS.gegenAntwort($('gAntwort').value, S); listen(); FS.toast('Gegenprüfung übernommen.'); } catch (e) { FS.toast(e.message, 6000); } };
   $('mUeber').onclick = () => { try { uebernehmen($('mAntwort').value); } catch (e) { FS.toast(e.message, 6000); } };
   $('gpsBtn').onclick = async () => { FS.toast(await FS.kopieren(FS.gpsAuftrag(S)) ? 'Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.' : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
-  $('pptBtn').onclick = async () => { FS.toast(await FS.kopieren(FS.pptAuftrag(S)) ? 'Auftrag kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.' : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
+  ['kdKunde', 'kdTeil', 'kdZng', 'kdProj'].forEach(i => { $(i).oninput = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); }; }); $('kdMit').onchange = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); };
+  $('kdCopy').onclick = async () => { FS.toast(await FS.kopieren($('kdListe').textContent) ? 'Liste kopiert.' : 'Kopieren hat nicht geklappt.'); };
+  $('cvBtn').onclick = async () => { FS.toast(await FS.kopieren(FS.cutviewAuftrag(S)) ? 'Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.' : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
+  $('pptBtn').onclick = async () => { kdLesen(); FS.toast(await FS.kopieren(FS.pptAuftrag(S)) ? (S.kd.mit ? 'Auftrag mit Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.' : 'Auftrag ohne Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.') : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
   $('gpsLoad').onclick = () => { try { const r = FS.gpsEinlesen($('gpsIn').value, S.plan.werkzeuge); $('gpsMsg').textContent = `${r.n} Pos. übernommen` + (r.fehlt.length ? `, unbekannt: ${r.fehlt.join(', ')}` : ''); listen(); } catch (e) { $('gpsMsg').textContent = e.message; } };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
 
