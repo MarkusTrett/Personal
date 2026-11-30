@@ -161,25 +161,10 @@
         <hr>
         <div class="grp">
           <h2>Übergabe an Claude am Windows-PC</h2>
-          <p class="muted">Die drei Schritte laufen dort über deine Skills, weil sie Browser, Excel, CutView und PowerPoint brauchen. Jeder Knopf kopiert den fertigen Auftrag. Am PC bei Claude einfügen und die Projekt-Excel anhängen.</p>
+          <p class="muted">Die drei Schritte laufen dort über deine Skills. Jeder Knopf kopiert den fertigen Auftrag. Am PC bei Claude einfügen und die Projekt-Excel anhängen.</p>
         </div>
         <div class="grp">
-          <button class="btn big" id="gpsBtn"><span class="no">1</span> GPS-Daten in Excel einfügen</button>
-          <p class="muted">Skill walter-gps-schnittdaten: Schnittdaten je Pos. aus Walter GPS, gerundet, in Spalte I und ins Blatt Schnittdaten.</p>
-          <details><summary>Auftrag ansehen und GPS-Werte hier einlesen</summary>
-            <pre id="gpsTxt"></pre>
-            <label class="f" style="margin-top:8px">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>
-            <div class="row" style="margin-top:6px"><button class="btn sm" id="gpsLoad">Werte einlesen</button><span class="muted" id="gpsMsg"></span></div>
-          </details>
-        </div>
-        <div class="grp">
-          <button class="btn big" id="cvBtn"><span class="no">2</span> Ablauf in CutView erstellen</button>
-          <p class="muted">Skill cutview-ablauf: Werkzeuge und Arbeitsplan in CutView 5 anlegen, Zeitberechnung ohne Fehler.</p>
-          <details><summary>Auftrag ansehen</summary><pre id="cvTxt"></pre></details>
-        </div>
-        <div class="grp">
-          <button class="btn big" id="pptBtn"><span class="no">3</span> PPT generieren</button>
-          <p class="muted">Skills walter-werkzeugplan-ppt und walter-ppt-praesentationsreif. Zusätzlich das geschwärzte PDF anhängen.</p>
+          <button class="akt k-blau" id="pptBtn"><span class="no">1</span><span class="tx"><b>PPT generieren</b><small>Werkzeugplan als Walter-PPT. Excel und geschwärztes PDF anhängen.</small></span><span class="pf" aria-hidden="true">›</span></button>
           <details id="kdBox"><summary>Kundendaten für die PPT (optional)</summary>
             <div class="grp" style="margin-top:8px">
               <div class="row">
@@ -200,6 +185,18 @@
             </div>
           </details>
           <details><summary>Auftrag ansehen</summary><pre id="pptTxt"></pre></details>
+        </div>
+        <div class="grp">
+          <button class="akt k-gelb" id="gpsBtn"><span class="no">2</span><span class="tx"><b>GPS-Daten in Excel einfügen</b><small>Schnittdaten je Pos. aus Walter GPS, gerundet, in Spalte I.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
+          <details><summary>Auftrag ansehen und GPS-Werte hier einlesen</summary>
+            <pre id="gpsTxt"></pre>
+            <label class="f" style="margin-top:8px">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>
+            <div class="row" style="margin-top:6px"><button class="btn sm" id="gpsLoad">Werte einlesen</button><span class="muted" id="gpsMsg"></span></div>
+          </details>
+        </div>
+        <div class="grp">
+          <button class="akt k-gruen" id="cvBtn"><span class="no">3</span><span class="tx"><b>Ablauf in CutView erstellen</b><small>Werkzeuge, Arbeitsplan und Zeitberechnung in CutView 5.</small></span><span class="pf" aria-hidden="true">›</span></button>
+          <details><summary>Auftrag ansehen</summary><pre id="cvTxt"></pre></details>
         </div>
       </div>
     </aside>
@@ -227,6 +224,13 @@
     <div class="note warn" id="relWarn" hidden></div>
     <label class="checkline"><input type="checkbox" id="relOk"><span>Ich habe das Bild geprüft. Es sind keine Kundendaten mehr zu sehen.</span></label>
     <div class="end"><button class="btn" id="relNo">Abbrechen</button><button class="btn pri" id="relGo" disabled>Jetzt an Claude senden</button></div>
+  </div>
+</div>
+<div class="modal" id="cvDlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="cvDlgT">
+    <h2 id="cvDlgT">Zuerst die GPS-Schnittdaten holen?</h2>
+    <p class="muted">CutView rechnet die Zeiten aus vc und Vorschub. Bisher sind noch keine GPS-Werte da. Sinnvoll ist deshalb: erst Walter GPS, dann CutView.</p>
+    <div class="end"><button class="btn" id="cvNo">Abbrechen</button><button class="btn" id="cvNur">Nur CutView, ohne GPS</button><button class="btn pri" id="cvMit">Erst GPS, dann CutView</button></div>
   </div>
 </div>
 <div id="toast" hidden role="status"></div>

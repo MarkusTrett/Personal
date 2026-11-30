@@ -11,12 +11,12 @@
   const b64 = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
   /* ================= Laden ================= */
-  async function ladePdf(buf, name, beispiel) {
+  async function ladePdf(buf, name, beispiel) { S.gpsBenutzt = false;
     S.pdf = await FS.pdfLaden(buf); S.pdfName = name; S.page = 0; S.fit = true; S.boxes = []; S.planClaude = null; S.pruefung = null; S.zusammenfassung = ''; S.gesendet = false;
     S.pdf.pages.forEach(p => FS.zeichnungLesen(p.phrasen));         // setzt „istMass“, damit Maße nicht als Kundendaten gelten
     autoBoxen();
   }
-  function ladeStep(text, name) {
+  function ladeStep(text, name) { S.gpsBenutzt = false;
     const an = FS.stepAnonymisieren(text);
     S.stepAnon = an; S.step = FS.stepLesen(an.text); S.stepName = name; S.planClaude = null; S.pruefung = null;
   }
@@ -171,6 +171,7 @@
   function listen() {
     // Kopf
     document.body.dataset.step = S.schritt;
+    { const n = S.plan ? S.plan.werkzeuge.filter(w => w.gps && w.gps.vc != null).length : 0, t = $('gpsTag'); t.textContent = n ? n + ' Werte da' : S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; t.classList.toggle('da', !!(n || S.gpsBenutzt)); }
     $('chipBsp').hidden = !S.beispiel;
     $('chipNet').textContent = S.gesendet ? 'Geschwärztes Bild wurde an Claude gesendet' : lokal ? 'Lokal: diese Datei kann keine Verbindung aufbauen' : 'Lokal im Browser, bis du „Claude“ drückst';
     $('chipNet').classList.toggle('sent', S.gesendet);
@@ -354,13 +355,19 @@
   $('gAuftrag').onclick = async () => { FS.toast(await FS.kopieren(FS.gegenAuftrag(S, !!S.pdf)) ? 'Prüfauftrag kopiert. Im Claude-Chat mit dem geschwärzten Bild einfügen.' : 'Kopieren hat nicht geklappt.'); };
   $('gUeber').onclick = () => { try { S.gegenClaude = FS.gegenAntwort($('gAntwort').value, S); listen(); FS.toast('Gegenprüfung übernommen.'); } catch (e) { FS.toast(e.message, 6000); } };
   $('mUeber').onclick = () => { try { uebernehmen($('mAntwort').value); } catch (e) { FS.toast(e.message, 6000); } };
-  $('gpsBtn').onclick = async () => { FS.toast(await FS.kopieren(FS.gpsAuftrag(S)) ? 'Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.' : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
+  const gpsDa = () => !!S.gpsBenutzt || !!(S.plan && S.plan.werkzeuge.some(w => w.gps && w.gps.vc != null));
+  const kopiert = async (text, ok) => { FS.toast(await FS.kopieren(text) ? ok : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
+  $('gpsBtn').onclick = async () => { S.gpsBenutzt = true; listen(); await kopiert(FS.gpsAuftrag(S), 'GPS-Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.'); };
   ['kdKunde', 'kdTeil', 'kdZng', 'kdProj'].forEach(i => { $(i).oninput = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); }; }); $('kdMit').onchange = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); };
   $('kdCopy').onclick = async () => { FS.toast(await FS.kopieren($('kdListe').textContent) ? 'Liste kopiert.' : 'Kopieren hat nicht geklappt.'); };
-  $('cvBtn').onclick = async () => { FS.toast(await FS.kopieren(FS.cutviewAuftrag(S)) ? 'Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.' : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
+  const cvStart = () => kopiert(FS.cutviewAuftrag(S), 'CutView-Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.');
+  $('cvBtn').onclick = () => { if (gpsDa()) cvStart(); else { $('cvDlg').hidden = false; $('cvMit').focus(); } };
+  $('cvNo').onclick = () => { $('cvDlg').hidden = true; };
+  $('cvNur').onclick = () => { $('cvDlg').hidden = true; cvStart(); };
+  $('cvMit').onclick = async () => { $('cvDlg').hidden = true; S.gpsBenutzt = true; listen(); await kopiert(FS.gpsAuftrag(S) + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.'); };
   $('pptBtn').onclick = async () => { kdLesen(); FS.toast(await FS.kopieren(FS.pptAuftrag(S)) ? (S.kd.mit ? 'Auftrag mit Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.' : 'Auftrag ohne Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.') : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
   $('gpsLoad').onclick = () => { try { const r = FS.gpsEinlesen($('gpsIn').value, S.plan.werkzeuge); $('gpsMsg').textContent = `${r.n} Pos. übernommen` + (r.fehlt.length ? `, unbekannt: ${r.fehlt.join(', ')}` : ''); listen(); } catch (e) { $('gpsMsg').textContent = e.message; } };
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; $('cvDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
 
   /* ================= Start ================= */
   $('begriffe').value = store.get('begriffe');

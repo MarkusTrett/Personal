@@ -140,6 +140,20 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: sp 0.9s linear infinite; vertical-align: -1px; margin-right: 6px; }
 @keyframes sp { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+/* Übergabe-Knöpfe am Schluss */
+.akt { --k: var(--gruen); --ki: var(--auf-farbe); appearance: none; display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-left: 5px solid var(--k); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(11, 26, 31, .08); transition: background .12s, border-color .12s, box-shadow .12s, transform .12s; }
+.akt.k-blau { --k: var(--blau); } .akt.k-gelb { --k: var(--gelb); --ki: var(--auf-gelb); } .akt.k-gruen { --k: var(--gruen); }
+.akt:hover:not(:disabled) { border-color: var(--k); background: color-mix(in srgb, var(--k) 9%, var(--surface)); box-shadow: 0 3px 10px rgba(11, 26, 31, .14); transform: translateY(-1px); }
+.akt:active:not(:disabled) { transform: none; box-shadow: none; }
+.akt:disabled { opacity: .5; cursor: not-allowed; }
+.akt .no { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--k); color: var(--ki); font: 700 15px var(--mono); }
+.akt .tx { display: grid; gap: 2px; min-width: 0; } .akt .tx b { font-size: 15px; font-weight: 650; } .akt .tx small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.akt .pf { font-size: 24px; line-height: 1; color: var(--k); }
+.akt.k-gelb .pf { color: var(--warn); }
+.akt .tag { font: 600 11px var(--mono); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.akt .tag.da { border-color: var(--ok); color: var(--ok); }
+@media (prefers-reduced-motion: reduce) { .akt { transition: none; } .akt:hover:not(:disabled) { transform: none; } }
 </style>
 <div class="wrap">
   <header class="top">
@@ -304,25 +318,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
         <hr>
         <div class="grp">
           <h2>Übergabe an Claude am Windows-PC</h2>
-          <p class="muted">Die drei Schritte laufen dort über deine Skills, weil sie Browser, Excel, CutView und PowerPoint brauchen. Jeder Knopf kopiert den fertigen Auftrag. Am PC bei Claude einfügen und die Projekt-Excel anhängen.</p>
+          <p class="muted">Die drei Schritte laufen dort über deine Skills. Jeder Knopf kopiert den fertigen Auftrag. Am PC bei Claude einfügen und die Projekt-Excel anhängen.</p>
         </div>
         <div class="grp">
-          <button class="btn big" id="gpsBtn"><span class="no">1</span> GPS-Daten in Excel einfügen</button>
-          <p class="muted">Skill walter-gps-schnittdaten: Schnittdaten je Pos. aus Walter GPS, gerundet, in Spalte I und ins Blatt Schnittdaten.</p>
-          <details><summary>Auftrag ansehen und GPS-Werte hier einlesen</summary>
-            <pre id="gpsTxt"></pre>
-            <label class="f" style="margin-top:8px">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>
-            <div class="row" style="margin-top:6px"><button class="btn sm" id="gpsLoad">Werte einlesen</button><span class="muted" id="gpsMsg"></span></div>
-          </details>
-        </div>
-        <div class="grp">
-          <button class="btn big" id="cvBtn"><span class="no">2</span> Ablauf in CutView erstellen</button>
-          <p class="muted">Skill cutview-ablauf: Werkzeuge und Arbeitsplan in CutView 5 anlegen, Zeitberechnung ohne Fehler.</p>
-          <details><summary>Auftrag ansehen</summary><pre id="cvTxt"></pre></details>
-        </div>
-        <div class="grp">
-          <button class="btn big" id="pptBtn"><span class="no">3</span> PPT generieren</button>
-          <p class="muted">Skills walter-werkzeugplan-ppt und walter-ppt-praesentationsreif. Zusätzlich das geschwärzte PDF anhängen.</p>
+          <button class="akt k-blau" id="pptBtn"><span class="no">1</span><span class="tx"><b>PPT generieren</b><small>Werkzeugplan als Walter-PPT. Excel und geschwärztes PDF anhängen.</small></span><span class="pf" aria-hidden="true">›</span></button>
           <details id="kdBox"><summary>Kundendaten für die PPT (optional)</summary>
             <div class="grp" style="margin-top:8px">
               <div class="row">
@@ -343,6 +342,18 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
             </div>
           </details>
           <details><summary>Auftrag ansehen</summary><pre id="pptTxt"></pre></details>
+        </div>
+        <div class="grp">
+          <button class="akt k-gelb" id="gpsBtn"><span class="no">2</span><span class="tx"><b>GPS-Daten in Excel einfügen</b><small>Schnittdaten je Pos. aus Walter GPS, gerundet, in Spalte I.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
+          <details><summary>Auftrag ansehen und GPS-Werte hier einlesen</summary>
+            <pre id="gpsTxt"></pre>
+            <label class="f" style="margin-top:8px">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>
+            <div class="row" style="margin-top:6px"><button class="btn sm" id="gpsLoad">Werte einlesen</button><span class="muted" id="gpsMsg"></span></div>
+          </details>
+        </div>
+        <div class="grp">
+          <button class="akt k-gruen" id="cvBtn"><span class="no">3</span><span class="tx"><b>Ablauf in CutView erstellen</b><small>Werkzeuge, Arbeitsplan und Zeitberechnung in CutView 5.</small></span><span class="pf" aria-hidden="true">›</span></button>
+          <details><summary>Auftrag ansehen</summary><pre id="cvTxt"></pre></details>
         </div>
       </div>
     </aside>
@@ -370,6 +381,13 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
     <div class="note warn" id="relWarn" hidden></div>
     <label class="checkline"><input type="checkbox" id="relOk"><span>Ich habe das Bild geprüft. Es sind keine Kundendaten mehr zu sehen.</span></label>
     <div class="end"><button class="btn" id="relNo">Abbrechen</button><button class="btn pri" id="relGo" disabled>Jetzt an Claude senden</button></div>
+  </div>
+</div>
+<div class="modal" id="cvDlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="cvDlgT">
+    <h2 id="cvDlgT">Zuerst die GPS-Schnittdaten holen?</h2>
+    <p class="muted">CutView rechnet die Zeiten aus vc und Vorschub. Bisher sind noch keine GPS-Werte da. Sinnvoll ist deshalb: erst Walter GPS, dann CutView.</p>
+    <div class="end"><button class="btn" id="cvNo">Abbrechen</button><button class="btn" id="cvNur">Nur CutView, ohne GPS</button><button class="btn pri" id="cvMit">Erst GPS, dann CutView</button></div>
   </div>
 </div>
 <div id="toast" hidden role="status"></div>
@@ -1578,12 +1596,12 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
   const b64 = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
   /* ================= Laden ================= */
-  async function ladePdf(buf, name, beispiel) {
+  async function ladePdf(buf, name, beispiel) { S.gpsBenutzt = false;
     S.pdf = await FS.pdfLaden(buf); S.pdfName = name; S.page = 0; S.fit = true; S.boxes = []; S.planClaude = null; S.pruefung = null; S.zusammenfassung = ''; S.gesendet = false;
     S.pdf.pages.forEach(p => FS.zeichnungLesen(p.phrasen));         // setzt „istMass“, damit Maße nicht als Kundendaten gelten
     autoBoxen();
   }
-  function ladeStep(text, name) {
+  function ladeStep(text, name) { S.gpsBenutzt = false;
     const an = FS.stepAnonymisieren(text);
     S.stepAnon = an; S.step = FS.stepLesen(an.text); S.stepName = name; S.planClaude = null; S.pruefung = null;
   }
@@ -1738,6 +1756,7 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
   function listen() {
     // Kopf
     document.body.dataset.step = S.schritt;
+    { const n = S.plan ? S.plan.werkzeuge.filter(w => w.gps && w.gps.vc != null).length : 0, t = $('gpsTag'); t.textContent = n ? n + ' Werte da' : S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; t.classList.toggle('da', !!(n || S.gpsBenutzt)); }
     $('chipBsp').hidden = !S.beispiel;
     $('chipNet').textContent = S.gesendet ? 'Geschwärztes Bild wurde an Claude gesendet' : lokal ? 'Lokal: diese Datei kann keine Verbindung aufbauen' : 'Lokal im Browser, bis du „Claude“ drückst';
     $('chipNet').classList.toggle('sent', S.gesendet);
@@ -1921,13 +1940,19 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
   $('gAuftrag').onclick = async () => { FS.toast(await FS.kopieren(FS.gegenAuftrag(S, !!S.pdf)) ? 'Prüfauftrag kopiert. Im Claude-Chat mit dem geschwärzten Bild einfügen.' : 'Kopieren hat nicht geklappt.'); };
   $('gUeber').onclick = () => { try { S.gegenClaude = FS.gegenAntwort($('gAntwort').value, S); listen(); FS.toast('Gegenprüfung übernommen.'); } catch (e) { FS.toast(e.message, 6000); } };
   $('mUeber').onclick = () => { try { uebernehmen($('mAntwort').value); } catch (e) { FS.toast(e.message, 6000); } };
-  $('gpsBtn').onclick = async () => { FS.toast(await FS.kopieren(FS.gpsAuftrag(S)) ? 'Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.' : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
+  const gpsDa = () => !!S.gpsBenutzt || !!(S.plan && S.plan.werkzeuge.some(w => w.gps && w.gps.vc != null));
+  const kopiert = async (text, ok) => { FS.toast(await FS.kopieren(text) ? ok : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
+  $('gpsBtn').onclick = async () => { S.gpsBenutzt = true; listen(); await kopiert(FS.gpsAuftrag(S), 'GPS-Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.'); };
   ['kdKunde', 'kdTeil', 'kdZng', 'kdProj'].forEach(i => { $(i).oninput = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); }; }); $('kdMit').onchange = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); };
   $('kdCopy').onclick = async () => { FS.toast(await FS.kopieren($('kdListe').textContent) ? 'Liste kopiert.' : 'Kopieren hat nicht geklappt.'); };
-  $('cvBtn').onclick = async () => { FS.toast(await FS.kopieren(FS.cutviewAuftrag(S)) ? 'Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.' : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
+  const cvStart = () => kopiert(FS.cutviewAuftrag(S), 'CutView-Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.');
+  $('cvBtn').onclick = () => { if (gpsDa()) cvStart(); else { $('cvDlg').hidden = false; $('cvMit').focus(); } };
+  $('cvNo').onclick = () => { $('cvDlg').hidden = true; };
+  $('cvNur').onclick = () => { $('cvDlg').hidden = true; cvStart(); };
+  $('cvMit').onclick = async () => { $('cvDlg').hidden = true; S.gpsBenutzt = true; listen(); await kopiert(FS.gpsAuftrag(S) + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.'); };
   $('pptBtn').onclick = async () => { kdLesen(); FS.toast(await FS.kopieren(FS.pptAuftrag(S)) ? (S.kd.mit ? 'Auftrag mit Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.' : 'Auftrag ohne Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.') : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
   $('gpsLoad').onclick = () => { try { const r = FS.gpsEinlesen($('gpsIn').value, S.plan.werkzeuge); $('gpsMsg').textContent = `${r.n} Pos. übernommen` + (r.fehlt.length ? `, unbekannt: ${r.fehlt.join(', ')}` : ''); listen(); } catch (e) { $('gpsMsg').textContent = e.message; } };
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; $('cvDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
 
   /* ================= Start ================= */
   $('begriffe').value = store.get('begriffe');
