@@ -118,9 +118,9 @@
     S.boxes.filter(b => b.page === p.nr).forEach(b => {
       if (b.aktiv) { c.fillStyle = '#0c0f12'; c.fillRect(b.x * k, b.y * k, b.w * k, b.h * k); }
       else { c.setLineDash([5, 4]); c.lineWidth = 1.5; c.strokeStyle = '#b3261e'; c.strokeRect(b.x * k, b.y * k, b.w * k, b.h * k); c.setLineDash([]); }
-      if (S.selBox === b.id) { c.lineWidth = 3; c.strokeStyle = '#e8590c'; c.strokeRect(b.x * k - 2, b.y * k - 2, b.w * k + 4, b.h * k + 4); }
+      if (S.selBox === b.id) { c.lineWidth = 3; c.strokeStyle = '#fcc300'; c.strokeRect(b.x * k - 2, b.y * k - 2, b.w * k + 4, b.h * k + 4); }
     });
-    if (S.selFeat) { c.lineWidth = 3; c.strokeStyle = '#1d1d1b'; c.fillStyle = 'rgba(255,204,0,.38)';
+    if (S.selFeat) { c.lineWidth = 3; c.strokeStyle = '#0069ab'; c.fillStyle = 'rgba(0,105,171,.18)';
       S.zfeats.filter(z => S.selFeat.includes(z.id) && z.seite === p.nr).forEach(z => { const r = [z.box.x * k - 5, z.box.y * k - 5, z.box.w * k + 10, z.box.h * k + 10]; c.fillRect(...r); c.strokeRect(...r); }); }
     if (temp) { c.fillStyle = 'rgba(12,15,18,.55)'; c.fillRect(temp.x * k, temp.y * k, temp.w * k, temp.h * k); }
   }
@@ -170,6 +170,7 @@
   /* ================= Listen und Tabellen ================= */
   function listen() {
     // Kopf
+    document.body.dataset.step = S.schritt;
     $('chipBsp').hidden = !S.beispiel;
     $('chipNet').textContent = S.gesendet ? 'Geschwärztes Bild wurde an Claude gesendet' : lokal ? 'Lokal: diese Datei kann keine Verbindung aufbauen' : 'Lokal im Browser, bis du „Claude“ drückst';
     $('chipNet').classList.toggle('sent', S.gesendet);
