@@ -140,6 +140,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 
 .skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
 .skills li { padding-left: 12px; border-left: 3px solid var(--step, var(--accent)); } .skills b { font: 600 12px var(--mono); color: var(--ink); margin-right: 6px; }
+#ptab { min-width: 720px; } #ptab td:nth-child(5) { min-width: 220px; } #ptab td:nth-child(6) { min-width: 200px; }
+#ptab tr.grpz td { background: var(--surface-2); border-top: 2px solid var(--line); }
 /* Übergabe-Knöpfe am Schluss */
 .akt { --k: var(--gruen); --ki: var(--auf-farbe); appearance: none; display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-left: 5px solid var(--k); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(11, 26, 31, .08); transition: background .12s, border-color .12s, box-shadow .12s, transform .12s; }
 .akt.k-blau { --k: var(--blau); } .akt.k-gelb { --k: var(--gelb); --ki: var(--auf-gelb); } .akt.k-gruen { --k: var(--gruen); }
@@ -153,3 +155,5 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 .akt .tag { font: 600 11px var(--mono); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .akt .tag.da { border-color: var(--ok); color: var(--ok); }
 @media (prefers-reduced-motion: reduce) { .akt { transition: none; } .akt:hover:not(:disabled) { transform: none; } }
+/* Schritt 5: mehr Platz für die Werkzeugliste */
+@media (min-width: 1100px) { body[data-step="5"] .work { grid-template-columns: minmax(0, 1fr) minmax(460px, 780px); } }

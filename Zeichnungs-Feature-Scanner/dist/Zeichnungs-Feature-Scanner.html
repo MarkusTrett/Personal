@@ -149,6 +149,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 
 .skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
 .skills li { padding-left: 12px; border-left: 3px solid var(--step, var(--accent)); } .skills b { font: 600 12px var(--mono); color: var(--ink); margin-right: 6px; }
+#ptab { min-width: 720px; } #ptab td:nth-child(5) { min-width: 220px; } #ptab td:nth-child(6) { min-width: 200px; }
+#ptab tr.grpz td { background: var(--surface-2); border-top: 2px solid var(--line); }
 /* Übergabe-Knöpfe am Schluss */
 .akt { --k: var(--gruen); --ki: var(--auf-farbe); appearance: none; display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-left: 5px solid var(--k); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(11, 26, 31, .08); transition: background .12s, border-color .12s, box-shadow .12s, transform .12s; }
 .akt.k-blau { --k: var(--blau); } .akt.k-gelb { --k: var(--gelb); --ki: var(--auf-gelb); } .akt.k-gruen { --k: var(--gruen); }
@@ -162,6 +164,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 .akt .tag { font: 600 11px var(--mono); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .akt .tag.da { border-color: var(--ok); color: var(--ok); }
 @media (prefers-reduced-motion: reduce) { .akt { transition: none; } .akt:hover:not(:disabled) { transform: none; } }
+/* Schritt 5: mehr Platz für die Werkzeugliste */
+@media (min-width: 1100px) { body[data-step="5"] .work { grid-template-columns: minmax(0, 1fr) minmax(460px, 780px); } }
 </style>
 <div class="wrap">
   <header class="top">
@@ -314,7 +318,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
           <h2>Werkzeugliste</h2>
           <p class="muted" id="planSrc"></p>
         </div>
-        <div class="tw"><table id="ptab"><thead><tr><th>Pos.</th><th>Werkzeuggruppe</th><th>GPS-Daten</th></tr></thead><tbody></tbody></table></div>
+        <div class="tw"><table id="ptab"><thead><tr><th>Pos</th><th>SAP Nummer</th><th>Stk.</th><th>Gruppen-Nr.</th><th>Bestellbezeichnung</th><th>Bemerkungen</th></tr></thead><tbody></tbody></table></div>
         <div class="grp" id="gegenBox" hidden>
           <h2>Gegenprüfung: Liste gegen Zeichnung und STEP</h2>
           <div class="sum" id="gSum"></div>
@@ -330,7 +334,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
           </details>
         </div>
         <button class="btn pri big" id="xXlsx">Projekt-Excel speichern</button>
-        <p class="muted">Tabelle1 im Aufbau deiner Projektliste (Pos, SAP Nummer, Gruppennummer, Bestellbezeichnung, Bemerkungen), dazu Arbeitsplan, Schnittdaten, Features, Prüfung STEP und das Blatt Gegenprüfung.</p>
+        <p class="muted">Tabelle1 im Aufbau deiner Projektliste (Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten), dazu Arbeitsplan, Schnittdaten, Features, Prüfung STEP und das Blatt Gegenprüfung.</p>
         <hr>
         <div class="grp">
           <h2>Übergabe an Claude am Windows-PC</h2>
@@ -360,7 +364,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
           <details><summary>Auftrag ansehen</summary><pre id="pptTxt"></pre></details>
         </div>
         <div class="grp">
-          <button class="akt k-gelb" id="gpsBtn"><span class="no">2</span><span class="tx"><b>GPS-Daten in Excel einfügen</b><small>Schnittdaten aus Walter GPS in die Bemerkungen der Excel und in eine vorhandene PPT.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
+          <button class="akt k-gelb" id="gpsBtn"><span class="no">2</span><span class="tx"><b>GPS-Daten in Excel einfügen</b><small>Schnittdaten aus Walter GPS in die Excel und in eine vorhandene PPT.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
           <details><summary>Auftrag ansehen und GPS-Werte hier einlesen</summary>
             <pre id="gpsTxt"></pre>
             <label class="f" style="margin-top:8px">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>
@@ -1316,14 +1320,14 @@ FS.kopieren = async text => {
     return { n, fehlt };
   };
 
-  /* ---- Projekt-Excel im Aufbau der Walter-Projektliste (Tabelle1, Kopf in Zeile 2: B Pos, C SAP Nummer, D Gruppennummer, E Bestellbezeichnung, F Bemerkungen) ---- */
+  /* ---- Projekt-Excel im Aufbau der Walter-Projektliste (Tabelle1, Spalten B–I, Kopf in Zeile 2) ---- */
   FS.projektExcel = function (S) {
     const W = S.plan.werkzeuge, P = S.plan.arbeitsplan, h = v => ({ v, s: 'h' }), b = v => ({ v, s: 'b' }), w = v => ({ v, s: 'w' });
     const t1 = [[null, { v: 'Projekt-Werkzeugliste (Entwurf) – ' + (S.bauteil || 'Bauteil') + ' – Werkstoff ' + (S.werkstoff || 'offen') + (S.iso ? ' (ISO ' + S.iso + ')' : ''), s: 't' }],
-      [null, h('Pos'), h('SAP Nummer'), h('Gruppennummer'), h('Bestellbezeichnung'), h('Bemerkungen')]];
+      [null, h('Pos.'), h('SAP'), h('Stk.'), h('Gruppennummer'), null, h('Name'), h('Name - Überarbeitet'), h('GPS - Daten')]];
     W.forEach(g => {
-      t1.push([null, b(g.pos), b('5168847'), null, b(g.name), w([g.hinweis, (g.gps && g.gps.vc != null ? '' : 'GPS: ') + FS.gpsText(g)].filter(Boolean).join(' | '))]);
-      g.komponenten.forEach((k, i) => t1.push([null, g.pos + i + 1, k.sap || '', g.pos, k.bezeichnung, w([k.stk > 1 ? k.stk + ' Stk.' : '', k.bemerkung || ''].filter(Boolean).join(' | '))]));
+      t1.push([null, b(g.pos), b('5168847'), b(1), null, null, b(g.name), null, w(FS.gpsText(g))]);
+      g.komponenten.forEach((k, i) => t1.push([null, g.pos + i + 1, k.sap || '', k.stk || 1, g.pos, null, k.bezeichnung, null, null]));
       t1.push([]);
     });
     const ap = [[h('Nr.'), h('OP'), h('Bearbeitung'), h('Feature'), h('Anz.'), h('Pos.'), h('Werkzeug'), h('Bemerkung')]];
@@ -1347,7 +1351,7 @@ FS.kopieren = async text => {
       [w('Entwurf. Bestellcodes und Familien sind Vorschläge und mit dem Skill walter-werkzeug-pruefen auf walter-tools.com zu bestätigen. SAP-Nummern werden nicht geraten und bleiben leer. Schnittdaten kommen aus Walter GPS (Skill walter-gps-schnittdaten).')],
       [w('Kundendaten: Diese Datei enthält keine Angaben aus dem Schriftfeld und keine Kopfdaten der STEP-Datei.')]];
     return FS.xlsx([
-      { name: 'Tabelle1', cols: [3, 8, 14, 15, 62, 60], freeze: 2, rows: t1 },
+      { name: 'Tabelle1', cols: [3, 8, 12, 6, 15, 3, 62, 30, 46], freeze: 2, rows: t1 },
       { name: 'Arbeitsplan', cols: [6, 8, 38, 40, 6, 6, 46, 40], freeze: 1, rows: ap },
       { name: 'Schnittdaten', cols: [6, 40, 20, 30, 14, 6, 7, 5, 7, 6, 6, 8, 8, 7, 10, 6, 9, 10, 22, 40, 20], freeze: 1, rows: sd },
       { name: 'Features', cols: [9, 16, 46, 6, 9, 8, 16, 11, 14, 10, 7, 60], freeze: 1, rows: ft },
@@ -1423,12 +1427,12 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
     return `Nutze den Skill walter-gps-schnittdaten im Serienbetrieb.
 
 Werkstoff: ${S.werkstoff || 'bitte nachfragen'}${S.zustand ? ' (' + S.zustand + ')' : ''}${S.iso ? ', ISO ' + S.iso : ''}
-${S.step ? 'Bauteil laut STEP: ' + S.step.rohteil + ' mm.\n' : ''}Anbei die Projekt-Excel (Tabelle1 mit den Spalten Pos, SAP Nummer, Gruppennummer, Bestellbezeichnung, Bemerkungen; dazu die Blätter Arbeitsplan und Schnittdaten).
+${S.step ? 'Bauteil laut STEP: ' + S.step.rohteil + ' mm.\n' : ''}Anbei die Projekt-Excel (Tabelle1 im Aufbau der Walter-Projektliste, dazu die Blätter Arbeitsplan und Schnittdaten).
 
 Aufgabe:
-1. Bestellcodes zuerst mit dem Skill walter-werkzeug-pruefen bestätigen. Wo nur eine Familie oder ein Kandidat steht, das passende Katalogwerkzeug suchen und mir Abweichungen nennen. SAP-Nummern in die Spalte „SAP Nummer“ eintragen.
+1. Bestellcodes zuerst mit dem Skill walter-werkzeug-pruefen bestätigen. Wo nur eine Familie oder ein Kandidat steht, das passende Katalogwerkzeug suchen und mir Abweichungen nennen. SAP-Nummern in Spalte C eintragen.
 2. Für jede Pos. die Schnittdaten aus Walter GPS holen (Suche nach Bestellcode, Werkstoff wie oben, Aufgabe und Parameter aus der Liste). Runden und Katalogabgleich wie im Skill.
-3. Werte in die Excel schreiben: Spalte „Bemerkungen“ der Gruppenzeile in Tabelle1 („GPS (gerundet): vc … · fn …“, vorhandenen Text stehen lassen) und das Blatt Schnittdaten (Skill walter-projektliste-excel).
+3. Werte in die Excel schreiben: Spalte I der Gruppenzeile in Tabelle1 („GPS (gerundet): vc … · fn …“) und das Blatt Schnittdaten (Skill walter-projektliste-excel).
 4. Gibt es zu diesem Projekt schon eine Walter-PPT, dann schreibe die Werte gleich auch dort hinein: Skill walter-ppt-schnittdaten, Schnittdaten-Tabellen (Param./Wert: Dc, Z, vc, fz bzw. fn) auf allen T-Folien, als neue Version speichern. Frag mich einmal nach der Datei, falls du sie nicht findest. Gibt es noch keine PPT, diesen Punkt überspringen.
 5. Gib mir am Ende zusätzlich diesen JSON-Block zurück, damit ich ihn in den Feature-Scanner einlesen kann. Schlüssel ist die Pos.:
 {"10":{"bestellcode":"","dc":0,"z":0,"vc_gps":0,"f_gps":0,"vc":0,"f":0,"typ":"fn|fz|P","art":"VHM|WSP","ap":null,"ae":null,"kat":"","meldung":"","rw":false,"note":""}}
@@ -1466,11 +1470,11 @@ ${FS.claudeAuftrag(S, mitBild)}`;
     const gps = mitGps.length
       ? `GPS-Schnittdaten liegen für ${mitGps.length} von ${S.plan.werkzeuge.length} Pos. vor. Trage sie mit dem Skill walter-ppt-schnittdaten in die Schnittdaten-Tabellen aller T-Folien ein (Pos. | Dc | Z | vc | f):\n` + mitGps.map(w => [w.pos, w.dc != null ? de(w.dc) : '', w.z || '', de(w.gps.vc, 0), w.gps.f != null ? de(w.gps.f, 4) + (w.gps.typ ? ' ' + w.gps.typ : '') : ''].join('\t')).join('\n') + (mitGps.length < S.plan.werkzeuge.length ? '\nBei den übrigen Pos. die Tabelle leer lassen und als offen nennen.' : '')
       : S.gpsBenutzt
-        ? 'Der GPS-Lauf ist gemacht. Die Werte stehen in der Excel (Tabelle1 Spalte „Bemerkungen“ und Blatt Schnittdaten). Trage sie mit dem Skill walter-ppt-schnittdaten in die Schnittdaten-Tabellen aller T-Folien ein.'
-        : 'GPS-Schnittdaten gibt es noch nicht. Stehen in der Excel schon Werte (Spalte „Bemerkungen“, Blatt Schnittdaten), dann mit dem Skill walter-ppt-schnittdaten eintragen. Sonst die Schnittdaten-Tabellen leer lassen, nichts schätzen. Sie werden nach dem GPS-Lauf gefüllt.';
+        ? 'Der GPS-Lauf ist gemacht. Die Werte stehen in der Excel (Tabelle1 Spalte I und Blatt Schnittdaten). Trage sie mit dem Skill walter-ppt-schnittdaten in die Schnittdaten-Tabellen aller T-Folien ein.'
+        : 'GPS-Schnittdaten gibt es noch nicht. Stehen in der Excel schon Werte (Spalte I, Blatt Schnittdaten), dann mit dem Skill walter-ppt-schnittdaten eintragen. Sonst die Schnittdaten-Tabellen leer lassen, nichts schätzen. Sie werden nach dem GPS-Lauf gefüllt.';
     return `Erstelle die Walter-Übersichts-PPT zu diesem Bauteil. Nutze die Skills walter-werkzeugplan-ppt, walter-ppt-schnittdaten und danach walter-ppt-praesentationsreif.
 
-Anbei: die Projekt-Excel (Tabelle1 mit Pos, SAP Nummer, Gruppennummer, Bestellbezeichnung, Bemerkungen; dazu Arbeitsplan, Schnittdaten und Gegenprüfung) und die geschwärzte Bauteilzeichnung als PDF.
+Anbei: die Projekt-Excel (Tabelle1 mit Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten; dazu Arbeitsplan, Schnittdaten und Gegenprüfung) und die geschwärzte Bauteilzeichnung als PDF.
 Werkstoff: ${S.werkstoff || 'siehe Excel'}${S.zustand ? ' (' + S.zustand + ')' : ''}${S.iso ? ', ISO ' + S.iso : ''}. ${S.plan.werkzeuge.length} Werkzeuggruppen, Pos. ${S.plan.werkzeuge.map(w => w.pos).join(', ')}.
 ${kopf}
 ${gps}
@@ -1848,7 +1852,12 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
     }
     if (S.plan) {
       $('planSrc').textContent = S.planClaude ? 'Ablauf von Claude. Bestellcodes sind Kandidaten.' : 'Rohentwurf nach festen Regeln, ohne KI. Mit „Claude starten“ wird daraus ein geprüfter Ablauf.';
-      $('ptab').tBodies[0].innerHTML = S.plan.werkzeuge.map(w => `<tr><td class="num">${w.pos}</td><td><b>${esc(w.name)}</b><span class="sub mono">${esc(w.komponenten.map(k => k.bezeichnung).join(' · ') || w.familie || '')}</span>${w.hinweis ? '<span class="sub">' + esc(w.hinweis) + '</span>' : ''}</td><td>${w.gps && w.gps.vc != null ? '<span class="mono">' + esc(FS.gpsText(w)) + '</span>' : '<span class="st info">offen</span>'}${w.gps && w.gps.meldung ? '<span class="sub">' + esc(w.gps.meldung) + '</span>' : ''}</td></tr>`).join('');
+      $('ptab').tBodies[0].innerHTML = S.plan.werkzeuge.map(w => {
+        const gps = w.gps && w.gps.vc != null ? '<span class="mono">' + esc(FS.gpsText(w)) + '</span>' : '<span class="st info">GPS offen</span>';
+        const bem = (w.hinweis ? '<span class="sub">' + esc(w.hinweis) + '</span>' : '') + gps + (w.gps && w.gps.meldung ? '<span class="sub">' + esc(w.gps.meldung) + '</span>' : '');
+        return `<tr class="grpz"><td class="num">${w.pos}</td><td class="mono">5168847</td><td class="num">1</td><td></td><td><b>${esc(w.name)}</b></td><td>${bem}</td></tr>` +
+          w.komponenten.map((k, i) => `<tr><td class="num">${w.pos + i + 1}</td><td class="mono">${k.sap ? esc(k.sap) : '<span class="muted">offen</span>'}</td><td class="num">${k.stk || 1}</td><td class="num">${w.pos}</td><td class="mono">${esc(k.bezeichnung)}</td><td>${k.bemerkung ? esc(k.bemerkung) : ''}</td></tr>`).join('');
+      }).join('');
       kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
     }
   }

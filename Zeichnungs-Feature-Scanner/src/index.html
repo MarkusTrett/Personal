@@ -149,7 +149,7 @@
           <h2>Werkzeugliste</h2>
           <p class="muted" id="planSrc"></p>
         </div>
-        <div class="tw"><table id="ptab"><thead><tr><th>Pos.</th><th>Werkzeuggruppe</th><th>GPS-Daten</th></tr></thead><tbody></tbody></table></div>
+        <div class="tw"><table id="ptab"><thead><tr><th>Pos</th><th>SAP Nummer</th><th>Stk.</th><th>Gruppen-Nr.</th><th>Bestellbezeichnung</th><th>Bemerkungen</th></tr></thead><tbody></tbody></table></div>
         <div class="grp" id="gegenBox" hidden>
           <h2>Gegenprüfung: Liste gegen Zeichnung und STEP</h2>
           <div class="sum" id="gSum"></div>
@@ -165,7 +165,7 @@
           </details>
         </div>
         <button class="btn pri big" id="xXlsx">Projekt-Excel speichern</button>
-        <p class="muted">Tabelle1 im Aufbau deiner Projektliste (Pos, SAP Nummer, Gruppennummer, Bestellbezeichnung, Bemerkungen), dazu Arbeitsplan, Schnittdaten, Features, Prüfung STEP und das Blatt Gegenprüfung.</p>
+        <p class="muted">Tabelle1 im Aufbau deiner Projektliste (Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten), dazu Arbeitsplan, Schnittdaten, Features, Prüfung STEP und das Blatt Gegenprüfung.</p>
         <hr>
         <div class="grp">
           <h2>Übergabe an Claude am Windows-PC</h2>
@@ -195,7 +195,7 @@
           <details><summary>Auftrag ansehen</summary><pre id="pptTxt"></pre></details>
         </div>
         <div class="grp">
-          <button class="akt k-gelb" id="gpsBtn"><span class="no">2</span><span class="tx"><b>GPS-Daten in Excel einfügen</b><small>Schnittdaten aus Walter GPS in die Bemerkungen der Excel und in eine vorhandene PPT.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
+          <button class="akt k-gelb" id="gpsBtn"><span class="no">2</span><span class="tx"><b>GPS-Daten in Excel einfügen</b><small>Schnittdaten aus Walter GPS in die Excel und in eine vorhandene PPT.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
           <details><summary>Auftrag ansehen und GPS-Werte hier einlesen</summary>
             <pre id="gpsTxt"></pre>
             <label class="f" style="margin-top:8px">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>

@@ -218,7 +218,12 @@
     }
     if (S.plan) {
       $('planSrc').textContent = S.planClaude ? 'Ablauf von Claude. Bestellcodes sind Kandidaten.' : 'Rohentwurf nach festen Regeln, ohne KI. Mit „Claude starten“ wird daraus ein geprüfter Ablauf.';
-      $('ptab').tBodies[0].innerHTML = S.plan.werkzeuge.map(w => `<tr><td class="num">${w.pos}</td><td><b>${esc(w.name)}</b><span class="sub mono">${esc(w.komponenten.map(k => k.bezeichnung).join(' · ') || w.familie || '')}</span>${w.hinweis ? '<span class="sub">' + esc(w.hinweis) + '</span>' : ''}</td><td>${w.gps && w.gps.vc != null ? '<span class="mono">' + esc(FS.gpsText(w)) + '</span>' : '<span class="st info">offen</span>'}${w.gps && w.gps.meldung ? '<span class="sub">' + esc(w.gps.meldung) + '</span>' : ''}</td></tr>`).join('');
+      $('ptab').tBodies[0].innerHTML = S.plan.werkzeuge.map(w => {
+        const gps = w.gps && w.gps.vc != null ? '<span class="mono">' + esc(FS.gpsText(w)) + '</span>' : '<span class="st info">GPS offen</span>';
+        const bem = (w.hinweis ? '<span class="sub">' + esc(w.hinweis) + '</span>' : '') + gps + (w.gps && w.gps.meldung ? '<span class="sub">' + esc(w.gps.meldung) + '</span>' : '');
+        return `<tr class="grpz"><td class="num">${w.pos}</td><td class="mono">5168847</td><td class="num">1</td><td></td><td><b>${esc(w.name)}</b></td><td>${bem}</td></tr>` +
+          w.komponenten.map((k, i) => `<tr><td class="num">${w.pos + i + 1}</td><td class="mono">${k.sap ? esc(k.sap) : '<span class="muted">offen</span>'}</td><td class="num">${k.stk || 1}</td><td class="num">${w.pos}</td><td class="mono">${esc(k.bezeichnung)}</td><td>${k.bemerkung ? esc(k.bemerkung) : ''}</td></tr>`).join('');
+      }).join('');
       kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
     }
   }
