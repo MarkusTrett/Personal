@@ -164,7 +164,7 @@
           <p class="muted">Die drei Schritte laufen dort über deine Skills. Jeder Knopf kopiert den fertigen Auftrag. Am PC bei Claude einfügen und die Projekt-Excel anhängen.</p>
         </div>
         <div class="grp">
-          <button class="akt k-blau" id="pptBtn"><span class="no">1</span><span class="tx"><b>PPT generieren</b><small>Werkzeugplan als Walter-PPT. Excel und geschwärztes PDF anhängen.</small></span><span class="pf" aria-hidden="true">›</span></button>
+          <button class="akt k-blau" id="pptBtn"><span class="no">1</span><span class="tx"><b>PPT generieren</b><small>Werkzeugplan als Walter-PPT, vorhandene GPS-Werte kommen in die Tabellen.</small></span><span class="pf" aria-hidden="true">›</span></button>
           <details id="kdBox"><summary>Kundendaten für die PPT (optional)</summary>
             <div class="grp" style="margin-top:8px">
               <div class="row">
@@ -187,7 +187,7 @@
           <details><summary>Auftrag ansehen</summary><pre id="pptTxt"></pre></details>
         </div>
         <div class="grp">
-          <button class="akt k-gelb" id="gpsBtn"><span class="no">2</span><span class="tx"><b>GPS-Daten in Excel einfügen</b><small>Schnittdaten je Pos. aus Walter GPS, gerundet, in Spalte I.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
+          <button class="akt k-gelb" id="gpsBtn"><span class="no">2</span><span class="tx"><b>GPS-Daten in Excel einfügen</b><small>Schnittdaten aus Walter GPS in die Excel und in eine vorhandene PPT.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
           <details><summary>Auftrag ansehen und GPS-Werte hier einlesen</summary>
             <pre id="gpsTxt"></pre>
             <label class="f" style="margin-top:8px">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>

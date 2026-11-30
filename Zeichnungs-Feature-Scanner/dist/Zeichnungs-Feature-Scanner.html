@@ -327,7 +327,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
           <p class="muted">Die drei Schritte laufen dort über deine Skills. Jeder Knopf kopiert den fertigen Auftrag. Am PC bei Claude einfügen und die Projekt-Excel anhängen.</p>
         </div>
         <div class="grp">
-          <button class="akt k-blau" id="pptBtn"><span class="no">1</span><span class="tx"><b>PPT generieren</b><small>Werkzeugplan als Walter-PPT. Excel und geschwärztes PDF anhängen.</small></span><span class="pf" aria-hidden="true">›</span></button>
+          <button class="akt k-blau" id="pptBtn"><span class="no">1</span><span class="tx"><b>PPT generieren</b><small>Werkzeugplan als Walter-PPT, vorhandene GPS-Werte kommen in die Tabellen.</small></span><span class="pf" aria-hidden="true">›</span></button>
           <details id="kdBox"><summary>Kundendaten für die PPT (optional)</summary>
             <div class="grp" style="margin-top:8px">
               <div class="row">
@@ -350,7 +350,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
           <details><summary>Auftrag ansehen</summary><pre id="pptTxt"></pre></details>
         </div>
         <div class="grp">
-          <button class="akt k-gelb" id="gpsBtn"><span class="no">2</span><span class="tx"><b>GPS-Daten in Excel einfügen</b><small>Schnittdaten je Pos. aus Walter GPS, gerundet, in Spalte I.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
+          <button class="akt k-gelb" id="gpsBtn"><span class="no">2</span><span class="tx"><b>GPS-Daten in Excel einfügen</b><small>Schnittdaten aus Walter GPS in die Excel und in eine vorhandene PPT.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
           <details><summary>Auftrag ansehen und GPS-Werte hier einlesen</summary>
             <pre id="gpsTxt"></pre>
             <label class="f" style="margin-top:8px">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>
@@ -1418,7 +1418,8 @@ Aufgabe:
 1. Bestellcodes zuerst mit dem Skill walter-werkzeug-pruefen bestätigen. Wo nur eine Familie oder ein Kandidat steht, das passende Katalogwerkzeug suchen und mir Abweichungen nennen. SAP-Nummern in Spalte C eintragen.
 2. Für jede Pos. die Schnittdaten aus Walter GPS holen (Suche nach Bestellcode, Werkstoff wie oben, Aufgabe und Parameter aus der Liste). Runden und Katalogabgleich wie im Skill.
 3. Werte in die Excel schreiben: Spalte I der Gruppenzeile in Tabelle1 („GPS (gerundet): vc … · fn …“) und das Blatt Schnittdaten (Skill walter-projektliste-excel).
-4. Gib mir am Ende zusätzlich diesen JSON-Block zurück, damit ich ihn in den Feature-Scanner einlesen kann. Schlüssel ist die Pos.:
+4. Gibt es zu diesem Projekt schon eine Walter-PPT, dann schreibe die Werte gleich auch dort hinein: Skill walter-ppt-schnittdaten, Schnittdaten-Tabellen (Param./Wert: Dc, Z, vc, fz bzw. fn) auf allen T-Folien, als neue Version speichern. Frag mich einmal nach der Datei, falls du sie nicht findest. Gibt es noch keine PPT, diesen Punkt überspringen.
+5. Gib mir am Ende zusätzlich diesen JSON-Block zurück, damit ich ihn in den Feature-Scanner einlesen kann. Schlüssel ist die Pos.:
 {"10":{"bestellcode":"","dc":0,"z":0,"vc_gps":0,"f_gps":0,"vc":0,"f":0,"typ":"fn|fz|P","art":"VHM|WSP","ap":null,"ae":null,"kat":"","meldung":"","rw":false,"note":""}}
 
 Werkzeugliste (Pos. | Name | Bestellcode/Familie | GPS-Aufgabe | Art | Dc | z | Tiefe | ap | ae | Gewinde):
@@ -1430,15 +1431,22 @@ ${zeilen}`;
     const kopf = mit
       ? 'Kopfdaten für Titelfolie und Fußzeile: ' + [['Kunde', kd.kunde], ['Bauteil', kd.teil], ['Zeichnungs-Nr.', kd.zng], ['Projekt-Nr.', kd.proj]].filter(x => x[1]).map(x => x[0] + ' ' + x[1]).join(', ') + '.'
       : 'Kunde, Bauteilname, Zeichnungs- und Projektnummer kennst du nicht. Setze dafür überall genau diese Platzhalter ein: [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], [PROJEKTNR]. Frag nicht danach und rate nichts, ich ersetze sie selbst in PowerPoint.';
-    return `Erstelle die Walter-Übersichts-PPT zu diesem Bauteil. Nutze die Skills walter-werkzeugplan-ppt und danach walter-ppt-praesentationsreif.
+    const de = FS.de, mitGps = S.plan.werkzeuge.filter(w => w.gps && w.gps.vc != null);
+    const gps = mitGps.length
+      ? `GPS-Schnittdaten liegen für ${mitGps.length} von ${S.plan.werkzeuge.length} Pos. vor. Trage sie mit dem Skill walter-ppt-schnittdaten in die Schnittdaten-Tabellen aller T-Folien ein (Pos. | Dc | Z | vc | f):\n` + mitGps.map(w => [w.pos, w.dc != null ? de(w.dc) : '', w.z || '', de(w.gps.vc, 0), w.gps.f != null ? de(w.gps.f, 4) + (w.gps.typ ? ' ' + w.gps.typ : '') : ''].join('\t')).join('\n') + (mitGps.length < S.plan.werkzeuge.length ? '\nBei den übrigen Pos. die Tabelle leer lassen und als offen nennen.' : '')
+      : S.gpsBenutzt
+        ? 'Der GPS-Lauf ist gemacht. Die Werte stehen in der Excel (Tabelle1 Spalte I und Blatt Schnittdaten). Trage sie mit dem Skill walter-ppt-schnittdaten in die Schnittdaten-Tabellen aller T-Folien ein.'
+        : 'GPS-Schnittdaten gibt es noch nicht. Stehen in der Excel schon Werte (Spalte I, Blatt Schnittdaten), dann mit dem Skill walter-ppt-schnittdaten eintragen. Sonst die Schnittdaten-Tabellen leer lassen, nichts schätzen. Sie werden nach dem GPS-Lauf gefüllt.';
+    return `Erstelle die Walter-Übersichts-PPT zu diesem Bauteil. Nutze die Skills walter-werkzeugplan-ppt, walter-ppt-schnittdaten und danach walter-ppt-praesentationsreif.
 
 Anbei: die Projekt-Excel (Tabelle1 mit Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten; dazu Arbeitsplan, Schnittdaten und Gegenprüfung) und die geschwärzte Bauteilzeichnung als PDF.
 Werkstoff: ${S.werkstoff || 'siehe Excel'}${S.zustand ? ' (' + S.zustand + ')' : ''}${S.iso ? ', ISO ' + S.iso : ''}. ${S.plan.werkzeuge.length} Werkzeuggruppen, Pos. ${S.plan.werkzeuge.map(w => w.pos).join(', ')}.
 ${kopf}
+${gps}
 
 Bitte:
 1. Als Vorlage meine letzte Projekt-PPT nehmen (frag mich nach dem Ordner, falls unklar) und als neue Version speichern, nichts überschreiben.
-2. Je Pos. eine Folie „Pos xx / Kurztitel“ im Layout aus dem Skill: Produktbilder von walter-tools.com, Stückliste, Schnittdaten-Tabelle mit den gerundeten Werten (aus CutView, sonst aus dem Blatt Schnittdaten), Kasten Bearbeitung/Aufspannung/Hinweis. GPS-Originale nur in die Notizen.
+2. Je Pos. eine Folie „Pos xx / Kurztitel“ im Layout aus dem Skill: Produktbilder von walter-tools.com, Stückliste, Schnittdaten-Tabelle (Param./Wert: Dc, Z, vc, fz bzw. fn) nach dem Skill walter-ppt-schnittdaten mit den gerundeten Werten (aus CutView, sonst GPS wie oben), Kasten Bearbeitung/Aufspannung/Hinweis. GPS-Originale nur in die Notizen.
 3. Zeichnungsausschnitt je Werkzeug aus der geschwärzten Zeichnung.
 4. Werkzeugübersicht (Pos | Bearbeitung | Aufsp. | Werkzeug) und am Ende den Fehlercheck aus walter-ppt-praesentationsreif.
 5. Offene Punkte aus den Blättern „Prüfung STEP“ und „Gegenprüfung“ als Liste nennen.`;
