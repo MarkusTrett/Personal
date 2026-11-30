@@ -14,9 +14,12 @@ Rohentwurf für Arbeitsplan und Walter-Werkzeugliste macht.
    Balken bleibt nichts übrig. Aus der STEP-Datei werden Dateiname, Autor, Organisation und alle Namen entfernt.
 3. **Features** – Maßtexte der Zeichnung und Zylinder/Böden/Fasen aus dem STEP, gegeneinander abgeglichen
    (Anzahl, Tiefe, Kernloch-Ø zu Gewinde).
-4. **Claude** – „Claude darüber schauen lassen“ zeigt zuerst, was gesendet wird (geschwärztes Bild und anonyme
-   Feature-Liste) und verlangt eine Freigabe. Als Claude-Artefakt geht das direkt; in der lokalen Datei
-   werden Bild und Auftrag für den Claude-Chat bereitgelegt und die Antwort wieder eingefügt.
+4. **Claude** – „Claude starten“ zeigt zuerst, was hinausgeht (geschwärztes Bild und anonyme Feature-Liste)
+   und verlangt eine Freigabe. Danach gibt es zwei Wege. **Gesamtablauf am PC:** speichert Bild, anonyme STEP
+   und Excel-Entwurf und kopiert den Auftrag für Claude am Windows-PC. Dort laufen die Skills
+   drehfraes-bearbeitungsplan, walter-werkzeug-pruefen (walter-tools.com), walter-werkzeuge-optimieren,
+   bearbeitung-gegen-step-pruefen, sandvik-fable-onlinehilfe und walter-projektliste-excel. **Schnellanalyse:**
+   Claude antwortet direkt im Artefakt, ohne Website und ohne Skills. Die Antwort wird jeweils wieder eingefügt.
 5. **Ausgabe** – Projekt-Excel im Aufbau der Walter-Projektliste (Tabelle1: Pos., SAP, Stk., Gruppennummer,
    Name, GPS-Daten; dazu Arbeitsplan, Schnittdaten, Features, Prüfung STEP, Gegenprüfung).
    **Gegenprüfung:** Die fertige Liste wird rückwärts gegen Zeichnung und STEP geprüft: jede Zeile gegen ein

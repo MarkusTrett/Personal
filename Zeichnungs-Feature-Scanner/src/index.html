@@ -11,7 +11,7 @@
     <button role="tab" data-step="1" id="tab1"><span class="no">1</span><span>Laden<small>PDF, STEP, Werkstoff</small></span></button>
     <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span>Schwärzen<small id="tab2s">Kundendaten</small></span></button>
     <button role="tab" data-step="3" id="tab3"><span class="no">3</span><span>Features<small id="tab3s">Bohrungen, Gewinde …</small></span></button>
-    <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Claude<small id="tab4s">Ablauf prüfen lassen</small></span></button>
+    <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Claude<small id="tab4s">Gesamten Prozess analysieren</small></span></button>
     <button role="tab" data-step="5" id="tab5"><span class="no">5</span><span>Ausgabe<small>Excel, GPS, CutView, PPT</small></span></button>
   </nav>
 
@@ -112,10 +112,17 @@
       <!-- 4 -->
       <div class="pane" id="pane4" hidden>
         <div class="grp">
-          <h2>Claude darüber schauen lassen</h2>
-          <p>Claude bekommt nur das geschwärzte Bild und die anonyme Feature-Liste. Daraus kommt der Ablauf mit Walter-Werkzeugliste. Danach prüft Claude in einem zweiten Durchgang die fertige Liste rückwärts gegen Zeichnung und STEP.</p>
+          <h2>Claude starten</h2>
+          <p>Claude analysiert den gesamten Prozess: Ablauf, Walter-Werkzeuge mit Prüfung auf walter-tools.com, Optimierung, Gegenprüfung gegen Zeichnung und STEP, bei Bedarf Rückfrage beim Sandvik-Claude. Es gehen nur das geschwärzte Bild und anonyme Daten hinaus, und erst nach deiner Freigabe.</p>
         </div>
-        <button class="btn pri big" id="claudeBtn">Claude darüber schauen lassen</button>
+        <button class="btn pri big" id="claudeBtn">Claude starten</button>
+        <ul class="skills">
+          <li><b>drehfraes-bearbeitungsplan</b> Ablauf und Werkzeugliste</li>
+          <li><b>walter-werkzeug-pruefen</b> Bezeichnungen und SAP auf walter-tools.com</li>
+          <li><b>walter-werkzeuge-optimieren</b> Sonder erkennen, Prozess straffen</li>
+          <li><b>bearbeitung-gegen-step-pruefen</b> Gegenprüfung</li>
+          <li><b>sandvik-fable-onlinehilfe</b> Sandvik-Claude zu Rate ziehen</li>
+        </ul>
         <p class="muted" id="claudeMode"></p>
         <div class="note" id="claudeRun" hidden></div>
         <div class="grp" id="claudeOut" hidden>
@@ -124,10 +131,11 @@
           <div id="cPruef"></div>
         </div>
         <details id="manuell">
-          <summary>Stattdessen selbst im Claude-Chat erledigen</summary>
+          <summary>Schnellanalyse von Hand im Claude-Chat</summary>
           <div class="grp" style="margin-top:8px">
             <ol class="chk"><li>Geschwärztes Bild speichern und den Auftrag kopieren.</li><li>Beides im Claude-Chat einfügen.</li><li>Claudes Antwort (den JSON-Block) hier einfügen.</li></ol>
             <div class="row"><button class="btn sm" id="mBild">Geschwärztes Bild speichern</button><button class="btn sm" id="mAuftrag">Auftrag kopieren</button></div>
+            <p class="muted">Auch die Antwort vom Gesamtablauf am PC gehört hier hinein.</p>
             <textarea id="mAntwort" placeholder='Antwort von Claude hier einfügen: {"zusammenfassung": …}'></textarea>
             <div class="row"><button class="btn sm" id="mUeber">Antwort übernehmen</button></div>
           </div>
@@ -223,7 +231,8 @@
     <details><summary>Anonyme Daten ansehen (<span id="relN"></span>)</summary><pre id="relData"></pre></details>
     <div class="note warn" id="relWarn" hidden></div>
     <label class="checkline"><input type="checkbox" id="relOk"><span>Ich habe das Bild geprüft. Es sind keine Kundendaten mehr zu sehen.</span></label>
-    <div class="end"><button class="btn" id="relNo">Abbrechen</button><button class="btn pri" id="relGo" disabled>Jetzt an Claude senden</button></div>
+    <p class="muted" id="relHint"></p>
+    <div class="end"><button class="btn" id="relNo">Abbrechen</button><button class="btn" id="relGo" disabled>Schnellanalyse hier</button><button class="btn pri" id="relPc" disabled>Gesamtablauf am PC starten</button></div>
   </div>
 </div>
 <div class="modal" id="cvDlg" hidden>

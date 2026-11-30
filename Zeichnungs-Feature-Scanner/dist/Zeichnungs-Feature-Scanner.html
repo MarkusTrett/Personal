@@ -147,6 +147,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 @keyframes sp { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 
+.skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.skills li { padding-left: 12px; border-left: 3px solid var(--step, var(--accent)); } .skills b { font: 600 12px var(--mono); color: var(--ink); margin-right: 6px; }
 /* Übergabe-Knöpfe am Schluss */
 .akt { --k: var(--gruen); --ki: var(--auf-farbe); appearance: none; display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-left: 5px solid var(--k); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(11, 26, 31, .08); transition: background .12s, border-color .12s, box-shadow .12s, transform .12s; }
 .akt.k-blau { --k: var(--blau); } .akt.k-gelb { --k: var(--gelb); --ki: var(--auf-gelb); } .akt.k-gruen { --k: var(--gruen); }
@@ -174,7 +176,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
     <button role="tab" data-step="1" id="tab1"><span class="no">1</span><span>Laden<small>PDF, STEP, Werkstoff</small></span></button>
     <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span>Schwärzen<small id="tab2s">Kundendaten</small></span></button>
     <button role="tab" data-step="3" id="tab3"><span class="no">3</span><span>Features<small id="tab3s">Bohrungen, Gewinde …</small></span></button>
-    <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Claude<small id="tab4s">Ablauf prüfen lassen</small></span></button>
+    <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Claude<small id="tab4s">Gesamten Prozess analysieren</small></span></button>
     <button role="tab" data-step="5" id="tab5"><span class="no">5</span><span>Ausgabe<small>Excel, GPS, CutView, PPT</small></span></button>
   </nav>
 
@@ -275,10 +277,17 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
       <!-- 4 -->
       <div class="pane" id="pane4" hidden>
         <div class="grp">
-          <h2>Claude darüber schauen lassen</h2>
-          <p>Claude bekommt nur das geschwärzte Bild und die anonyme Feature-Liste. Daraus kommt der Ablauf mit Walter-Werkzeugliste. Danach prüft Claude in einem zweiten Durchgang die fertige Liste rückwärts gegen Zeichnung und STEP.</p>
+          <h2>Claude starten</h2>
+          <p>Claude analysiert den gesamten Prozess: Ablauf, Walter-Werkzeuge mit Prüfung auf walter-tools.com, Optimierung, Gegenprüfung gegen Zeichnung und STEP, bei Bedarf Rückfrage beim Sandvik-Claude. Es gehen nur das geschwärzte Bild und anonyme Daten hinaus, und erst nach deiner Freigabe.</p>
         </div>
-        <button class="btn pri big" id="claudeBtn">Claude darüber schauen lassen</button>
+        <button class="btn pri big" id="claudeBtn">Claude starten</button>
+        <ul class="skills">
+          <li><b>drehfraes-bearbeitungsplan</b> Ablauf und Werkzeugliste</li>
+          <li><b>walter-werkzeug-pruefen</b> Bezeichnungen und SAP auf walter-tools.com</li>
+          <li><b>walter-werkzeuge-optimieren</b> Sonder erkennen, Prozess straffen</li>
+          <li><b>bearbeitung-gegen-step-pruefen</b> Gegenprüfung</li>
+          <li><b>sandvik-fable-onlinehilfe</b> Sandvik-Claude zu Rate ziehen</li>
+        </ul>
         <p class="muted" id="claudeMode"></p>
         <div class="note" id="claudeRun" hidden></div>
         <div class="grp" id="claudeOut" hidden>
@@ -287,10 +296,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
           <div id="cPruef"></div>
         </div>
         <details id="manuell">
-          <summary>Stattdessen selbst im Claude-Chat erledigen</summary>
+          <summary>Schnellanalyse von Hand im Claude-Chat</summary>
           <div class="grp" style="margin-top:8px">
             <ol class="chk"><li>Geschwärztes Bild speichern und den Auftrag kopieren.</li><li>Beides im Claude-Chat einfügen.</li><li>Claudes Antwort (den JSON-Block) hier einfügen.</li></ol>
             <div class="row"><button class="btn sm" id="mBild">Geschwärztes Bild speichern</button><button class="btn sm" id="mAuftrag">Auftrag kopieren</button></div>
+            <p class="muted">Auch die Antwort vom Gesamtablauf am PC gehört hier hinein.</p>
             <textarea id="mAntwort" placeholder='Antwort von Claude hier einfügen: {"zusammenfassung": …}'></textarea>
             <div class="row"><button class="btn sm" id="mUeber">Antwort übernehmen</button></div>
           </div>
@@ -386,7 +396,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
     <details><summary>Anonyme Daten ansehen (<span id="relN"></span>)</summary><pre id="relData"></pre></details>
     <div class="note warn" id="relWarn" hidden></div>
     <label class="checkline"><input type="checkbox" id="relOk"><span>Ich habe das Bild geprüft. Es sind keine Kundendaten mehr zu sehen.</span></label>
-    <div class="end"><button class="btn" id="relNo">Abbrechen</button><button class="btn pri" id="relGo" disabled>Jetzt an Claude senden</button></div>
+    <p class="muted" id="relHint"></p>
+    <div class="end"><button class="btn" id="relNo">Abbrechen</button><button class="btn" id="relGo" disabled>Schnellanalyse hier</button><button class="btn pri" id="relPc" disabled>Gesamtablauf am PC starten</button></div>
   </div>
 </div>
 <div class="modal" id="cvDlg" hidden>
@@ -1425,6 +1436,26 @@ Aufgabe:
 Werkzeugliste (Pos. | Name | Bestellcode/Familie | GPS-Aufgabe | Art | Dc | z | Tiefe | ap | ae | Gewinde):
 ${zeilen}`;
   };
+  FS.gesamtAuftrag = function (S, mitBild, mitStep) {
+    return `Starte den Gesamtablauf für dieses Bauteil und analysiere den gesamten Prozess. Arbeite gründlich und rate nichts.
+
+Anbei: ${[mitBild ? 'die geschwärzte Zeichnung als Bild' : '', mitStep ? 'das anonymisierte STEP-Modell' : '', 'der Excel-Entwurf aus dem Feature-Scanner (Tabelle1, Arbeitsplan, Schnittdaten, Features, Prüfung STEP, Gegenprüfung)'].filter(Boolean).join(', ')}.
+Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt. Frag nicht danach und suche nicht danach.
+
+Nutze diese Skills in dieser Reihenfolge:
+1. drehfraes-bearbeitungsplan: Bearbeitungsplan mit Walter-Werkzeugliste aus Zeichnung und STEP, Machbarkeit und Kollision prüfen. Der Regelentwurf unten ist nur der Startpunkt.
+2. walter-werkzeug-pruefen: jede Bestellbezeichnung und jede SAP-Nummer auf walter-tools.com im Browser prüfen. Kandidaten durch das echte Katalogwerkzeug ersetzen. Nichts aus dem Gedächtnis, keine SAP-Nummer raten.
+3. walter-werkzeuge-optimieren: den ganzen Prozess durchgehen, Sonderwerkzeuge erkennen, Werkzeuge zusammenlegen, wo es sicher geht.
+4. bearbeitung-gegen-step-pruefen: die fertige Liste rückwärts gegen STEP und Zeichnung prüfen (fehlende Bearbeitungen, Durchmesser, Tiefen, Anzahl).
+5. sandvik-fable-onlinehilfe: bei Unsicherheit, wiederholten Fehlern oder Sandvik-internen Fragen den Sandvik-Claude zu Rate ziehen. Dorthin nur die anonymen Daten aus diesem Auftrag geben, keine Kundendaten.
+6. walter-projektliste-excel: das geprüfte Ergebnis in die Projekt-Excel eintragen.
+
+GPS-Schnittdaten, CutView und PPT gehören nicht zu diesem Auftrag. Die starte ich danach einzeln.
+Nenne mir am Ende, was du auf walter-tools.com geprüft hast und was offen bleibt.
+
+--- Datengrundlage und Antwortformat ---
+${FS.claudeAuftrag(S, mitBild)}`;
+  };
   FS.KD_FELDER = [['kunde', '[KUNDE]'], ['teil', '[BAUTEIL]'], ['zng', '[ZEICHNUNGSNR]'], ['proj', '[PROJEKTNR]']];
   FS.pptAuftrag = function (S) {
     const kd = S.kd || {}, mit = !!kd.mit && FS.KD_FELDER.some(f => kd[f[0]]);
@@ -1794,8 +1825,8 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
     $('fInfo').textContent = inf.join(' · ');
     $('ftab').tBodies[0].innerHTML = S.merged.map((m, i) => `<tr class="clk ${S.selFeat && S.selRow === i ? 'sel' : ''}" data-i="${i}"><td><span class="st ${m.status}">${m.status === 'warn' ? 'prüfen' : m.status === 'ok' ? 'stimmt' : 'Info'}</span></td><td><b>${esc(m.typ)}</b> <span class="mono">${esc(m.bez)}</span>${m.oberflaeche ? ' <span class="mono muted">' + esc(m.oberflaeche) + '</span>' : ''}${m.hinweis.length ? '<span class="sub">' + esc(m.hinweis.join('; ')) + '</span>' : ''}</td><td class="num">${m.n || ''}</td><td><span class="src">${[m.inZ ? 'PDF' : '', m.inS ? 'STEP' : ''].filter(Boolean).join('+')}</span></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Noch nichts erkannt.</td></tr>';
     // 4
-    $('claudeMode').textContent = lokal ? 'In dieser lokalen Datei gibt es keine Verbindung zu Claude. Der Knopf bereitet Bild und Auftrag für den Claude-Chat vor.' : 'Vor dem Senden siehst du genau, was übertragen wird, und musst es freigeben.';
-    $('tab4s').textContent = S.planClaude ? 'Ablauf liegt vor' : 'Ablauf prüfen lassen';
+    $('claudeMode').textContent = lokal ? 'Diese lokale Datei baut keine Verbindung auf. Der Knopf legt Bild, STEP, Excel und Auftrag für Claude am PC bereit.' : 'Vor dem Senden siehst du genau, was übertragen wird, und musst es freigeben.';
+    $('tab4s').textContent = S.planClaude ? 'Ablauf liegt vor' : 'Gesamten Prozess analysieren';
     $('claudeOut').hidden = !S.planClaude;
     if (S.planClaude) {
       $('cSum').textContent = S.zusammenfassung || '';
@@ -1816,7 +1847,7 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
       $('gRun').hidden = !FS.cap.sample; $('gRun').textContent = S.gegenClaude ? 'Gegenprüfung durch Claude wiederholen' : 'Gegenprüfung durch Claude starten';
     }
     if (S.plan) {
-      $('planSrc').textContent = S.planClaude ? 'Ablauf von Claude. Bestellcodes sind Kandidaten.' : 'Rohentwurf nach festen Regeln, ohne KI. Mit „Claude darüber schauen lassen“ wird daraus ein geprüfter Ablauf.';
+      $('planSrc').textContent = S.planClaude ? 'Ablauf von Claude. Bestellcodes sind Kandidaten.' : 'Rohentwurf nach festen Regeln, ohne KI. Mit „Claude starten“ wird daraus ein geprüfter Ablauf.';
       $('ptab').tBodies[0].innerHTML = S.plan.werkzeuge.map(w => `<tr><td class="num">${w.pos}</td><td><b>${esc(w.name)}</b><span class="sub mono">${esc(w.komponenten.map(k => k.bezeichnung).join(' · ') || w.familie || '')}</span>${w.hinweis ? '<span class="sub">' + esc(w.hinweis) + '</span>' : ''}</td><td>${w.gps && w.gps.vc != null ? '<span class="mono">' + esc(FS.gpsText(w)) + '</span>' : '<span class="st info">offen</span>'}${w.gps && w.gps.meldung ? '<span class="sub">' + esc(w.gps.meldung) + '</span>' : ''}</td></tr>`).join('');
       kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
     }
@@ -1862,9 +1893,18 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
     const d = FS.anonymDaten(S); $('relData').textContent = JSON.stringify(d, null, 1); $('relN').textContent = d.features.length + ' Features';
     const w = []; if (S.pdf && !S.boxes.some(b => b.aktiv)) w.push('Es ist nichts geschwärzt.'); if (S.pdf && S.pdf.pages.length > relBilder.length) w.push(`Es gehen nur die ersten ${relBilder.length} Seiten mit.`); if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
     $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
-    $('relOk').checked = false; $('relGo').disabled = true;
-    $('relGo').textContent = FS.cap.sample ? 'Jetzt an Claude senden' : 'Bild speichern und Auftrag kopieren';
+    $('relOk').checked = false; $('relGo').disabled = $('relPc').disabled = true;
+    $('relGo').textContent = FS.cap.sample ? 'Schnellanalyse hier' : 'Schnellanalyse im Chat';
+    $('relHint').textContent = 'Gesamtablauf: speichert geschwärztes Bild, anonyme STEP und Excel-Entwurf und kopiert den Auftrag für Claude am PC, mit walter-tools.com und deinen Skills. Schnellanalyse: ' + (FS.cap.sample ? 'Claude antwortet direkt hier, aber ohne Website und ohne Skills.' : 'Bild und kurzer Auftrag für den Claude-Chat, ohne Website und ohne Skills.');
     $('relDlg').hidden = false;
+  }
+  async function gesamt() {                                   // Gesamtablauf: Dateien bereitlegen, Auftrag für Claude am PC kopieren
+    $('relDlg').hidden = true;
+    for (let i = 0; i < relBilder.length; i++) await FS.speichern(`Zeichnung_geschwaerzt_S${i + 1}.jpg`, relBilder[i]);
+    if (S.stepAnon) await FS.speichern(lokal ? 'Bauteil_anonym.step' : 'Bauteil_anonym.step.txt', new Blob([S.stepAnon.text], { type: 'text/plain' }));
+    if (S.plan) await FS.speichern('Projekt_Werkzeugliste_Entwurf.xlsx', FS.projektExcel(S));
+    const ok = await FS.kopieren(FS.gesamtAuftrag(S, relBilder.length > 0, !!S.stepAnon)); S.gesendet = true; $('manuell').open = true; listen();
+    FS.toast(ok ? 'Dateien gespeichert, Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Dateien anhängen. Die Antwort unten einfügen.' : 'Dateien gespeichert. Kopieren hat nicht geklappt, bitte noch einmal versuchen.', 10000);
   }
   async function senden() {
     $('relDlg').hidden = true;
@@ -1946,7 +1986,8 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
   $('xCsv').onclick = async () => { if (await FS.speichern('Feature-Liste.csv', FS.csv(featRows()))) FS.toast('CSV gespeichert.'); };
   $('xXlsx').onclick = async () => { if (await FS.speichern('Projekt_Werkzeugliste_Entwurf.xlsx', FS.projektExcel(S))) FS.toast('Projekt-Excel gespeichert.'); };
   $('claudeBtn').onclick = freigabeOeffnen;
-  $('relOk').onchange = () => { $('relGo').disabled = !$('relOk').checked; };
+  $('relOk').onchange = () => { $('relGo').disabled = $('relPc').disabled = !$('relOk').checked; };
+  $('relPc').onclick = gesamt;
   $('relNo').onclick = () => { $('relDlg').hidden = true; }; $('relGo').onclick = senden;
   $('mBild').onclick = async () => { if (!S.pdf) { FS.toast('Keine Zeichnung geladen.'); return; } const b = await claudeBilder(null, 3); for (let i = 0; i < b.length; i++) await FS.speichern(`Zeichnung_geschwaerzt_S${i + 1}.jpg`, b[i]); };
   $('mAuftrag').onclick = async () => { FS.toast(await FS.kopieren(FS.claudeAuftrag(S, !!S.pdf)) ? 'Auftrag kopiert. Im Claude-Chat einfügen und das geschwärzte Bild anhängen.' : 'Kopieren hat nicht geklappt.'); };

@@ -195,8 +195,8 @@
     $('fInfo').textContent = inf.join(' · ');
     $('ftab').tBodies[0].innerHTML = S.merged.map((m, i) => `<tr class="clk ${S.selFeat && S.selRow === i ? 'sel' : ''}" data-i="${i}"><td><span class="st ${m.status}">${m.status === 'warn' ? 'prüfen' : m.status === 'ok' ? 'stimmt' : 'Info'}</span></td><td><b>${esc(m.typ)}</b> <span class="mono">${esc(m.bez)}</span>${m.oberflaeche ? ' <span class="mono muted">' + esc(m.oberflaeche) + '</span>' : ''}${m.hinweis.length ? '<span class="sub">' + esc(m.hinweis.join('; ')) + '</span>' : ''}</td><td class="num">${m.n || ''}</td><td><span class="src">${[m.inZ ? 'PDF' : '', m.inS ? 'STEP' : ''].filter(Boolean).join('+')}</span></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Noch nichts erkannt.</td></tr>';
     // 4
-    $('claudeMode').textContent = lokal ? 'In dieser lokalen Datei gibt es keine Verbindung zu Claude. Der Knopf bereitet Bild und Auftrag für den Claude-Chat vor.' : 'Vor dem Senden siehst du genau, was übertragen wird, und musst es freigeben.';
-    $('tab4s').textContent = S.planClaude ? 'Ablauf liegt vor' : 'Ablauf prüfen lassen';
+    $('claudeMode').textContent = lokal ? 'Diese lokale Datei baut keine Verbindung auf. Der Knopf legt Bild, STEP, Excel und Auftrag für Claude am PC bereit.' : 'Vor dem Senden siehst du genau, was übertragen wird, und musst es freigeben.';
+    $('tab4s').textContent = S.planClaude ? 'Ablauf liegt vor' : 'Gesamten Prozess analysieren';
     $('claudeOut').hidden = !S.planClaude;
     if (S.planClaude) {
       $('cSum').textContent = S.zusammenfassung || '';
@@ -217,7 +217,7 @@
       $('gRun').hidden = !FS.cap.sample; $('gRun').textContent = S.gegenClaude ? 'Gegenprüfung durch Claude wiederholen' : 'Gegenprüfung durch Claude starten';
     }
     if (S.plan) {
-      $('planSrc').textContent = S.planClaude ? 'Ablauf von Claude. Bestellcodes sind Kandidaten.' : 'Rohentwurf nach festen Regeln, ohne KI. Mit „Claude darüber schauen lassen“ wird daraus ein geprüfter Ablauf.';
+      $('planSrc').textContent = S.planClaude ? 'Ablauf von Claude. Bestellcodes sind Kandidaten.' : 'Rohentwurf nach festen Regeln, ohne KI. Mit „Claude starten“ wird daraus ein geprüfter Ablauf.';
       $('ptab').tBodies[0].innerHTML = S.plan.werkzeuge.map(w => `<tr><td class="num">${w.pos}</td><td><b>${esc(w.name)}</b><span class="sub mono">${esc(w.komponenten.map(k => k.bezeichnung).join(' · ') || w.familie || '')}</span>${w.hinweis ? '<span class="sub">' + esc(w.hinweis) + '</span>' : ''}</td><td>${w.gps && w.gps.vc != null ? '<span class="mono">' + esc(FS.gpsText(w)) + '</span>' : '<span class="st info">offen</span>'}${w.gps && w.gps.meldung ? '<span class="sub">' + esc(w.gps.meldung) + '</span>' : ''}</td></tr>`).join('');
       kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
     }
@@ -263,9 +263,18 @@
     const d = FS.anonymDaten(S); $('relData').textContent = JSON.stringify(d, null, 1); $('relN').textContent = d.features.length + ' Features';
     const w = []; if (S.pdf && !S.boxes.some(b => b.aktiv)) w.push('Es ist nichts geschwärzt.'); if (S.pdf && S.pdf.pages.length > relBilder.length) w.push(`Es gehen nur die ersten ${relBilder.length} Seiten mit.`); if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
     $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
-    $('relOk').checked = false; $('relGo').disabled = true;
-    $('relGo').textContent = FS.cap.sample ? 'Jetzt an Claude senden' : 'Bild speichern und Auftrag kopieren';
+    $('relOk').checked = false; $('relGo').disabled = $('relPc').disabled = true;
+    $('relGo').textContent = FS.cap.sample ? 'Schnellanalyse hier' : 'Schnellanalyse im Chat';
+    $('relHint').textContent = 'Gesamtablauf: speichert geschwärztes Bild, anonyme STEP und Excel-Entwurf und kopiert den Auftrag für Claude am PC, mit walter-tools.com und deinen Skills. Schnellanalyse: ' + (FS.cap.sample ? 'Claude antwortet direkt hier, aber ohne Website und ohne Skills.' : 'Bild und kurzer Auftrag für den Claude-Chat, ohne Website und ohne Skills.');
     $('relDlg').hidden = false;
+  }
+  async function gesamt() {                                   // Gesamtablauf: Dateien bereitlegen, Auftrag für Claude am PC kopieren
+    $('relDlg').hidden = true;
+    for (let i = 0; i < relBilder.length; i++) await FS.speichern(`Zeichnung_geschwaerzt_S${i + 1}.jpg`, relBilder[i]);
+    if (S.stepAnon) await FS.speichern(lokal ? 'Bauteil_anonym.step' : 'Bauteil_anonym.step.txt', new Blob([S.stepAnon.text], { type: 'text/plain' }));
+    if (S.plan) await FS.speichern('Projekt_Werkzeugliste_Entwurf.xlsx', FS.projektExcel(S));
+    const ok = await FS.kopieren(FS.gesamtAuftrag(S, relBilder.length > 0, !!S.stepAnon)); S.gesendet = true; $('manuell').open = true; listen();
+    FS.toast(ok ? 'Dateien gespeichert, Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Dateien anhängen. Die Antwort unten einfügen.' : 'Dateien gespeichert. Kopieren hat nicht geklappt, bitte noch einmal versuchen.', 10000);
   }
   async function senden() {
     $('relDlg').hidden = true;
@@ -347,7 +356,8 @@
   $('xCsv').onclick = async () => { if (await FS.speichern('Feature-Liste.csv', FS.csv(featRows()))) FS.toast('CSV gespeichert.'); };
   $('xXlsx').onclick = async () => { if (await FS.speichern('Projekt_Werkzeugliste_Entwurf.xlsx', FS.projektExcel(S))) FS.toast('Projekt-Excel gespeichert.'); };
   $('claudeBtn').onclick = freigabeOeffnen;
-  $('relOk').onchange = () => { $('relGo').disabled = !$('relOk').checked; };
+  $('relOk').onchange = () => { $('relGo').disabled = $('relPc').disabled = !$('relOk').checked; };
+  $('relPc').onclick = gesamt;
   $('relNo').onclick = () => { $('relDlg').hidden = true; }; $('relGo').onclick = senden;
   $('mBild').onclick = async () => { if (!S.pdf) { FS.toast('Keine Zeichnung geladen.'); return; } const b = await claudeBilder(null, 3); for (let i = 0; i < b.length; i++) await FS.speichern(`Zeichnung_geschwaerzt_S${i + 1}.jpg`, b[i]); };
   $('mAuftrag').onclick = async () => { FS.toast(await FS.kopieren(FS.claudeAuftrag(S, !!S.pdf)) ? 'Auftrag kopiert. Im Claude-Chat einfügen und das geschwärzte Bild anhängen.' : 'Kopieren hat nicht geklappt.'); };

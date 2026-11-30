@@ -309,6 +309,26 @@ Aufgabe:
 Werkzeugliste (Pos. | Name | Bestellcode/Familie | GPS-Aufgabe | Art | Dc | z | Tiefe | ap | ae | Gewinde):
 ${zeilen}`;
   };
+  FS.gesamtAuftrag = function (S, mitBild, mitStep) {
+    return `Starte den Gesamtablauf für dieses Bauteil und analysiere den gesamten Prozess. Arbeite gründlich und rate nichts.
+
+Anbei: ${[mitBild ? 'die geschwärzte Zeichnung als Bild' : '', mitStep ? 'das anonymisierte STEP-Modell' : '', 'der Excel-Entwurf aus dem Feature-Scanner (Tabelle1, Arbeitsplan, Schnittdaten, Features, Prüfung STEP, Gegenprüfung)'].filter(Boolean).join(', ')}.
+Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt. Frag nicht danach und suche nicht danach.
+
+Nutze diese Skills in dieser Reihenfolge:
+1. drehfraes-bearbeitungsplan: Bearbeitungsplan mit Walter-Werkzeugliste aus Zeichnung und STEP, Machbarkeit und Kollision prüfen. Der Regelentwurf unten ist nur der Startpunkt.
+2. walter-werkzeug-pruefen: jede Bestellbezeichnung und jede SAP-Nummer auf walter-tools.com im Browser prüfen. Kandidaten durch das echte Katalogwerkzeug ersetzen. Nichts aus dem Gedächtnis, keine SAP-Nummer raten.
+3. walter-werkzeuge-optimieren: den ganzen Prozess durchgehen, Sonderwerkzeuge erkennen, Werkzeuge zusammenlegen, wo es sicher geht.
+4. bearbeitung-gegen-step-pruefen: die fertige Liste rückwärts gegen STEP und Zeichnung prüfen (fehlende Bearbeitungen, Durchmesser, Tiefen, Anzahl).
+5. sandvik-fable-onlinehilfe: bei Unsicherheit, wiederholten Fehlern oder Sandvik-internen Fragen den Sandvik-Claude zu Rate ziehen. Dorthin nur die anonymen Daten aus diesem Auftrag geben, keine Kundendaten.
+6. walter-projektliste-excel: das geprüfte Ergebnis in die Projekt-Excel eintragen.
+
+GPS-Schnittdaten, CutView und PPT gehören nicht zu diesem Auftrag. Die starte ich danach einzeln.
+Nenne mir am Ende, was du auf walter-tools.com geprüft hast und was offen bleibt.
+
+--- Datengrundlage und Antwortformat ---
+${FS.claudeAuftrag(S, mitBild)}`;
+  };
   FS.KD_FELDER = [['kunde', '[KUNDE]'], ['teil', '[BAUTEIL]'], ['zng', '[ZEICHNUNGSNR]'], ['proj', '[PROJEKTNR]']];
   FS.pptAuftrag = function (S) {
     const kd = S.kd || {}, mit = !!kd.mit && FS.KD_FELDER.some(f => kd[f[0]]);
