@@ -55,6 +55,7 @@ p { margin: 0; } .muted { color: var(--muted); } .mono { font-family: var(--mono
 .leer { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding: 12px; background: var(--surface-2); }
 .up { appearance: none; font: inherit; color: var(--ink); background: var(--surface); border: 1.5px dashed var(--muted); border-radius: var(--r); min-height: min(46vh, 380px); padding: 24px 16px; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
 .up:hover, .up.over { border-color: var(--accent); background: var(--accent-soft); }
+.up .fmt { font-size: 12.5px; max-width: 34ch; margin-top: 6px; }
 .up b { font-size: 16px; font-weight: 650; }
 .up .ext { font: 600 13px var(--mono); border: 1.5px solid var(--ink); border-radius: 4px; padding: 3px 10px; margin-bottom: 6px; }
 .empty { padding: 48px 20px; text-align: center; color: var(--muted); line-height: 1.5; }

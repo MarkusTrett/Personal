@@ -58,6 +58,7 @@ p { margin: 0; } .muted { color: var(--muted); } .mono { font-family: var(--mono
 .leer { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding: 12px; background: var(--surface-2); }
 .up { appearance: none; font: inherit; color: var(--ink); background: var(--surface); border: 1.5px dashed var(--muted); border-radius: var(--r); min-height: min(46vh, 380px); padding: 24px 16px; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
 .up:hover, .up.over { border-color: var(--accent); background: var(--accent-soft); }
+.up .fmt { font-size: 12.5px; max-width: 34ch; margin-top: 6px; }
 .up b { font-size: 16px; font-weight: 650; }
 .up .ext { font: 600 13px var(--mono); border: 1.5px solid var(--ink); border-radius: 4px; padding: 3px 10px; margin-bottom: 6px; }
 .empty { padding: 48px 20px; text-align: center; color: var(--muted); line-height: 1.5; }
@@ -157,7 +158,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
       </div>
       <div class="leer" id="leer" hidden>
         <button class="up" id="upPdf" type="button"><span class="ext">PDF</span><b>PDF hier hochladen</b><span class="muted">Bauteilzeichnung hineinziehen oder klicken</span></button>
-        <button class="up" id="upStep" type="button"><span class="ext">STEP</span><b>STEP oder STP hier hochladen</b><span class="muted">3D-Modell hineinziehen oder klicken</span></button>
+        <button class="up" id="upStep" type="button"><span class="ext">STEP</span><b>STEP oder STP hier hochladen</b><span class="muted">3D-Modell hineinziehen oder klicken</span><span class="muted fmt">Nur STEP (.step, .stp). Andere CAD-Formate bitte als STEP exportieren.</span></button>
         <input type="file" id="filePdf" accept=".pdf,application/pdf" hidden>
         <input type="file" id="fileStep" accept=".step,.stp,.p21" hidden>
       </div>
@@ -175,6 +176,16 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
           <input type="file" id="file" accept=".pdf,.step,.stp,.p21,application/pdf" multiple hidden>
         </div>
         <ul class="files" id="files"></ul>
+        <details id="fmt">
+          <summary>Welche 3D-Formate gehen?</summary>
+          <ul class="chk" style="margin-top:6px">
+            <li><b>STEP (.step, .stp)</b> wird gelesen. Das ist exakte Geometrie, daraus kommen Durchmesser, Tiefen und Anzahl.</li>
+            <li><b>IGES (.igs, .iges)</b> hätte ebenfalls exakte Geometrie, ist hier aber noch nicht eingebaut. Bitte als STEP exportieren.</li>
+            <li><b>STL, OBJ, 3MF</b> sind nur Dreiecksnetze. Daraus ließen sich Maße nur ungefähr schätzen, deshalb werden sie nicht gelesen.</li>
+            <li><b>3D-PDF</b> enthält die Maße im 3D-Modell statt als Text. Am PC in Acrobat lesen (Skill 3d-pdf-acrobat-lesen).</li>
+            <li><b>SolidWorks, Inventor, CATIA, Parasolid</b> und andere native CAD-Dateien im CAD-System als STEP exportieren.</li>
+          </ul>
+        </details>
         <div class="grp">
           <h3>Werkstoff</h3>
           <div class="row">
@@ -1364,7 +1375,10 @@ Bitte:
   async function dateien(list) {
     const fs = [...list]; if (!fs.length) return;
     const pdf = fs.find(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf'), stp = fs.find(f => /\.(step|stp|p21)$/i.test(f.name));
-    if (!pdf && !stp) { FS.toast('Bitte ein PDF oder eine STEP-/STP-Datei wählen.'); return; }
+    if (!pdf && !stp) {
+      const n = fs[0].name.toLowerCase(), T = [[/\.(igs|iges)$/, 'IGES ist noch nicht eingebaut. Bitte im CAD als STEP exportieren.'], [/\.(stl|obj|3mf)$/, 'STL, OBJ und 3MF sind nur Dreiecksnetze ohne exakte Maße. Bitte ein STEP verwenden.'], [/\.(sldprt|sldasm|ipt|iam|catpart|catproduct|x_t|x_b|prt|asm|par|psm|jt|sat|3dm|f3d|dwg|dxf)$/, 'Native CAD-Dateien kann der Browser nicht lesen. Bitte im CAD als STEP exportieren.']].find(x => x[0].test(n));
+      FS.toast(T ? T[1] : 'Bitte ein PDF oder eine STEP-/STP-Datei wählen.', 8000); $('fmt').open = true; return;
+    }
     if (S.beispiel) { S.pdf = null; S.step = null; S.stepAnon = null; S.pdfName = S.stepName = ''; S.boxes = []; S.beispiel = false; setMat('', '', ''); }
     FS.toast('Lese Dateien …', 60000);
     await new Promise(r => setTimeout(r, 30));

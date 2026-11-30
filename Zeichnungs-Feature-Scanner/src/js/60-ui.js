@@ -23,7 +23,10 @@
   async function dateien(list) {
     const fs = [...list]; if (!fs.length) return;
     const pdf = fs.find(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf'), stp = fs.find(f => /\.(step|stp|p21)$/i.test(f.name));
-    if (!pdf && !stp) { FS.toast('Bitte ein PDF oder eine STEP-/STP-Datei wählen.'); return; }
+    if (!pdf && !stp) {
+      const n = fs[0].name.toLowerCase(), T = [[/\.(igs|iges)$/, 'IGES ist noch nicht eingebaut. Bitte im CAD als STEP exportieren.'], [/\.(stl|obj|3mf)$/, 'STL, OBJ und 3MF sind nur Dreiecksnetze ohne exakte Maße. Bitte ein STEP verwenden.'], [/\.(sldprt|sldasm|ipt|iam|catpart|catproduct|x_t|x_b|prt|asm|par|psm|jt|sat|3dm|f3d|dwg|dxf)$/, 'Native CAD-Dateien kann der Browser nicht lesen. Bitte im CAD als STEP exportieren.']].find(x => x[0].test(n));
+      FS.toast(T ? T[1] : 'Bitte ein PDF oder eine STEP-/STP-Datei wählen.', 8000); $('fmt').open = true; return;
+    }
     if (S.beispiel) { S.pdf = null; S.step = null; S.stepAnon = null; S.pdfName = S.stepName = ''; S.boxes = []; S.beispiel = false; setMat('', '', ''); }
     FS.toast('Lese Dateien …', 60000);
     await new Promise(r => setTimeout(r, 30));

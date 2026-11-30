@@ -29,6 +29,16 @@ Rohentwurf für Arbeitsplan und Walter-Werkzeugliste macht.
 - An Claude gehen nur das geschwärzte Bild und die anonyme Feature-Liste, nie Dateinamen, Schriftfeld oder
   STEP-Kopfdaten.
 
+## 3D-Formate
+
+| Format | Stand |
+|---|---|
+| STEP (`.step`, `.stp`) | wird gelesen, exakte Geometrie (Durchmesser, Tiefen, Anzahl) |
+| IGES (`.igs`, `.iges`) | exakte Geometrie, aber noch nicht eingebaut: als STEP exportieren |
+| STL, OBJ, 3MF | nur Dreiecksnetze, Maße wären nur Näherungen: werden nicht gelesen |
+| 3D-PDF | Maße stecken im 3D-Modell: am PC in Acrobat lesen (Skill `3d-pdf-acrobat-lesen`) |
+| SolidWorks, Inventor, CATIA, Parasolid u. a. | im CAD-System als STEP exportieren |
+
 ## Grenzen
 
 - Nur Vektor-PDFs mit echtem Text. Gescannte Zeichnungen und 3D-PDFs liefern keine Maßtexte (Schwärzen von
