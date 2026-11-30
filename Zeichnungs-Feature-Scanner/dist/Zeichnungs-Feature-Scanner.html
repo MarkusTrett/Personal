@@ -9,24 +9,24 @@
 <style>
 /* Layout: Arbeitsplatz wie am Zeichenbrett – links das Blatt, rechts die Schritte 1–5 als Positionsballons. */
 :root {
-  --bg: #000000; --surface: #000000; --surface-2: #0d0f10; --ink: #f1f4f5; --muted: #a3adb1; --line: #2c3235;
-  --accent: #5fb548; --accent-ink: #000000; --accent-soft: #14280f; --band: #000000; --band-ink: #ffffff;
-  --gruen: #5fb548; --gelb: #fcc300; --blau: #3f9ad6; --rot: #f04a76; --auf-farbe: #000000; --auf-gelb: #000000;
-  --ok: #5fb548; --warn: #fcc300; --warn-soft: #2e2600; --bad: #f04a76; --redact: #000; color-scheme: dark;
+  --bg: #1f1e1d; --surface: #262624; --surface-2: #30302e; --ink: #f3f1ec; --muted: #b0aea5; --line: #43423e;
+  --accent: #5fb548; --accent-ink: #10140e; --accent-soft: #2a3a24; --band: #1f1e1d; --band-ink: #ffffff;
+  --gruen: #5fb548; --gelb: #fcc300; --blau: #3f9ad6; --rot: #f04a76; --auf-farbe: #141413; --auf-gelb: #141413;
+  --ok: #5fb548; --warn: #fcc300; --warn-soft: #403715; --bad: #f04a76; --redact: #000; color-scheme: dark;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, "SF Mono", Menlo, monospace;
   --r: 4px;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #000000; --surface: #000000; --surface-2: #0d0f10; --ink: #f1f4f5; --muted: #a3adb1; --line: #2c3235;
-  --accent: #5fb548; --accent-ink: #000000; --accent-soft: #14280f; --band: #000000; --band-ink: #ffffff;
-  --gruen: #5fb548; --gelb: #fcc300; --blau: #3f9ad6; --rot: #f04a76; --auf-farbe: #000000; --auf-gelb: #000000;
-  --ok: #5fb548; --warn: #fcc300; --warn-soft: #2e2600; --bad: #f04a76; --redact: #000; color-scheme: dark } }
+  --bg: #1f1e1d; --surface: #262624; --surface-2: #30302e; --ink: #f3f1ec; --muted: #b0aea5; --line: #43423e;
+  --accent: #5fb548; --accent-ink: #10140e; --accent-soft: #2a3a24; --band: #1f1e1d; --band-ink: #ffffff;
+  --gruen: #5fb548; --gelb: #fcc300; --blau: #3f9ad6; --rot: #f04a76; --auf-farbe: #141413; --auf-gelb: #141413;
+  --ok: #5fb548; --warn: #fcc300; --warn-soft: #403715; --bad: #f04a76; --redact: #000; color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: #000000; --surface: #000000; --surface-2: #0d0f10; --ink: #f1f4f5; --muted: #a3adb1; --line: #2c3235;
-  --accent: #5fb548; --accent-ink: #000000; --accent-soft: #14280f; --band: #000000; --band-ink: #ffffff;
-  --gruen: #5fb548; --gelb: #fcc300; --blau: #3f9ad6; --rot: #f04a76; --auf-farbe: #000000; --auf-gelb: #000000;
-  --ok: #5fb548; --warn: #fcc300; --warn-soft: #2e2600; --bad: #f04a76; --redact: #000; color-scheme: dark }
+  --bg: #1f1e1d; --surface: #262624; --surface-2: #30302e; --ink: #f3f1ec; --muted: #b0aea5; --line: #43423e;
+  --accent: #5fb548; --accent-ink: #10140e; --accent-soft: #2a3a24; --band: #1f1e1d; --band-ink: #ffffff;
+  --gruen: #5fb548; --gelb: #fcc300; --blau: #3f9ad6; --rot: #f04a76; --auf-farbe: #141413; --auf-gelb: #141413;
+  --ok: #5fb548; --warn: #fcc300; --warn-soft: #403715; --bad: #f04a76; --redact: #000; color-scheme: dark }
 /* Jeder Schritt hat seine Farbe: 1 Laden grün, 2 Schwärzen rot, 3 Features blau, 4 Claude gelb, 5 Ausgabe grün */
 .steps button:nth-child(1), body[data-step="1"] { --step: var(--gruen); --step-ink: var(--auf-farbe); }
 .steps button:nth-child(2), body[data-step="2"] { --step: var(--rot); --step-ink: var(--auf-farbe); }
