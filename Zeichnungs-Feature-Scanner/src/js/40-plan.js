@@ -343,7 +343,7 @@ ${zeilen}`;
   FS.gesamtAuftrag = function (S, mitBild, mitStep) {
     return `Starte den Gesamtablauf für dieses Bauteil und analysiere den gesamten Prozess. Arbeite gründlich und rate nichts.
 
-Anbei: ${[mitBild ? 'die geschwärzte Zeichnung als Bild' : '', mitStep ? 'das anonymisierte STEP-Modell' : '', 'der Excel-Entwurf aus dem Feature-Scanner (Tabelle1, Arbeitsplan, Schnittdaten, Features, Prüfung STEP, Gegenprüfung)'].filter(Boolean).join(', ')}.
+Anbei: ${[mitBild ? 'die geschwärzte Zeichnung als PDF (nur Bilder, kein Text)' : '', mitStep ? 'das anonymisierte STEP-Modell' : '', 'der Excel-Entwurf aus dem Feature-Scanner (Tabelle1, Arbeitsplan, Schnittdaten, Features, Prüfung STEP, Gegenprüfung)'].filter(Boolean).join(', ')}.
 Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt. Frag nicht danach und suche nicht danach.
 
 Nutze diese Skills in dieser Reihenfolge:

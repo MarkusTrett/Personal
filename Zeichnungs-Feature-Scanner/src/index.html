@@ -121,7 +121,8 @@
           <p class="muted" id="vgInfo"></p>
         </div>
         <button class="btn pri big" id="claudeBtn">Claude starten</button>
-        <button class="btn big" id="dlAkt">Aktuelle Zeichnung (geschwärzt, PDF) und STEP (anonym) herunterladen</button>
+        <button class="btn big" id="dlAkt">Zeichnung (PDF) und STEP herunterladen</button>
+        <p class="muted">Aktueller Stand: Zeichnung geschwärzt, STEP anonymisiert.</p>
         <ul class="skills">
           <li><b>drehfraes-bearbeitungsplan</b> Ablauf und Werkzeugliste</li>
           <li><b>walter-werkzeug-pruefen</b> Bezeichnungen und SAP auf walter-tools.com</li>
@@ -264,6 +265,13 @@
     </ol>
     <p class="muted">Anhängen musst du die Dateien selbst, das kann der Scanner nicht für dich tun. Du kannst sie auch gleich an die erste Nachricht hängen. Ist das Eingabefeld im neuen Chat leer, dort Strg+V drücken.</p>
     <div class="end"><button class="btn" id="chatNo">Schließen</button><button class="btn" id="chatDl">Zeichnung und STEP noch einmal herunterladen</button><button class="btn" id="chatCopy">Auftrag noch einmal kopieren</button><a class="btn pri" id="chatLink" target="_blank" rel="noopener noreferrer" href="https://claude.ai/new">Neuen Chat öffnen</a></div>
+  </div>
+</div>
+<div class="modal" id="dlDlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlDlgT">
+    <h2 id="dlDlgT"></h2>
+    <p class="muted" id="dlDlgP"></p>
+    <div class="end"><button class="btn" id="dlNo">Abbrechen</button><button class="btn pri" id="dlOk">Herunterladen</button></div>
   </div>
 </div>
 <div class="modal" id="cvDlg" hidden>

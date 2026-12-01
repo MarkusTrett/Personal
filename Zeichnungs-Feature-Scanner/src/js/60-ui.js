@@ -208,7 +208,7 @@
     }
     // 5
     if (!S.plan) { $('planSrc').textContent = 'Noch nichts geladen. Die Werkzeugliste entsteht, sobald eine Zeichnung oder ein STEP da ist.'; $('ptab').tBodies[0].innerHTML = ''; $('gpsTxt').textContent = $('pptTxt').textContent = ''; }
-    $('dlAkt').disabled = !S.pdf && !S.stepAnon;
+    $('dlAkt').disabled = !S.pdf && !S.stepAnon; $('dlAkt').textContent = S.pdf && S.stepAnon ? 'Zeichnung (PDF) und STEP herunterladen' : S.pdf ? 'Zeichnung (PDF) herunterladen' : S.stepAnon ? 'STEP herunterladen' : 'Zeichnung (PDF) und STEP herunterladen'; $('chatDl').textContent = S.pdf && S.stepAnon ? 'Zeichnung und STEP noch einmal herunterladen' : S.pdf ? 'Zeichnung noch einmal herunterladen' : 'STEP noch einmal herunterladen';
     ['xXlsx', 'gpsBtn', 'pptBtn', 'cvBtn', 'gpsLoad', 'xFeat', 'xCsv'].forEach(i => { $(i).disabled = !S.plan; });
     $('gegenBox').hidden = !S.plan;
     if (S.plan) {
@@ -298,24 +298,32 @@
     $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
     $('relOk').checked = false; $('relGo').disabled = $('relPc').disabled = true;
     $('relGo').textContent = FS.cap.sample ? 'Schnellanalyse hier' : 'Schnellanalyse im Chat';
-    $('relHint').textContent = 'Gesamtablauf: speichert geschwärztes Bild, anonyme STEP, Excel-Entwurf und Auftrag und öffnet danach einen neuen Claude-Chat, in dem alles zu diesem Bauteil gesammelt wird. Schnellanalyse: ' + (FS.cap.sample ? 'Claude antwortet direkt hier, aber ohne Website und ohne Skills.' : 'nur Bild und kurzer Auftrag in einem neuen Chat, ohne Excel und STEP.');
+    $('relHint').textContent = 'Gesamtablauf: speichert geschwärzte Zeichnung (PDF), anonyme STEP, Excel-Entwurf und Auftrag und öffnet danach einen neuen Claude-Chat, in dem alles zu diesem Bauteil gesammelt wird. Schnellanalyse: ' + (FS.cap.sample ? 'Claude antwortet direkt hier, aber ohne Website und ohne Skills.' : 'nur Zeichnung und kurzer Auftrag in einem neuen Chat, ohne Excel und STEP.');
     $('relDlg').hidden = false;
   }
   let chatText = '';
   const stepName = () => lokal ? 'Bauteil_anonym.step' : 'Bauteil_anonym.step.txt';
-  async function aktuelleDateien() {                          // aktueller Stand: geschwärzte Zeichnung als PDF und anonymisiertes STEP
-    if (!S.pdf && !S.stepAnon) { FS.toast('Es ist noch nichts geladen.'); return; }
+  async function pdfBlob() { const pages = [];               // geschwärzte Zeichnung, alle Seiten, nur Bilder
+    for (const { p, c } of await plattSeiten(Math.max(p0().w, p0().h) / 72 * 220)) { const bl = await FS.canvasBlob(c, 'image/jpeg', 0.9); pages.push({ jpeg: new Uint8Array(await bl.arrayBuffer()), pxW: c.width, pxH: c.height, ptW: p.w, ptH: p.h }); }
+    return FS.pdfAusBildern(pages); }
+  async function dateienSpeichern() {                         // aktueller Stand: Zeichnung immer als PDF, Modell als anonymes STEP
     const n = [];
-    if (S.pdf) { FS.toast('Erzeuge geschwärztes PDF …', 60000); const pages = [];
-      for (const { p, c } of await plattSeiten(Math.max(p0().w, p0().h) / 72 * 220)) { const bl = await FS.canvasBlob(c, 'image/jpeg', 0.9); pages.push({ jpeg: new Uint8Array(await bl.arrayBuffer()), pxW: c.width, pxH: c.height, ptW: p.w, ptH: p.h }); }
-      if (await FS.speichern('Zeichnung_geschwaerzt.pdf', FS.pdfAusBildern(pages))) n.push('Zeichnung_geschwaerzt.pdf'); }
+    if (S.pdf) { FS.toast('Erzeuge geschwärztes PDF …', 60000); if (await FS.speichern('Zeichnung_geschwaerzt.pdf', await pdfBlob())) n.push('Zeichnung_geschwaerzt.pdf'); $('toast').hidden = true; }
     if (S.stepAnon && await FS.speichern(stepName(), new Blob([S.stepAnon.text], { type: 'text/plain' }))) n.push(stepName());
-    FS.toast(n.length ? 'Gespeichert: ' + n.join(', ') + '. Eine DWG kann der Scanner nicht erzeugen, die Zeichnung kommt als PDF.' : 'Es wurde nichts gespeichert.', 8000);
+    return n;
+  }
+  async function dlLos() { $('dlDlg').hidden = true; const n = await dateienSpeichern(); FS.toast(n.length ? 'Gespeichert: ' + n.join(', ') + '.' : 'Es wurde nichts gespeichert.', 7000); }
+  function aktuelleDateien() {
+    if (!S.pdf && !S.stepAnon) { FS.toast('Es ist noch nichts geladen.'); return; }
+    if (S.pdf && S.stepAnon) { dlLos(); return; }             // beides da: ohne Rückfrage beides laden
+    $('dlDlgT').textContent = S.pdf ? 'Es wird nur die Zeichnung heruntergeladen' : 'Es wird nur das STEP-Modell heruntergeladen';
+    $('dlDlgP').textContent = S.pdf ? 'Es ist kein 3D-Modell geladen. Heruntergeladen wird deshalb nur die geschwärzte Zeichnung als PDF. Für die Analyse fehlen dann Anzahl und Tiefen aus dem STEP.' : 'Es ist keine Zeichnung geladen. Heruntergeladen wird deshalb nur das anonymisierte STEP-Modell. Für die Analyse fehlen dann Passungen, Gewinde und Toleranzen aus der Zeichnung.';
+    $('dlDlg').hidden = false; $('dlOk').focus();
   }
   async function chatBereit(auftrag, mitStep, mitExcel) {       // Dateien speichern, Auftrag kopieren, Fenster mit Link zum neuen Chat zeigen
     const namen = [];
-    for (let i = 0; i < relBilder.length; i++) { const n = `Zeichnung_geschwaerzt_S${i + 1}.jpg`; if (await FS.speichern(n, relBilder[i])) namen.push(n); }
-    if (mitStep && S.stepAnon) { const n = lokal ? 'Bauteil_anonym.step' : 'Bauteil_anonym.step.txt'; if (await FS.speichern(n, new Blob([S.stepAnon.text], { type: 'text/plain' }))) namen.push(n); }
+    if (S.pdf && await FS.speichern('Zeichnung_geschwaerzt.pdf', await pdfBlob())) namen.push('Zeichnung_geschwaerzt.pdf');   // Zeichnung immer als PDF
+    if (mitStep && S.stepAnon && await FS.speichern(stepName(), new Blob([S.stepAnon.text], { type: 'text/plain' }))) namen.push(stepName());
     if (mitExcel && S.plan) { const n = 'Projekt_Werkzeugliste_Entwurf.xlsx'; if (await FS.speichern(n, FS.projektExcel(S))) namen.push(n); }
     if (await FS.speichern('Auftrag_Claude.txt', new Blob([auftrag], { type: 'text/plain' }))) namen.push('Auftrag_Claude.txt');
     chatText = auftrag; const ok = await FS.kopieren(auftrag);
@@ -405,6 +413,7 @@
   $('relPc').onclick = gesamt;
   $('chatNo').onclick = () => { $('chatDlg').hidden = true; }; $('chatLink').addEventListener('click', () => { setTimeout(() => { $('chatDlg').hidden = true; }, 400); });
   $('dlAkt').onclick = aktuelleDateien; $('chatDl').onclick = aktuelleDateien;
+  $('dlOk').onclick = dlLos; $('dlNo').onclick = () => { $('dlDlg').hidden = true; };
   $('chatCopy').onclick = async () => { FS.toast(await FS.kopieren(chatText) ? 'Auftrag kopiert.' : 'Kopieren hat nicht geklappt. Bitte Auftrag_Claude.txt anhängen.'); };
   $('relNo').onclick = () => { $('relDlg').hidden = true; }; $('relGo').onclick = senden;
   $('mBild').onclick = async () => { if (!S.pdf) { FS.toast('Keine Zeichnung geladen.'); return; } const b = await claudeBilder(null, 3); for (let i = 0; i < b.length; i++) await FS.speichern(`Zeichnung_geschwaerzt_S${i + 1}.jpg`, b[i]); };
@@ -425,7 +434,7 @@
   $('cvMit').onclick = async () => { $('cvDlg').hidden = true; S.gpsBenutzt = true; listen(); await kopiert(FS.gpsAuftrag(S) + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.'); };
   $('pptBtn').onclick = async () => { kdLesen(); FS.toast(await FS.kopieren(FS.pptAuftrag(S)) ? (S.kd.mit ? 'Auftrag mit Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.' : 'Auftrag ohne Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.') : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
   $('gpsLoad').onclick = () => { try { const r = FS.gpsEinlesen($('gpsIn').value, S.plan.werkzeuge); $('gpsMsg').textContent = `${r.n} Pos. übernommen` + (r.fehlt.length ? `, unbekannt: ${r.fehlt.join(', ')}` : ''); listen(); } catch (e) { $('gpsMsg').textContent = e.message; } };
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; $('cvDlg').hidden = true; $('vorDlg').hidden = true; $('chatDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; $('cvDlg').hidden = true; $('vorDlg').hidden = true; $('chatDlg').hidden = true; $('dlDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
 
   /* ================= Start ================= */
   $('begriffe').value = store.get('begriffe');
