@@ -365,6 +365,7 @@ ${FS.claudeAuftrag(S, mitBild)}`;
   /* ---- Neuer Claude-Chat: kurzer Starttext für claude.ai/new?q=…, der lange Auftrag reist als Datei und in der Zwischenablage mit ---- */
   FS.chatStart = function (S, dateien) {
     return `Feature-Scanner: neues Bauteil${S.werkstoff ? ', Werkstoff ' + S.werkstoff : ''}. Dieser Chat ist die Sammelstelle für dieses Bauteil.
+Dieser Chat soll mit Opus und Denkaufwand „Hoch“ laufen. Bist du ein anderes Modell, sag mir das in der ersten Zeile, damit ich umstelle.
 
 Bevor du anfängst: Bitte mich hier im Chat, dir diese Dateien anzuhängen, und warte, bis sie da sind:
 ${dateien.map(d => '- ' + d).join('\n')}

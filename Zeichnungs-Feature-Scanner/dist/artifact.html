@@ -300,6 +300,7 @@ a.btn { text-decoration: none; display: inline-block; }
           <li><b>sandvik-fable-onlinehilfe</b> Sandvik-Claude zu Rate ziehen</li>
         </ul>
         <p class="muted" id="claudeMode"></p>
+        <p class="muted">Claude soll mit Opus und Denkaufwand „Hoch“ arbeiten. Die Schnellanalyse hier fordert das selbst an, im neuen Chat wählst du es vor dem Absenden.</p>
         <div class="note" id="claudeRun" hidden></div>
         <div class="grp" id="claudeOut" hidden>
           <h3>Ergebnis</h3>
@@ -427,7 +428,9 @@ a.btn { text-decoration: none; display: inline-block; }
     <h2 id="chatDlgT">Neuen Claude-Chat für dieses Bauteil öffnen</h2>
     <p class="muted">Die Dateien liegen in deinem Download-Ordner, der vollständige Auftrag ist zusätzlich in der Zwischenablage. In diesem einen Chat bleibt alles zum Bauteil beisammen.</p>
     <ol class="chk">
-      <li>„Neuen Chat öffnen“ drücken. Der Starttext steht dort schon im Eingabefeld. Absenden.</li>
+      <li>„Neuen Chat öffnen“ drücken. Der Starttext steht dort schon im Eingabefeld.</li>
+      <li><b>Vor dem Absenden unten im Eingabefeld Modell „Opus“ und Denkaufwand „Hoch“ wählen.</b> Das lässt sich über den Link nicht voreinstellen.</li>
+      <li>Absenden.</li>
       <li>Claude fragt im Chat nach den Dateien. Dann diese hineinziehen: <span class="mono" id="chatFiles"></span></li>
       <li>Claudes Antwort (JSON-Block) hier unter „Schnellanalyse von Hand“ einfügen.</li>
       <li>Später PPT, GPS und CutView aus Schritt 5 in denselben Chat einfügen.</li>
@@ -1535,6 +1538,7 @@ ${FS.claudeAuftrag(S, mitBild)}`;
   /* ---- Neuer Claude-Chat: kurzer Starttext für claude.ai/new?q=…, der lange Auftrag reist als Datei und in der Zwischenablage mit ---- */
   FS.chatStart = function (S, dateien) {
     return `Feature-Scanner: neues Bauteil${S.werkstoff ? ', Werkstoff ' + S.werkstoff : ''}. Dieser Chat ist die Sammelstelle für dieses Bauteil.
+Dieser Chat soll mit Opus und Denkaufwand „Hoch“ laufen. Bist du ein anderes Modell, sag mir das in der ersten Zeile, damit ich umstelle.
 
 Bevor du anfängst: Bitte mich hier im Chat, dir diese Dateien anzuhängen, und warte, bis sie da sind:
 ${dateien.map(d => '- ' + d).join('\n')}
@@ -2058,7 +2062,7 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
     run.innerHTML = '<span class="spin"></span><span id="runT">Warte auf deine Freigabe und auf Claude. Das dauert meist ein bis zwei Minuten.</span> <button class="btn sm" id="runStop">Abbrechen</button>';
     abbr = new AbortController(); $('runStop').onclick = () => abbr.abort(); $('claudeBtn').disabled = true;
     try {
-      const opt = { modelTier: 'complex', signal: abbr.signal, cache: false, onText: ({ text }) => { const t = $('runT'); if (t) t.textContent = `Claude schreibt den Ablauf … (${text.length} Zeichen)`; } };
+      const opt = { model: 'claude-opus-5-5', effort: 'high', modelTier: 'complex', signal: abbr.signal, cache: false, onText: ({ text }) => { const t = $('runT'); if (t) t.textContent = `Claude schreibt den Ablauf … (${text.length} Zeichen)`; } };
       if (relBilder.length) opt.images = relBilder;
       const j = await FS.cap.sample.json(FS.claudeAuftrag(S, relBilder.length > 0), opt);
       S.gesendet = true; uebernehmen(j);
@@ -2076,7 +2080,7 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
     if (!run) { run = $('claudeRun'); run.hidden = false; run.className = 'note'; run.innerHTML = '<span class="spin"></span><span id="runT"></span>'; if (!relBilder.length) relBilder = await claudeBilder(900000, 3); }
     const t = $('runT'); if (t) t.textContent = 'Ablauf steht. Claude prüft die Liste jetzt rückwärts gegen Zeichnung und STEP …';
     try {
-      const opt = { modelTier: 'complex', cache: false, signal: abbr ? abbr.signal : undefined, onText: ({ text }) => { const x = $('runT'); if (x) x.textContent = `Gegenprüfung läuft … (${text.length} Zeichen)`; } };
+      const opt = { model: 'claude-opus-5-5', effort: 'high', modelTier: 'complex', cache: false, signal: abbr ? abbr.signal : undefined, onText: ({ text }) => { const x = $('runT'); if (x) x.textContent = `Gegenprüfung läuft … (${text.length} Zeichen)`; } };
       if (relBilder.length) opt.images = relBilder;
       S.gegenClaude = FS.gegenAntwort(await FS.cap.sample.json(FS.gegenAuftrag(S, relBilder.length > 0), opt), S); S.gesendet = true;
       const z = FS.gegenZaehlen(S.gegenClaude.eintraege); FS.toast(z.fehler ? `Gegenprüfung: ${z.fehler} Abweichung(en). Details unter „Ausgabe“.` : 'Gegenprüfung ohne Abweichung.', 7000);

@@ -340,7 +340,7 @@
     run.innerHTML = '<span class="spin"></span><span id="runT">Warte auf deine Freigabe und auf Claude. Das dauert meist ein bis zwei Minuten.</span> <button class="btn sm" id="runStop">Abbrechen</button>';
     abbr = new AbortController(); $('runStop').onclick = () => abbr.abort(); $('claudeBtn').disabled = true;
     try {
-      const opt = { modelTier: 'complex', signal: abbr.signal, cache: false, onText: ({ text }) => { const t = $('runT'); if (t) t.textContent = `Claude schreibt den Ablauf … (${text.length} Zeichen)`; } };
+      const opt = { model: 'claude-opus-5-5', effort: 'high', modelTier: 'complex', signal: abbr.signal, cache: false, onText: ({ text }) => { const t = $('runT'); if (t) t.textContent = `Claude schreibt den Ablauf … (${text.length} Zeichen)`; } };
       if (relBilder.length) opt.images = relBilder;
       const j = await FS.cap.sample.json(FS.claudeAuftrag(S, relBilder.length > 0), opt);
       S.gesendet = true; uebernehmen(j);
@@ -358,7 +358,7 @@
     if (!run) { run = $('claudeRun'); run.hidden = false; run.className = 'note'; run.innerHTML = '<span class="spin"></span><span id="runT"></span>'; if (!relBilder.length) relBilder = await claudeBilder(900000, 3); }
     const t = $('runT'); if (t) t.textContent = 'Ablauf steht. Claude prüft die Liste jetzt rückwärts gegen Zeichnung und STEP …';
     try {
-      const opt = { modelTier: 'complex', cache: false, signal: abbr ? abbr.signal : undefined, onText: ({ text }) => { const x = $('runT'); if (x) x.textContent = `Gegenprüfung läuft … (${text.length} Zeichen)`; } };
+      const opt = { model: 'claude-opus-5-5', effort: 'high', modelTier: 'complex', cache: false, signal: abbr ? abbr.signal : undefined, onText: ({ text }) => { const x = $('runT'); if (x) x.textContent = `Gegenprüfung läuft … (${text.length} Zeichen)`; } };
       if (relBilder.length) opt.images = relBilder;
       S.gegenClaude = FS.gegenAntwort(await FS.cap.sample.json(FS.gegenAuftrag(S, relBilder.length > 0), opt), S); S.gesendet = true;
       const z = FS.gegenZaehlen(S.gegenClaude.eintraege); FS.toast(z.fehler ? `Gegenprüfung: ${z.fehler} Abweichung(en). Details unter „Ausgabe“.` : 'Gegenprüfung ohne Abweichung.', 7000);
