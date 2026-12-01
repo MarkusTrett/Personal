@@ -366,9 +366,11 @@ ${FS.claudeAuftrag(S, mitBild)}`;
   FS.chatStart = function (S, dateien) {
     return `Feature-Scanner: neues Bauteil${S.werkstoff ? ', Werkstoff ' + S.werkstoff : ''}. Dieser Chat ist die Sammelstelle für dieses Bauteil.
 
-Angehängt sind: ${dateien.join(', ')}.
-Der vollständige Auftrag steht in Auftrag_Claude.txt. Lies ihn zuerst ganz, sag mir kurz, welche Dateien angekommen sind, und arbeite ihn dann ab. Fehlt eine Datei, sag es, bevor du anfängst.
-Alle weiteren Schritte zu diesem Bauteil (GPS-Schnittdaten, CutView, PPT) schicke ich später in diesen Chat. Behalte dafür Werkzeugliste, Arbeitsplan, Annahmen und offene Punkte im Blick. Kundendaten sind absichtlich entfernt.`;
+Bevor du anfängst: Bitte mich hier im Chat, dir diese Dateien anzuhängen, und warte, bis sie da sind:
+${dateien.map(d => '- ' + d).join('\n')}
+Die Zeichnung ist geschwärzt, das STEP-Modell anonymisiert, beide auf dem aktuellen Stand aus dem Feature-Scanner. Fehlt danach noch eine Datei, frag gezielt nach genau dieser. Sind alle schon an dieser Nachricht angehängt, frag nicht noch einmal.
+Der vollständige Auftrag steht in Auftrag_Claude.txt. Lies ihn ganz, sag mir kurz, welche Dateien angekommen sind, und arbeite ihn dann ab.
+Alle weiteren Schritte zu diesem Bauteil (GPS-Schnittdaten, CutView, PPT) schicke ich später in diesen Chat. Behalte dafür Werkzeugliste, Arbeitsplan, Annahmen und offene Punkte im Blick. Kundendaten sind absichtlich entfernt, frag nicht danach.`;
   };
   FS.chatUrl = text => 'https://claude.ai/new?q=' + encodeURIComponent(text);
 

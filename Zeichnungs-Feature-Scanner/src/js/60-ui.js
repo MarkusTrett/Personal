@@ -208,6 +208,7 @@
     }
     // 5
     if (!S.plan) { $('planSrc').textContent = 'Noch nichts geladen. Die Werkzeugliste entsteht, sobald eine Zeichnung oder ein STEP da ist.'; $('ptab').tBodies[0].innerHTML = ''; $('gpsTxt').textContent = $('pptTxt').textContent = ''; }
+    $('dlAkt').disabled = !S.pdf && !S.stepAnon;
     ['xXlsx', 'gpsBtn', 'pptBtn', 'cvBtn', 'gpsLoad', 'xFeat', 'xCsv'].forEach(i => { $(i).disabled = !S.plan; });
     $('gegenBox').hidden = !S.plan;
     if (S.plan) {
@@ -301,6 +302,16 @@
     $('relDlg').hidden = false;
   }
   let chatText = '';
+  const stepName = () => lokal ? 'Bauteil_anonym.step' : 'Bauteil_anonym.step.txt';
+  async function aktuelleDateien() {                          // aktueller Stand: geschwärzte Zeichnung als PDF und anonymisiertes STEP
+    if (!S.pdf && !S.stepAnon) { FS.toast('Es ist noch nichts geladen.'); return; }
+    const n = [];
+    if (S.pdf) { FS.toast('Erzeuge geschwärztes PDF …', 60000); const pages = [];
+      for (const { p, c } of await plattSeiten(Math.max(p0().w, p0().h) / 72 * 220)) { const bl = await FS.canvasBlob(c, 'image/jpeg', 0.9); pages.push({ jpeg: new Uint8Array(await bl.arrayBuffer()), pxW: c.width, pxH: c.height, ptW: p.w, ptH: p.h }); }
+      if (await FS.speichern('Zeichnung_geschwaerzt.pdf', FS.pdfAusBildern(pages))) n.push('Zeichnung_geschwaerzt.pdf'); }
+    if (S.stepAnon && await FS.speichern(stepName(), new Blob([S.stepAnon.text], { type: 'text/plain' }))) n.push(stepName());
+    FS.toast(n.length ? 'Gespeichert: ' + n.join(', ') + '. Eine DWG kann der Scanner nicht erzeugen, die Zeichnung kommt als PDF.' : 'Es wurde nichts gespeichert.', 8000);
+  }
   async function chatBereit(auftrag, mitStep, mitExcel) {       // Dateien speichern, Auftrag kopieren, Fenster mit Link zum neuen Chat zeigen
     const namen = [];
     for (let i = 0; i < relBilder.length; i++) { const n = `Zeichnung_geschwaerzt_S${i + 1}.jpg`; if (await FS.speichern(n, relBilder[i])) namen.push(n); }
@@ -393,6 +404,7 @@
   $('relOk').onchange = () => { $('relGo').disabled = $('relPc').disabled = !$('relOk').checked; };
   $('relPc').onclick = gesamt;
   $('chatNo').onclick = () => { $('chatDlg').hidden = true; }; $('chatLink').addEventListener('click', () => { setTimeout(() => { $('chatDlg').hidden = true; }, 400); });
+  $('dlAkt').onclick = aktuelleDateien; $('chatDl').onclick = aktuelleDateien;
   $('chatCopy').onclick = async () => { FS.toast(await FS.kopieren(chatText) ? 'Auftrag kopiert.' : 'Kopieren hat nicht geklappt. Bitte Auftrag_Claude.txt anhängen.'); };
   $('relNo').onclick = () => { $('relDlg').hidden = true; }; $('relGo').onclick = senden;
   $('mBild').onclick = async () => { if (!S.pdf) { FS.toast('Keine Zeichnung geladen.'); return; } const b = await claudeBilder(null, 3); for (let i = 0; i < b.length; i++) await FS.speichern(`Zeichnung_geschwaerzt_S${i + 1}.jpg`, b[i]); };

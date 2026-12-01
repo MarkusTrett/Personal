@@ -290,6 +290,7 @@ a.btn { text-decoration: none; display: inline-block; }
           <p class="muted" id="vgInfo"></p>
         </div>
         <button class="btn pri big" id="claudeBtn">Claude starten</button>
+        <button class="btn big" id="dlAkt">Aktuelle Zeichnung (geschwärzt, PDF) und STEP (anonym) herunterladen</button>
         <ul class="skills">
           <li><b>drehfraes-bearbeitungsplan</b> Ablauf und Werkzeugliste</li>
           <li><b>walter-werkzeug-pruefen</b> Bezeichnungen und SAP auf walter-tools.com</li>
@@ -425,13 +426,13 @@ a.btn { text-decoration: none; display: inline-block; }
     <h2 id="chatDlgT">Neuen Claude-Chat für dieses Bauteil öffnen</h2>
     <p class="muted">Die Dateien liegen in deinem Download-Ordner, der vollständige Auftrag ist zusätzlich in der Zwischenablage. In diesem einen Chat bleibt alles zum Bauteil beisammen.</p>
     <ol class="chk">
-      <li>„Neuen Chat öffnen“ drücken. Der Starttext steht dort schon im Eingabefeld.</li>
-      <li>Diese Dateien in den Chat ziehen: <span class="mono" id="chatFiles"></span></li>
-      <li>Absenden. Claudes Antwort (JSON-Block) hier unter „Schnellanalyse von Hand“ einfügen.</li>
+      <li>„Neuen Chat öffnen“ drücken. Der Starttext steht dort schon im Eingabefeld. Absenden.</li>
+      <li>Claude fragt im Chat nach den Dateien. Dann diese hineinziehen: <span class="mono" id="chatFiles"></span></li>
+      <li>Claudes Antwort (JSON-Block) hier unter „Schnellanalyse von Hand“ einfügen.</li>
       <li>Später PPT, GPS und CutView aus Schritt 5 in denselben Chat einfügen.</li>
     </ol>
-    <p class="muted">Anhängen musst du die Dateien selbst, das kann der Scanner nicht für dich tun. Ist das Eingabefeld im neuen Chat leer, dort Strg+V drücken.</p>
-    <div class="end"><button class="btn" id="chatNo">Schließen</button><button class="btn" id="chatCopy">Auftrag noch einmal kopieren</button><a class="btn pri" id="chatLink" target="_blank" rel="noopener noreferrer" href="https://claude.ai/new">Neuen Chat öffnen</a></div>
+    <p class="muted">Anhängen musst du die Dateien selbst, das kann der Scanner nicht für dich tun. Du kannst sie auch gleich an die erste Nachricht hängen. Ist das Eingabefeld im neuen Chat leer, dort Strg+V drücken.</p>
+    <div class="end"><button class="btn" id="chatNo">Schließen</button><button class="btn" id="chatDl">Zeichnung und STEP noch einmal herunterladen</button><button class="btn" id="chatCopy">Auftrag noch einmal kopieren</button><a class="btn pri" id="chatLink" target="_blank" rel="noopener noreferrer" href="https://claude.ai/new">Neuen Chat öffnen</a></div>
   </div>
 </div>
 <div class="modal" id="cvDlg" hidden>
@@ -1527,9 +1528,11 @@ ${FS.claudeAuftrag(S, mitBild)}`;
   FS.chatStart = function (S, dateien) {
     return `Feature-Scanner: neues Bauteil${S.werkstoff ? ', Werkstoff ' + S.werkstoff : ''}. Dieser Chat ist die Sammelstelle für dieses Bauteil.
 
-Angehängt sind: ${dateien.join(', ')}.
-Der vollständige Auftrag steht in Auftrag_Claude.txt. Lies ihn zuerst ganz, sag mir kurz, welche Dateien angekommen sind, und arbeite ihn dann ab. Fehlt eine Datei, sag es, bevor du anfängst.
-Alle weiteren Schritte zu diesem Bauteil (GPS-Schnittdaten, CutView, PPT) schicke ich später in diesen Chat. Behalte dafür Werkzeugliste, Arbeitsplan, Annahmen und offene Punkte im Blick. Kundendaten sind absichtlich entfernt.`;
+Bevor du anfängst: Bitte mich hier im Chat, dir diese Dateien anzuhängen, und warte, bis sie da sind:
+${dateien.map(d => '- ' + d).join('\n')}
+Die Zeichnung ist geschwärzt, das STEP-Modell anonymisiert, beide auf dem aktuellen Stand aus dem Feature-Scanner. Fehlt danach noch eine Datei, frag gezielt nach genau dieser. Sind alle schon an dieser Nachricht angehängt, frag nicht noch einmal.
+Der vollständige Auftrag steht in Auftrag_Claude.txt. Lies ihn ganz, sag mir kurz, welche Dateien angekommen sind, und arbeite ihn dann ab.
+Alle weiteren Schritte zu diesem Bauteil (GPS-Schnittdaten, CutView, PPT) schicke ich später in diesen Chat. Behalte dafür Werkzeugliste, Arbeitsplan, Annahmen und offene Punkte im Blick. Kundendaten sind absichtlich entfernt, frag nicht danach.`;
   };
   FS.chatUrl = text => 'https://claude.ai/new?q=' + encodeURIComponent(text);
 
@@ -1915,6 +1918,7 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
     }
     // 5
     if (!S.plan) { $('planSrc').textContent = 'Noch nichts geladen. Die Werkzeugliste entsteht, sobald eine Zeichnung oder ein STEP da ist.'; $('ptab').tBodies[0].innerHTML = ''; $('gpsTxt').textContent = $('pptTxt').textContent = ''; }
+    $('dlAkt').disabled = !S.pdf && !S.stepAnon;
     ['xXlsx', 'gpsBtn', 'pptBtn', 'cvBtn', 'gpsLoad', 'xFeat', 'xCsv'].forEach(i => { $(i).disabled = !S.plan; });
     $('gegenBox').hidden = !S.plan;
     if (S.plan) {
@@ -2008,6 +2012,16 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
     $('relDlg').hidden = false;
   }
   let chatText = '';
+  const stepName = () => lokal ? 'Bauteil_anonym.step' : 'Bauteil_anonym.step.txt';
+  async function aktuelleDateien() {                          // aktueller Stand: geschwärzte Zeichnung als PDF und anonymisiertes STEP
+    if (!S.pdf && !S.stepAnon) { FS.toast('Es ist noch nichts geladen.'); return; }
+    const n = [];
+    if (S.pdf) { FS.toast('Erzeuge geschwärztes PDF …', 60000); const pages = [];
+      for (const { p, c } of await plattSeiten(Math.max(p0().w, p0().h) / 72 * 220)) { const bl = await FS.canvasBlob(c, 'image/jpeg', 0.9); pages.push({ jpeg: new Uint8Array(await bl.arrayBuffer()), pxW: c.width, pxH: c.height, ptW: p.w, ptH: p.h }); }
+      if (await FS.speichern('Zeichnung_geschwaerzt.pdf', FS.pdfAusBildern(pages))) n.push('Zeichnung_geschwaerzt.pdf'); }
+    if (S.stepAnon && await FS.speichern(stepName(), new Blob([S.stepAnon.text], { type: 'text/plain' }))) n.push(stepName());
+    FS.toast(n.length ? 'Gespeichert: ' + n.join(', ') + '. Eine DWG kann der Scanner nicht erzeugen, die Zeichnung kommt als PDF.' : 'Es wurde nichts gespeichert.', 8000);
+  }
   async function chatBereit(auftrag, mitStep, mitExcel) {       // Dateien speichern, Auftrag kopieren, Fenster mit Link zum neuen Chat zeigen
     const namen = [];
     for (let i = 0; i < relBilder.length; i++) { const n = `Zeichnung_geschwaerzt_S${i + 1}.jpg`; if (await FS.speichern(n, relBilder[i])) namen.push(n); }
@@ -2100,6 +2114,7 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
   $('relOk').onchange = () => { $('relGo').disabled = $('relPc').disabled = !$('relOk').checked; };
   $('relPc').onclick = gesamt;
   $('chatNo').onclick = () => { $('chatDlg').hidden = true; }; $('chatLink').addEventListener('click', () => { setTimeout(() => { $('chatDlg').hidden = true; }, 400); });
+  $('dlAkt').onclick = aktuelleDateien; $('chatDl').onclick = aktuelleDateien;
   $('chatCopy').onclick = async () => { FS.toast(await FS.kopieren(chatText) ? 'Auftrag kopiert.' : 'Kopieren hat nicht geklappt. Bitte Auftrag_Claude.txt anhängen.'); };
   $('relNo').onclick = () => { $('relDlg').hidden = true; }; $('relGo').onclick = senden;
   $('mBild').onclick = async () => { if (!S.pdf) { FS.toast('Keine Zeichnung geladen.'); return; } const b = await claudeBilder(null, 3); for (let i = 0; i < b.length; i++) await FS.speichern(`Zeichnung_geschwaerzt_S${i + 1}.jpg`, b[i]); };

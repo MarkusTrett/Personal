@@ -121,6 +121,7 @@
           <p class="muted" id="vgInfo"></p>
         </div>
         <button class="btn pri big" id="claudeBtn">Claude starten</button>
+        <button class="btn big" id="dlAkt">Aktuelle Zeichnung (geschwärzt, PDF) und STEP (anonym) herunterladen</button>
         <ul class="skills">
           <li><b>drehfraes-bearbeitungsplan</b> Ablauf und Werkzeugliste</li>
           <li><b>walter-werkzeug-pruefen</b> Bezeichnungen und SAP auf walter-tools.com</li>
@@ -256,13 +257,13 @@
     <h2 id="chatDlgT">Neuen Claude-Chat für dieses Bauteil öffnen</h2>
     <p class="muted">Die Dateien liegen in deinem Download-Ordner, der vollständige Auftrag ist zusätzlich in der Zwischenablage. In diesem einen Chat bleibt alles zum Bauteil beisammen.</p>
     <ol class="chk">
-      <li>„Neuen Chat öffnen“ drücken. Der Starttext steht dort schon im Eingabefeld.</li>
-      <li>Diese Dateien in den Chat ziehen: <span class="mono" id="chatFiles"></span></li>
-      <li>Absenden. Claudes Antwort (JSON-Block) hier unter „Schnellanalyse von Hand“ einfügen.</li>
+      <li>„Neuen Chat öffnen“ drücken. Der Starttext steht dort schon im Eingabefeld. Absenden.</li>
+      <li>Claude fragt im Chat nach den Dateien. Dann diese hineinziehen: <span class="mono" id="chatFiles"></span></li>
+      <li>Claudes Antwort (JSON-Block) hier unter „Schnellanalyse von Hand“ einfügen.</li>
       <li>Später PPT, GPS und CutView aus Schritt 5 in denselben Chat einfügen.</li>
     </ol>
-    <p class="muted">Anhängen musst du die Dateien selbst, das kann der Scanner nicht für dich tun. Ist das Eingabefeld im neuen Chat leer, dort Strg+V drücken.</p>
-    <div class="end"><button class="btn" id="chatNo">Schließen</button><button class="btn" id="chatCopy">Auftrag noch einmal kopieren</button><a class="btn pri" id="chatLink" target="_blank" rel="noopener noreferrer" href="https://claude.ai/new">Neuen Chat öffnen</a></div>
+    <p class="muted">Anhängen musst du die Dateien selbst, das kann der Scanner nicht für dich tun. Du kannst sie auch gleich an die erste Nachricht hängen. Ist das Eingabefeld im neuen Chat leer, dort Strg+V drücken.</p>
+    <div class="end"><button class="btn" id="chatNo">Schließen</button><button class="btn" id="chatDl">Zeichnung und STEP noch einmal herunterladen</button><button class="btn" id="chatCopy">Auftrag noch einmal kopieren</button><a class="btn pri" id="chatLink" target="_blank" rel="noopener noreferrer" href="https://claude.ai/new">Neuen Chat öffnen</a></div>
   </div>
 </div>
 <div class="modal" id="cvDlg" hidden>
