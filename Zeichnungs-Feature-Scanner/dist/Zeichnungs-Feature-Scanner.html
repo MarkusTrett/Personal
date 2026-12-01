@@ -166,6 +166,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 @media (prefers-reduced-motion: reduce) { .akt { transition: none; } .akt:hover:not(:disabled) { transform: none; } }
 /* Schritt 5: mehr Platz für die Werkzeugliste */
 @media (min-width: 1100px) { body[data-step="5"] .work { grid-template-columns: minmax(0, 1fr) minmax(460px, 780px); } }
+.vg { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 10px; }
+.vg .breit { grid-column: 1 / -1; }
+.vg textarea { font: inherit; min-height: 70px; }
+.vg .da { border-color: var(--step, var(--accent)); }
+#relVor { white-space: pre-wrap; margin-top: 6px; }
 </style>
 <div class="wrap">
   <header class="top">
@@ -284,6 +289,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
           <h2>Claude starten</h2>
           <p>Claude analysiert den gesamten Prozess: Ablauf, Walter-Werkzeuge mit Prüfung auf walter-tools.com, Optimierung, Gegenprüfung gegen Zeichnung und STEP, bei Bedarf Rückfrage beim Sandvik-Claude. Es gehen nur das geschwärzte Bild und anonyme Daten hinaus, und erst nach deiner Freigabe.</p>
         </div>
+        <div class="grp">
+          <h3>Vorgaben und Anmerkungen für Claude</h3>
+          <div class="vg" id="vgFelder"></div>
+          <p class="muted" id="vgInfo"></p>
+        </div>
         <button class="btn pri big" id="claudeBtn">Claude starten</button>
         <ul class="skills">
           <li><b>drehfraes-bearbeitungsplan</b> Ablauf und Werkzeugliste</li>
@@ -297,6 +307,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
         <div class="grp" id="claudeOut" hidden>
           <h3>Ergebnis</h3>
           <p id="cSum"></p>
+          <div id="cAnn"></div>
           <div id="cPruef"></div>
         </div>
         <details id="manuell">
@@ -392,11 +403,21 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
   </div>
 </div>
 
+<div class="modal" id="vorDlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="vorDlgT">
+    <h2 id="vorDlgT">Diese Angaben fehlen noch</h2>
+    <p class="muted">Trag ein, was du weißt. Alles, was leer bleibt, geht als „nicht angegeben – Claude entscheidet“ in den Auftrag.</p>
+    <div class="vg" id="vorFelder"></div>
+    <div class="end"><button class="btn" id="vorNo">Abbrechen</button><button class="btn" id="vorSkip">Überspringen, Claude entscheidet</button><button class="btn pri" id="vorOk">Übernehmen und weiter</button></div>
+  </div>
+</div>
+
 <div class="modal" id="relDlg" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="relT">
     <h2 id="relT">Freigabe: Das geht an Claude</h2>
     <p class="muted">Bitte prüfen, ob auf dem Bild noch Kundendaten zu sehen sind. Gesendet wird nur, was hier steht.</p>
     <div id="relImgs" class="grp"></div>
+    <details open><summary>Deine Vorgaben und Anmerkungen</summary><pre id="relVor"></pre></details>
     <details><summary>Anonyme Daten ansehen (<span id="relN"></span>)</summary><pre id="relData"></pre></details>
     <div class="note warn" id="relWarn" hidden></div>
     <label class="checkline"><input type="checkbox" id="relOk"><span>Ich habe das Bild geprüft. Es sind keine Kundendaten mehr zu sehen.</span></label>
@@ -1371,11 +1392,39 @@ FS.kopieren = async text => {
     return { nicht_passend: np, stimmig: ok, offen };
   };
 
+  /* ---- Vorgaben des Anwenders für Claude: Felder, fehlende Angaben, Text für den Auftrag ---- */
+  FS.OFFEN = 'nicht angegeben – Claude entscheidet';
+  FS.VORGABEN = [
+    { k: 'rohteil', l: 'Rohteil', o: ['Stange / Vollmaterial', 'Sägeabschnitt', 'Schmiedeteil', 'Gussteil', 'Brennteil / Platte', 'vorbearbeitet'], frag: 1 },
+    { k: 'rohmass', l: 'Rohmaß / Aufmaß', ph: 'z. B. Ø125 x 25, 3 mm Aufmaß je Seite' },
+    { k: 'spannAnz', l: 'Anzahl Spannungen', o: ['1', '2', '3', '4 oder mehr'], frag: 1 },
+    { k: 'spannmittel', l: 'Spannmittel', ph: 'z. B. Dreibackenfutter, Schraubstock' },
+    { k: 'spannAuf', l: 'Aufteilung der Spannungen', ph: 'z. B. OP10 Außenkontur und Vorderseite, OP20 Rückseite und Bohrbild', frag: 1, breit: 1 },
+    { k: 'sonder', l: 'Sonderwerkzeuge', o: ['nein, nur Katalogwerkzeuge', 'nur wenn absolut nötig', 'ja, wenn es Zeit oder Werkzeuge spart'], frag: 1 },
+    { k: 'maschine', l: 'Maschine / Aufnahme', ph: 'z. B. Mazak Integrex, HSK-A100', frag: 1 },
+    { k: 'stueck', l: 'Stückzahl / Losgröße', ph: 'z. B. 500 Stk. im Jahr, Lose zu 50', frag: 1 },
+    { k: 'ziel', l: 'Ziel der Auslegung', o: ['kürzeste Bearbeitungszeit', 'niedrige Werkzeugkosten', 'höchste Prozesssicherheit', 'möglichst wenige Werkzeuge'], frag: 1 },
+    { k: 'kuehlung', l: 'Kühlung', o: ['Emulsion mit Innenkühlung', 'Emulsion nur außen', 'MMS', 'trocken'], frag: 1 },
+    { k: 'gewinde', l: 'Gewinde herstellen', o: ['fräsen', 'bohren', 'formen'], frag: 1 },
+    { k: 'schwerpunkt', l: 'Schwerpunkte bei Toleranz und Oberfläche', ph: 'z. B. Ø30 H7 und Ra 0,8 sind kritisch', breit: 1 },
+    { k: 'frei', l: 'Weitere Anmerkungen', lang: 1, breit: 1, ph: 'Alles, was Claude sonst wissen soll. Bitte keine Kundendaten.' },
+  ];
+  FS.vorgabeWert = (S, k) => String(k === 'maschine' ? (S.maschine || '') : ((S.vorgaben || {})[k] || '')).trim();
+  FS.vorgabenFehlt = S => FS.VORGABEN.filter(f => f.frag && !FS.vorgabeWert(S, f.k));
+  FS.vorgabenDaten = function (S) { const o = {}; FS.VORGABEN.forEach(f => { const v = FS.vorgabeWert(S, f.k); if (v || !f.lang) o[f.l] = v || FS.OFFEN; }); return o; };
+  FS.vorgabenText = function (S) {
+    const d = FS.vorgabenDaten(S), offen = Object.values(d).filter(v => v === FS.OFFEN).length;
+    return `VORGABEN DES ANWENDERS (verbindlich, sie gehen vor den Standardregeln in diesem Auftrag):
+${Object.keys(d).map(k => '- ' + k + ': ' + d[k].replace(/\s*\n\s*/g, ' / ')).join('\n')}
+${offen ? `Wo „${FS.OFFEN}“ steht, entscheide selbst, was für Bauteil, Werkstoff und Fertigung am sinnvollsten ist. Frag nicht nach. Nenne jede dieser Entscheidungen mit kurzer Begründung unter "annahmen".` : 'Alle Vorgaben sind angegeben. Weichst du trotzdem von einer ab, begründe das unter "annahmen".'}
+Sonderwerkzeuge: Bei „nein“ nur Katalogwerkzeuge einplanen und Features, die damit nicht gehen, unter "offen" nennen. Bei „nur wenn absolut nötig“ jedes Sonderwerkzeug im Feld "hinweis" begründen. Die Aufteilung der Spannungen und das Rohteil bestimmen die OPs und das Aufmaß (Schmiede- und Gussteile: Schruppen der Roh-Haut einplanen).`;
+  };
+
   /* ---- Was an Claude geht: nur anonyme Daten ---- */
   FS.anonymDaten = function (S) {
     const st = S.step;
     return {
-      werkstoff: S.werkstoff || 'unbekannt', zustand: S.zustand || '', iso_gruppe: S.iso || '', maschine: S.maschine || '',
+      werkstoff: S.werkstoff || 'unbekannt', zustand: S.zustand || '', iso_gruppe: S.iso || '', maschine: S.maschine || '', vorgaben: FS.vorgabenDaten(S),
       allgemeintoleranz: S.zinfo ? S.zinfo.allgemeintol : null, oberflaeche_allgemein: S.zinfo ? S.zinfo.oberflaecheAllg : null,
       features: S.merged.map(m => ({ typ: m.typ, feature: m.bez, anzahl: m.n || 1, passung: m.passung || undefined, toleranz: m.tol || undefined, oberflaeche: m.oberflaeche || undefined, achse: m.achse || undefined, in_zeichnung: !!m.inZ, in_step: !!m.inS, abgleich: m.hinweis.length ? m.hinweis.join('; ') : undefined })),
       step: st ? { rohteil: st.rohteil, abmessungen_mm: st.mass, kreuzbohrungen: st.kreuz,
@@ -1399,8 +1448,11 @@ Vorgehen:
 4. Werkzeuge: nur Walter, Standard vor Sonder. Bewährte Familien: Bohren VHM DC160 Advance (Muster DC160-03-08.000A1-WJ30ET), Wendeplattenbohrer D4140, Fräsen VHM MD340 Supreme / MC230 Xill·tec / MC326 Supreme, Eckfräser Xtra·tec XT M5130, Gewindefräser TD610 / TC620, Gewindebohrer TD117, Reibahle F2171, Feinbohren B5115, Fasen MC500/MC501, Drehen Tiger·tec Gold (z. B. DCMT11T304-MP4 WPP20G). MC232 Perform ist ausgelaufen. Passbohrungen bis ca. 3xD vorbohren und zirkular fräsen, zu klein für Fräser: reiben.
 5. Erfinde keine SAP-/Artikelnummern. Bestellcodes nur als Kandidat nennen; sie werden später auf walter-tools.com geprüft. Keine Schnittdaten angeben, die kommen aus Walter GPS.
 
+${FS.vorgabenText(S)}
+
 Antworte NUR mit einem JSON-Objekt in genau dieser Form (deutsch, keine Kommentare):
 {"zusammenfassung":"2-3 Sätze",
+ "annahmen":["was du selbst entschieden hast, weil es nicht angegeben war, mit Begründung"],
  "pruefung":{"nicht_passend":[{"feature":"","quelle":"Zeichnung|STEP","befund":"","vorschlag":""}],"stimmig":[""],"offen":[""]},
  "arbeitsplan":[{"nr":10,"op":"OP10","bearbeitung":"","feature":"","anzahl":1,"pos":10,"bemerkung":""}],
  "werkzeuge":[{"pos":10,"name":"sprechender Gruppenname, der sagt wo das Werkzeug arbeitet (OP10/OP20)","typ":"Bohren|Fräsen|Gewindefräsen|Gewindebohren|Reiben|Feinbohren|Drehen|Fasen","aufgabe":"GPS-Aufgabe, z. B. Eckfräsen, Planfräsen, Tasche","art":"VHM|WSP","familie":"","bestellcode":"Kandidat oder leer","dc":0,"z":0,"tiefe":0,"ap":null,"ae":null,"gewinde":null,"komponenten":[{"bezeichnung":"","stk":1}],"sonder":false,"hinweis":""}]}
@@ -1417,7 +1469,7 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
       komponenten: (Array.isArray(w.komponenten) ? w.komponenten : []).map(k => ({ bezeichnung: txt(k.bezeichnung || k.name), stk: zahl(k.stk) || 1, sap: '' })).filter(k => k.bezeichnung) }));
     const P = (Array.isArray(j.arbeitsplan) ? j.arbeitsplan : []).map((p, i) => ({ nr: zahl(p.nr) || (i + 1) * 10, op: txt(p.op), bearbeitung: txt(p.bearbeitung), feature: txt(p.feature), anzahl: zahl(p.anzahl), pos: zahl(p.pos != null ? p.pos : p.werkzeug_pos), bemerkung: txt(p.bemerkung) }));
     const pr = j.pruefung || {}, arr = a => Array.isArray(a) ? a : [];
-    return { zusammenfassung: txt(j.zusammenfassung), plan: { werkzeuge: W, arbeitsplan: P, quelle: 'Claude (aus geschwärzter Zeichnung und anonymen Daten)' },
+    return { zusammenfassung: txt(j.zusammenfassung), annahmen: arr(j.annahmen).map(txt).filter(Boolean), plan: { werkzeuge: W, arbeitsplan: P, quelle: 'Claude (aus geschwärzter Zeichnung und anonymen Daten)' },
       pruefung: { nicht_passend: arr(pr.nicht_passend).map(x => typeof x === 'string' ? { feature: x } : { feature: txt(x.feature), quelle: txt(x.quelle), befund: txt(x.befund), vorschlag: txt(x.vorschlag) }), stimmig: arr(pr.stimmig).map(txt), offen: arr(pr.offen).map(txt) } };
   };
 
@@ -1453,6 +1505,8 @@ Nutze diese Skills in dieser Reihenfolge:
 4. bearbeitung-gegen-step-pruefen: die fertige Liste rückwärts gegen STEP und Zeichnung prüfen (fehlende Bearbeitungen, Durchmesser, Tiefen, Anzahl).
 5. sandvik-fable-onlinehilfe: bei Unsicherheit, wiederholten Fehlern oder Sandvik-internen Fragen den Sandvik-Claude zu Rate ziehen. Dorthin nur die anonymen Daten aus diesem Auftrag geben, keine Kundendaten.
 6. walter-projektliste-excel: das geprüfte Ergebnis in die Projekt-Excel eintragen.
+
+Meine Vorgaben (Rohteil, Spannungen, Sonderwerkzeuge, Maschine …) stehen unten unter „VORGABEN DES ANWENDERS“ und sind verbindlich. Was dort nicht angegeben ist, entscheidest du selbst und nennst es am Ende als Annahme.
 
 GPS-Schnittdaten, CutView und PPT gehören nicht zu diesem Auftrag. Die starte ich danach einzeln.
 Nenne mir am Ende, was du auf walter-tools.com geprüft hast und was offen bleibt.
@@ -1637,7 +1691,7 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
 (function () {
   const $ = id => document.getElementById(id), de = FS.de, esc = FS.esc;
   const S = FS.S = { pdf: null, pdfName: '', stepName: '', page: 0, zoom: 1, fit: true, boxes: [], bid: 1, step: null, stepAnon: null, zfeats: [], zinfo: {}, merged: [], plan: null, planClaude: null, pruefung: null,
-    werkstoff: '', zustand: '', iso: '', maschine: '', bauteil: 'Bauteil', beispiel: false, schritt: 1, ansicht: 'pdf', selBox: null, selFeat: null, gesendet: false, rot: { a: -0.6, b: 1.05 } };
+    werkstoff: '', zustand: '', iso: '', maschine: '', bauteil: 'Bauteil', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, selFeat: null, gesendet: false, rot: { a: -0.6, b: 1.05 } };
   const lokal = !(window.claude && typeof window.claude.use === 'function');
   const store = { get: k => { try { return localStorage.getItem('fs.' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem('fs.' + k, v); } catch (e) { /* ohne Speicher geht es auch */ } } };
 
@@ -1829,11 +1883,13 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
     $('fInfo').textContent = inf.join(' · ');
     $('ftab').tBodies[0].innerHTML = S.merged.map((m, i) => `<tr class="clk ${S.selFeat && S.selRow === i ? 'sel' : ''}" data-i="${i}"><td><span class="st ${m.status}">${m.status === 'warn' ? 'prüfen' : m.status === 'ok' ? 'stimmt' : 'Info'}</span></td><td><b>${esc(m.typ)}</b> <span class="mono">${esc(m.bez)}</span>${m.oberflaeche ? ' <span class="mono muted">' + esc(m.oberflaeche) + '</span>' : ''}${m.hinweis.length ? '<span class="sub">' + esc(m.hinweis.join('; ')) + '</span>' : ''}</td><td class="num">${m.n || ''}</td><td><span class="src">${[m.inZ ? 'PDF' : '', m.inS ? 'STEP' : ''].filter(Boolean).join('+')}</span></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Noch nichts erkannt.</td></tr>';
     // 4
+    vgZeigen();
     $('claudeMode').textContent = lokal ? 'Diese lokale Datei baut keine Verbindung auf. Der Knopf legt Bild, STEP, Excel und Auftrag für Claude am PC bereit.' : 'Vor dem Senden siehst du genau, was übertragen wird, und musst es freigeben.';
     $('tab4s').textContent = S.planClaude ? 'Ablauf liegt vor' : 'Gesamten Prozess analysieren';
     $('claudeOut').hidden = !S.planClaude;
     if (S.planClaude) {
       $('cSum').textContent = S.zusammenfassung || '';
+      $('cAnn').innerHTML = (S.annahmen || []).length ? `<h3>Von Claude entschieden, weil nicht angegeben</h3><ul class="chk">${S.annahmen.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
       const p = S.pruefung || {}, li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
       $('cPruef').innerHTML = ((p.nicht_passend || []).length ? `<h3>Was nicht passt</h3><ol class="chk">${p.nicht_passend.map(x => `<li><b>${esc(x.feature)}</b>${x.quelle ? ' <span class="src">' + esc(x.quelle) + '</span>' : ''}<br>${esc(x.befund || '')}${x.vorschlag ? '<br><span class="muted">Vorschlag: ' + esc(x.vorschlag) + '</span>' : ''}</li>`).join('')}</ol>` : '<p class="note">Claude hat keine Abweichung zwischen Zeichnung und STEP gemeldet.</p>')
         + ((p.stimmig || []).length ? `<h3 style="margin-top:10px">Geprüft und stimmig</h3><ul class="chk">${li(p.stimmig)}</ul>` : '') + ((p.offen || []).length ? `<h3 style="margin-top:10px">Offen</h3><ul class="chk">${li(p.offen)}</ul>` : '');
@@ -1888,6 +1944,29 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
   }
   function featRows() { const h = v => ({ v, s: 'h' }); return [[h('Status'), h('Typ'), h('Feature'), h('Anz.'), h('Ø / Maß'), h('Tiefe'), h('Passung / Toleranz'), h('Oberfläche'), h('Achse'), h('Zeichnung'), h('STEP'), h('Hinweis')]].concat(S.merged.map(m => [m.status === 'warn' ? { v: 'prüfen', s: 'x' } : m.status === 'ok' ? 'stimmt' : 'Info', m.typ, { v: m.bez, s: 'w' }, m.n || '', m.d != null ? m.d : (m.mass != null ? m.mass : ''), m.durch ? 'durch' : (m.tiefe != null ? m.tiefe : ''), [m.passung, m.tol].filter(Boolean).join(' '), m.oberflaeche || '', m.achse || '', m.inZ ? 'ja' : '', m.inS ? 'ja' : '', { v: m.hinweis.join('; '), s: 'w' }])); }
 
+  /* ================= Vorgaben für Claude ================= */
+  const feld = (f, pre) => { const v = FS.vorgabeWert(S, f.k), id = pre + f.k;
+    const ein = f.o ? `<select id="${id}" data-k="${f.k}"><option value="">offen, Claude entscheidet</option>${f.o.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      : f.lang ? `<textarea id="${id}" data-k="${f.k}" placeholder="${esc(f.ph || '')}">${esc(v)}</textarea>` : `<input type="text" id="${id}" data-k="${f.k}" value="${esc(v)}" placeholder="${esc(f.ph || '')}" autocomplete="off">`;
+    return `<label class="f${f.breit ? ' breit' : ''}">${esc(f.l)}${ein}</label>`; };
+  const vSetzen = (k, v) => { v = v.trim(); if (k === 'maschine') { S.maschine = v; $('masch').value = v; } else S.vorgaben[k] = v; };
+  function vgZeigen() {                                       // Werte in die Felder von Schritt 4 schreiben, ohne das Feld mit dem Cursor anzufassen
+    FS.VORGABEN.forEach(f => { const el = $('vg_' + f.k), v = FS.vorgabeWert(S, f.k); if (el !== document.activeElement && el.value.trim() !== v) el.value = v; el.classList.toggle('da', !!v); });
+    const fr = FS.VORGABEN.filter(f => f.frag), n = FS.vorgabenFehlt(S).length;
+    $('vgInfo').textContent = (n ? `${fr.length - n} von ${fr.length} Vorgaben angegeben. Beim Start frage ich einmal nach, den Rest entscheidet Claude.` : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.';
+  }
+  function claudeStart() {
+    if (!S.merged.length) { FS.toast('Es gibt noch keine Features. Bitte zuerst Zeichnung oder STEP laden.'); return; }
+    const fehlt = FS.vorgabenFehlt(S); if (!fehlt.length) { freigabeOeffnen(); return; }
+    $('vorFelder').innerHTML = fehlt.map(f => feld(f, 'vd_')).join(''); $('vorDlg').hidden = false;
+    const erst = $('vorFelder').querySelector('select,input'); if (erst) erst.focus();
+  }
+  $('vgFelder').innerHTML = FS.VORGABEN.map(f => feld(f, 'vg_')).join('');
+  $('vgFelder').addEventListener('input', e => { const k = e.target.dataset.k; if (k) { vSetzen(k, e.target.value); vgZeigen(); } });
+  $('vorOk').onclick = () => { $('vorFelder').querySelectorAll('[data-k]').forEach(el => { if (el.value.trim()) vSetzen(el.dataset.k, el.value); }); $('vorDlg').hidden = true; vgZeigen(); freigabeOeffnen(); };
+  $('vorSkip').onclick = () => { $('vorDlg').hidden = true; freigabeOeffnen(); };
+  $('vorNo').onclick = () => { $('vorDlg').hidden = true; };
+
   /* ================= Claude ================= */
   let relBilder = [], abbr = null;
   async function freigabeOeffnen() {
@@ -1901,6 +1980,8 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
     if (!relBilder.length) $('relImgs').innerHTML = '<p class="note">Keine Zeichnung geladen. Es gehen nur die anonymen Daten aus dem STEP.</p>';
     const d = FS.anonymDaten(S); $('relData').textContent = JSON.stringify(d, null, 1); $('relN').textContent = d.features.length + ' Features';
     const w = []; if (S.pdf && !S.boxes.some(b => b.aktiv)) w.push('Es ist nichts geschwärzt.'); if (S.pdf && S.pdf.pages.length > relBilder.length) w.push(`Es gehen nur die ersten ${relBilder.length} Seiten mit.`); if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
+    { const vt = Object.values(FS.vorgabenDaten(S)).join(' ').toLowerCase(), tr = $('begriffe').value.split(/[,;]/).map(x => x.trim()).filter(x => x.length > 1 && vt.includes(x.toLowerCase())); if (tr.length) w.push('In deinen Anmerkungen steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.'); }
+    $('relVor').textContent = Object.entries(FS.vorgabenDaten(S)).map(([k, v]) => k + ': ' + v).join('\n');
     $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
     $('relOk').checked = false; $('relGo').disabled = $('relPc').disabled = true;
     $('relGo').textContent = FS.cap.sample ? 'Schnellanalyse hier' : 'Schnellanalyse im Chat';
@@ -1953,7 +2034,7 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
     listen();
   }
   function uebernehmen(j) {
-    const r = FS.claudeAntwort(j); S.gegenClaude = null; S.planClaude = r.plan; S.plan = r.plan; S.pruefung = r.pruefung; S.zusammenfassung = r.zusammenfassung;
+    const r = FS.claudeAntwort(j); S.gegenClaude = null; S.planClaude = r.plan; S.plan = r.plan; S.pruefung = r.pruefung; S.zusammenfassung = r.zusammenfassung; S.annahmen = r.annahmen;
     listen(); FS.toast(`Ablauf übernommen: ${r.plan.werkzeuge.length} Werkzeuggruppen, ${r.plan.arbeitsplan.length} Arbeitsschritte.`);
   }
 
@@ -1970,7 +2051,7 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
   ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.relatedTarget === null) [drop, $('upPdf'), $('upStep')].forEach(x => x.classList.remove('over')); }));
   document.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { schritt(1); dateien(e.dataTransfer.files); } });
   const matChange = () => { S.werkstoff = $('mat').value.trim(); S.zustand = $('matZ').value.trim(); S.iso = FS.isoGruppe(S.werkstoff) || $('iso').value; $('iso').value = S.iso; store.set('mat', S.werkstoff); matHint(); rechnen(); listen(); };
-  $('mat').onchange = matChange; $('matZ').onchange = () => { S.zustand = $('matZ').value.trim(); listen(); }; $('iso').onchange = () => { S.iso = $('iso').value; matHint(); rechnen(); listen(); }; $('masch').onchange = () => { S.maschine = $('masch').value.trim(); };
+  $('mat').onchange = matChange; $('matZ').onchange = () => { S.zustand = $('matZ').value.trim(); listen(); }; $('iso').onchange = () => { S.iso = $('iso').value; matHint(); rechnen(); listen(); }; $('masch').onchange = () => { S.maschine = $('masch').value.trim(); vgZeigen(); };
   $('dOk').onclick = () => { setMat($('dMat').value.trim(), $('dMatZ').value.trim()); store.set('mat', S.werkstoff); $('matDlg').hidden = true; rechnen(); listen(); };
   $('dSkip').onclick = () => { $('matDlg').hidden = true; };
   $('vPdf').onclick = () => { S.ansicht = 'pdf'; zeichne(); }; $('vStep').onclick = () => { S.ansicht = 'step'; zeichne(); };
@@ -1994,7 +2075,7 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
   $('xFeat').onclick = async () => { if (await FS.speichern('Feature-Liste.xlsx', FS.xlsx([{ name: 'Features', cols: [9, 16, 46, 6, 9, 8, 16, 11, 14, 10, 7, 60], freeze: 1, rows: featRows() }]))) FS.toast('Feature-Liste gespeichert.'); };
   $('xCsv').onclick = async () => { if (await FS.speichern('Feature-Liste.csv', FS.csv(featRows()))) FS.toast('CSV gespeichert.'); };
   $('xXlsx').onclick = async () => { if (await FS.speichern('Projekt_Werkzeugliste_Entwurf.xlsx', FS.projektExcel(S))) FS.toast('Projekt-Excel gespeichert.'); };
-  $('claudeBtn').onclick = freigabeOeffnen;
+  $('claudeBtn').onclick = claudeStart;
   $('relOk').onchange = () => { $('relGo').disabled = $('relPc').disabled = !$('relOk').checked; };
   $('relPc').onclick = gesamt;
   $('relNo').onclick = () => { $('relDlg').hidden = true; }; $('relGo').onclick = senden;
@@ -2016,7 +2097,7 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
   $('cvMit').onclick = async () => { $('cvDlg').hidden = true; S.gpsBenutzt = true; listen(); await kopiert(FS.gpsAuftrag(S) + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.'); };
   $('pptBtn').onclick = async () => { kdLesen(); FS.toast(await FS.kopieren(FS.pptAuftrag(S)) ? (S.kd.mit ? 'Auftrag mit Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.' : 'Auftrag ohne Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.') : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
   $('gpsLoad').onclick = () => { try { const r = FS.gpsEinlesen($('gpsIn').value, S.plan.werkzeuge); $('gpsMsg').textContent = `${r.n} Pos. übernommen` + (r.fehlt.length ? `, unbekannt: ${r.fehlt.join(', ')}` : ''); listen(); } catch (e) { $('gpsMsg').textContent = e.message; } };
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; $('cvDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; $('cvDlg').hidden = true; $('vorDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
 
   /* ================= Start ================= */
   $('begriffe').value = store.get('begriffe');

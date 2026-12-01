@@ -240,11 +240,39 @@
     return { nicht_passend: np, stimmig: ok, offen };
   };
 
+  /* ---- Vorgaben des Anwenders für Claude: Felder, fehlende Angaben, Text für den Auftrag ---- */
+  FS.OFFEN = 'nicht angegeben – Claude entscheidet';
+  FS.VORGABEN = [
+    { k: 'rohteil', l: 'Rohteil', o: ['Stange / Vollmaterial', 'Sägeabschnitt', 'Schmiedeteil', 'Gussteil', 'Brennteil / Platte', 'vorbearbeitet'], frag: 1 },
+    { k: 'rohmass', l: 'Rohmaß / Aufmaß', ph: 'z. B. Ø125 x 25, 3 mm Aufmaß je Seite' },
+    { k: 'spannAnz', l: 'Anzahl Spannungen', o: ['1', '2', '3', '4 oder mehr'], frag: 1 },
+    { k: 'spannmittel', l: 'Spannmittel', ph: 'z. B. Dreibackenfutter, Schraubstock' },
+    { k: 'spannAuf', l: 'Aufteilung der Spannungen', ph: 'z. B. OP10 Außenkontur und Vorderseite, OP20 Rückseite und Bohrbild', frag: 1, breit: 1 },
+    { k: 'sonder', l: 'Sonderwerkzeuge', o: ['nein, nur Katalogwerkzeuge', 'nur wenn absolut nötig', 'ja, wenn es Zeit oder Werkzeuge spart'], frag: 1 },
+    { k: 'maschine', l: 'Maschine / Aufnahme', ph: 'z. B. Mazak Integrex, HSK-A100', frag: 1 },
+    { k: 'stueck', l: 'Stückzahl / Losgröße', ph: 'z. B. 500 Stk. im Jahr, Lose zu 50', frag: 1 },
+    { k: 'ziel', l: 'Ziel der Auslegung', o: ['kürzeste Bearbeitungszeit', 'niedrige Werkzeugkosten', 'höchste Prozesssicherheit', 'möglichst wenige Werkzeuge'], frag: 1 },
+    { k: 'kuehlung', l: 'Kühlung', o: ['Emulsion mit Innenkühlung', 'Emulsion nur außen', 'MMS', 'trocken'], frag: 1 },
+    { k: 'gewinde', l: 'Gewinde herstellen', o: ['fräsen', 'bohren', 'formen'], frag: 1 },
+    { k: 'schwerpunkt', l: 'Schwerpunkte bei Toleranz und Oberfläche', ph: 'z. B. Ø30 H7 und Ra 0,8 sind kritisch', breit: 1 },
+    { k: 'frei', l: 'Weitere Anmerkungen', lang: 1, breit: 1, ph: 'Alles, was Claude sonst wissen soll. Bitte keine Kundendaten.' },
+  ];
+  FS.vorgabeWert = (S, k) => String(k === 'maschine' ? (S.maschine || '') : ((S.vorgaben || {})[k] || '')).trim();
+  FS.vorgabenFehlt = S => FS.VORGABEN.filter(f => f.frag && !FS.vorgabeWert(S, f.k));
+  FS.vorgabenDaten = function (S) { const o = {}; FS.VORGABEN.forEach(f => { const v = FS.vorgabeWert(S, f.k); if (v || !f.lang) o[f.l] = v || FS.OFFEN; }); return o; };
+  FS.vorgabenText = function (S) {
+    const d = FS.vorgabenDaten(S), offen = Object.values(d).filter(v => v === FS.OFFEN).length;
+    return `VORGABEN DES ANWENDERS (verbindlich, sie gehen vor den Standardregeln in diesem Auftrag):
+${Object.keys(d).map(k => '- ' + k + ': ' + d[k].replace(/\s*\n\s*/g, ' / ')).join('\n')}
+${offen ? `Wo „${FS.OFFEN}“ steht, entscheide selbst, was für Bauteil, Werkstoff und Fertigung am sinnvollsten ist. Frag nicht nach. Nenne jede dieser Entscheidungen mit kurzer Begründung unter "annahmen".` : 'Alle Vorgaben sind angegeben. Weichst du trotzdem von einer ab, begründe das unter "annahmen".'}
+Sonderwerkzeuge: Bei „nein“ nur Katalogwerkzeuge einplanen und Features, die damit nicht gehen, unter "offen" nennen. Bei „nur wenn absolut nötig“ jedes Sonderwerkzeug im Feld "hinweis" begründen. Die Aufteilung der Spannungen und das Rohteil bestimmen die OPs und das Aufmaß (Schmiede- und Gussteile: Schruppen der Roh-Haut einplanen).`;
+  };
+
   /* ---- Was an Claude geht: nur anonyme Daten ---- */
   FS.anonymDaten = function (S) {
     const st = S.step;
     return {
-      werkstoff: S.werkstoff || 'unbekannt', zustand: S.zustand || '', iso_gruppe: S.iso || '', maschine: S.maschine || '',
+      werkstoff: S.werkstoff || 'unbekannt', zustand: S.zustand || '', iso_gruppe: S.iso || '', maschine: S.maschine || '', vorgaben: FS.vorgabenDaten(S),
       allgemeintoleranz: S.zinfo ? S.zinfo.allgemeintol : null, oberflaeche_allgemein: S.zinfo ? S.zinfo.oberflaecheAllg : null,
       features: S.merged.map(m => ({ typ: m.typ, feature: m.bez, anzahl: m.n || 1, passung: m.passung || undefined, toleranz: m.tol || undefined, oberflaeche: m.oberflaeche || undefined, achse: m.achse || undefined, in_zeichnung: !!m.inZ, in_step: !!m.inS, abgleich: m.hinweis.length ? m.hinweis.join('; ') : undefined })),
       step: st ? { rohteil: st.rohteil, abmessungen_mm: st.mass, kreuzbohrungen: st.kreuz,
@@ -268,8 +296,11 @@ Vorgehen:
 4. Werkzeuge: nur Walter, Standard vor Sonder. Bewährte Familien: Bohren VHM DC160 Advance (Muster DC160-03-08.000A1-WJ30ET), Wendeplattenbohrer D4140, Fräsen VHM MD340 Supreme / MC230 Xill·tec / MC326 Supreme, Eckfräser Xtra·tec XT M5130, Gewindefräser TD610 / TC620, Gewindebohrer TD117, Reibahle F2171, Feinbohren B5115, Fasen MC500/MC501, Drehen Tiger·tec Gold (z. B. DCMT11T304-MP4 WPP20G). MC232 Perform ist ausgelaufen. Passbohrungen bis ca. 3xD vorbohren und zirkular fräsen, zu klein für Fräser: reiben.
 5. Erfinde keine SAP-/Artikelnummern. Bestellcodes nur als Kandidat nennen; sie werden später auf walter-tools.com geprüft. Keine Schnittdaten angeben, die kommen aus Walter GPS.
 
+${FS.vorgabenText(S)}
+
 Antworte NUR mit einem JSON-Objekt in genau dieser Form (deutsch, keine Kommentare):
 {"zusammenfassung":"2-3 Sätze",
+ "annahmen":["was du selbst entschieden hast, weil es nicht angegeben war, mit Begründung"],
  "pruefung":{"nicht_passend":[{"feature":"","quelle":"Zeichnung|STEP","befund":"","vorschlag":""}],"stimmig":[""],"offen":[""]},
  "arbeitsplan":[{"nr":10,"op":"OP10","bearbeitung":"","feature":"","anzahl":1,"pos":10,"bemerkung":""}],
  "werkzeuge":[{"pos":10,"name":"sprechender Gruppenname, der sagt wo das Werkzeug arbeitet (OP10/OP20)","typ":"Bohren|Fräsen|Gewindefräsen|Gewindebohren|Reiben|Feinbohren|Drehen|Fasen","aufgabe":"GPS-Aufgabe, z. B. Eckfräsen, Planfräsen, Tasche","art":"VHM|WSP","familie":"","bestellcode":"Kandidat oder leer","dc":0,"z":0,"tiefe":0,"ap":null,"ae":null,"gewinde":null,"komponenten":[{"bezeichnung":"","stk":1}],"sonder":false,"hinweis":""}]}
@@ -286,7 +317,7 @@ ${JSON.stringify(FS.anonymDaten(S))}`;
       komponenten: (Array.isArray(w.komponenten) ? w.komponenten : []).map(k => ({ bezeichnung: txt(k.bezeichnung || k.name), stk: zahl(k.stk) || 1, sap: '' })).filter(k => k.bezeichnung) }));
     const P = (Array.isArray(j.arbeitsplan) ? j.arbeitsplan : []).map((p, i) => ({ nr: zahl(p.nr) || (i + 1) * 10, op: txt(p.op), bearbeitung: txt(p.bearbeitung), feature: txt(p.feature), anzahl: zahl(p.anzahl), pos: zahl(p.pos != null ? p.pos : p.werkzeug_pos), bemerkung: txt(p.bemerkung) }));
     const pr = j.pruefung || {}, arr = a => Array.isArray(a) ? a : [];
-    return { zusammenfassung: txt(j.zusammenfassung), plan: { werkzeuge: W, arbeitsplan: P, quelle: 'Claude (aus geschwärzter Zeichnung und anonymen Daten)' },
+    return { zusammenfassung: txt(j.zusammenfassung), annahmen: arr(j.annahmen).map(txt).filter(Boolean), plan: { werkzeuge: W, arbeitsplan: P, quelle: 'Claude (aus geschwärzter Zeichnung und anonymen Daten)' },
       pruefung: { nicht_passend: arr(pr.nicht_passend).map(x => typeof x === 'string' ? { feature: x } : { feature: txt(x.feature), quelle: txt(x.quelle), befund: txt(x.befund), vorschlag: txt(x.vorschlag) }), stimmig: arr(pr.stimmig).map(txt), offen: arr(pr.offen).map(txt) } };
   };
 
@@ -322,6 +353,8 @@ Nutze diese Skills in dieser Reihenfolge:
 4. bearbeitung-gegen-step-pruefen: die fertige Liste rückwärts gegen STEP und Zeichnung prüfen (fehlende Bearbeitungen, Durchmesser, Tiefen, Anzahl).
 5. sandvik-fable-onlinehilfe: bei Unsicherheit, wiederholten Fehlern oder Sandvik-internen Fragen den Sandvik-Claude zu Rate ziehen. Dorthin nur die anonymen Daten aus diesem Auftrag geben, keine Kundendaten.
 6. walter-projektliste-excel: das geprüfte Ergebnis in die Projekt-Excel eintragen.
+
+Meine Vorgaben (Rohteil, Spannungen, Sonderwerkzeuge, Maschine …) stehen unten unter „VORGABEN DES ANWENDERS“ und sind verbindlich. Was dort nicht angegeben ist, entscheidest du selbst und nennst es am Ende als Annahme.
 
 GPS-Schnittdaten, CutView und PPT gehören nicht zu diesem Auftrag. Die starte ich danach einzeln.
 Nenne mir am Ende, was du auf walter-tools.com geprüft hast und was offen bleibt.

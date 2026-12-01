@@ -157,3 +157,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 @media (prefers-reduced-motion: reduce) { .akt { transition: none; } .akt:hover:not(:disabled) { transform: none; } }
 /* Schritt 5: mehr Platz für die Werkzeugliste */
 @media (min-width: 1100px) { body[data-step="5"] .work { grid-template-columns: minmax(0, 1fr) minmax(460px, 780px); } }
+.vg { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 10px; }
+.vg .breit { grid-column: 1 / -1; }
+.vg textarea { font: inherit; min-height: 70px; }
+.vg .da { border-color: var(--step, var(--accent)); }
+#relVor { white-space: pre-wrap; margin-top: 6px; }

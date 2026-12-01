@@ -46,4 +46,13 @@ assert(G.some(x => /Bohrung Ø6,6/.test(x.feature) && x.status !== 'ok'), 'fehle
 assert(G.some(x => x.status === 'falsch' && /Anzahl im Arbeitsplan 1/.test(x.befund)), 'falsche Anzahl nicht erkannt');
 assert(G.some(x => x.status === 'fehlt' && /Gewinde/.test(x.feature)), 'fehlendes Gewinde nicht erkannt');
 assert(FS.gegenAntwort('{"ergebnis":"x","zeilen":[{"zeile":"Pos. 10","status":"ok"}]}', S).eintraege.some(x => x.status === 'offen' && /kein Prüfergebnis/.test(x.befund)));
+// Vorgaben für Claude: Angegebenes steht im Auftrag, Fehlendes als „Claude entscheidet“
+const SV = { merged: M, step: g, plan, zinfo: {}, maschine: '', vorgaben: { rohteil: 'Schmiedeteil', sonder: 'nur wenn absolut nötig', frei: 'Futter hat weiche Backen' } };
+assert.deepStrictEqual(FS.vorgabenFehlt(SV).map(f => f.k), ['spannAnz', 'spannAuf', 'maschine', 'stueck', 'ziel', 'kuehlung', 'gewinde']);
+const AT = FS.claudeAuftrag(SV, true);
+assert(AT.includes('- Rohteil: Schmiedeteil') && AT.includes('- Sonderwerkzeuge: nur wenn absolut nötig') && AT.includes('- Weitere Anmerkungen: Futter hat weiche Backen'));
+assert(AT.includes('- Aufteilung der Spannungen: nicht angegeben – Claude entscheidet') && AT.includes('- Maschine / Aufnahme: ' + FS.OFFEN));
+assert(FS.gesamtAuftrag(SV, true, true).includes('- Rohteil: Schmiedeteil') && FS.gegenAuftrag(SV, true).includes('Schmiedeteil'));
+assert(!FS.claudeAuftrag({ merged: M, step: g, zinfo: {} }, false).includes('Weitere Anmerkungen'));
+assert.deepStrictEqual(FS.claudeAntwort('{"annahmen":["2 Spannungen"],"werkzeuge":[{"pos":10,"name":"x"}]}').annahmen, ['2 Spannungen']);
 console.log('alle Tests bestanden');

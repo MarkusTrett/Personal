@@ -3,7 +3,7 @@
 (function () {
   const $ = id => document.getElementById(id), de = FS.de, esc = FS.esc;
   const S = FS.S = { pdf: null, pdfName: '', stepName: '', page: 0, zoom: 1, fit: true, boxes: [], bid: 1, step: null, stepAnon: null, zfeats: [], zinfo: {}, merged: [], plan: null, planClaude: null, pruefung: null,
-    werkstoff: '', zustand: '', iso: '', maschine: '', bauteil: 'Bauteil', beispiel: false, schritt: 1, ansicht: 'pdf', selBox: null, selFeat: null, gesendet: false, rot: { a: -0.6, b: 1.05 } };
+    werkstoff: '', zustand: '', iso: '', maschine: '', bauteil: 'Bauteil', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, selFeat: null, gesendet: false, rot: { a: -0.6, b: 1.05 } };
   const lokal = !(window.claude && typeof window.claude.use === 'function');
   const store = { get: k => { try { return localStorage.getItem('fs.' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem('fs.' + k, v); } catch (e) { /* ohne Speicher geht es auch */ } } };
 
@@ -195,11 +195,13 @@
     $('fInfo').textContent = inf.join(' · ');
     $('ftab').tBodies[0].innerHTML = S.merged.map((m, i) => `<tr class="clk ${S.selFeat && S.selRow === i ? 'sel' : ''}" data-i="${i}"><td><span class="st ${m.status}">${m.status === 'warn' ? 'prüfen' : m.status === 'ok' ? 'stimmt' : 'Info'}</span></td><td><b>${esc(m.typ)}</b> <span class="mono">${esc(m.bez)}</span>${m.oberflaeche ? ' <span class="mono muted">' + esc(m.oberflaeche) + '</span>' : ''}${m.hinweis.length ? '<span class="sub">' + esc(m.hinweis.join('; ')) + '</span>' : ''}</td><td class="num">${m.n || ''}</td><td><span class="src">${[m.inZ ? 'PDF' : '', m.inS ? 'STEP' : ''].filter(Boolean).join('+')}</span></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Noch nichts erkannt.</td></tr>';
     // 4
+    vgZeigen();
     $('claudeMode').textContent = lokal ? 'Diese lokale Datei baut keine Verbindung auf. Der Knopf legt Bild, STEP, Excel und Auftrag für Claude am PC bereit.' : 'Vor dem Senden siehst du genau, was übertragen wird, und musst es freigeben.';
     $('tab4s').textContent = S.planClaude ? 'Ablauf liegt vor' : 'Gesamten Prozess analysieren';
     $('claudeOut').hidden = !S.planClaude;
     if (S.planClaude) {
       $('cSum').textContent = S.zusammenfassung || '';
+      $('cAnn').innerHTML = (S.annahmen || []).length ? `<h3>Von Claude entschieden, weil nicht angegeben</h3><ul class="chk">${S.annahmen.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
       const p = S.pruefung || {}, li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
       $('cPruef').innerHTML = ((p.nicht_passend || []).length ? `<h3>Was nicht passt</h3><ol class="chk">${p.nicht_passend.map(x => `<li><b>${esc(x.feature)}</b>${x.quelle ? ' <span class="src">' + esc(x.quelle) + '</span>' : ''}<br>${esc(x.befund || '')}${x.vorschlag ? '<br><span class="muted">Vorschlag: ' + esc(x.vorschlag) + '</span>' : ''}</li>`).join('')}</ol>` : '<p class="note">Claude hat keine Abweichung zwischen Zeichnung und STEP gemeldet.</p>')
         + ((p.stimmig || []).length ? `<h3 style="margin-top:10px">Geprüft und stimmig</h3><ul class="chk">${li(p.stimmig)}</ul>` : '') + ((p.offen || []).length ? `<h3 style="margin-top:10px">Offen</h3><ul class="chk">${li(p.offen)}</ul>` : '');
@@ -254,6 +256,29 @@
   }
   function featRows() { const h = v => ({ v, s: 'h' }); return [[h('Status'), h('Typ'), h('Feature'), h('Anz.'), h('Ø / Maß'), h('Tiefe'), h('Passung / Toleranz'), h('Oberfläche'), h('Achse'), h('Zeichnung'), h('STEP'), h('Hinweis')]].concat(S.merged.map(m => [m.status === 'warn' ? { v: 'prüfen', s: 'x' } : m.status === 'ok' ? 'stimmt' : 'Info', m.typ, { v: m.bez, s: 'w' }, m.n || '', m.d != null ? m.d : (m.mass != null ? m.mass : ''), m.durch ? 'durch' : (m.tiefe != null ? m.tiefe : ''), [m.passung, m.tol].filter(Boolean).join(' '), m.oberflaeche || '', m.achse || '', m.inZ ? 'ja' : '', m.inS ? 'ja' : '', { v: m.hinweis.join('; '), s: 'w' }])); }
 
+  /* ================= Vorgaben für Claude ================= */
+  const feld = (f, pre) => { const v = FS.vorgabeWert(S, f.k), id = pre + f.k;
+    const ein = f.o ? `<select id="${id}" data-k="${f.k}"><option value="">offen, Claude entscheidet</option>${f.o.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      : f.lang ? `<textarea id="${id}" data-k="${f.k}" placeholder="${esc(f.ph || '')}">${esc(v)}</textarea>` : `<input type="text" id="${id}" data-k="${f.k}" value="${esc(v)}" placeholder="${esc(f.ph || '')}" autocomplete="off">`;
+    return `<label class="f${f.breit ? ' breit' : ''}">${esc(f.l)}${ein}</label>`; };
+  const vSetzen = (k, v) => { v = v.trim(); if (k === 'maschine') { S.maschine = v; $('masch').value = v; } else S.vorgaben[k] = v; };
+  function vgZeigen() {                                       // Werte in die Felder von Schritt 4 schreiben, ohne das Feld mit dem Cursor anzufassen
+    FS.VORGABEN.forEach(f => { const el = $('vg_' + f.k), v = FS.vorgabeWert(S, f.k); if (el !== document.activeElement && el.value.trim() !== v) el.value = v; el.classList.toggle('da', !!v); });
+    const fr = FS.VORGABEN.filter(f => f.frag), n = FS.vorgabenFehlt(S).length;
+    $('vgInfo').textContent = (n ? `${fr.length - n} von ${fr.length} Vorgaben angegeben. Beim Start frage ich einmal nach, den Rest entscheidet Claude.` : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.';
+  }
+  function claudeStart() {
+    if (!S.merged.length) { FS.toast('Es gibt noch keine Features. Bitte zuerst Zeichnung oder STEP laden.'); return; }
+    const fehlt = FS.vorgabenFehlt(S); if (!fehlt.length) { freigabeOeffnen(); return; }
+    $('vorFelder').innerHTML = fehlt.map(f => feld(f, 'vd_')).join(''); $('vorDlg').hidden = false;
+    const erst = $('vorFelder').querySelector('select,input'); if (erst) erst.focus();
+  }
+  $('vgFelder').innerHTML = FS.VORGABEN.map(f => feld(f, 'vg_')).join('');
+  $('vgFelder').addEventListener('input', e => { const k = e.target.dataset.k; if (k) { vSetzen(k, e.target.value); vgZeigen(); } });
+  $('vorOk').onclick = () => { $('vorFelder').querySelectorAll('[data-k]').forEach(el => { if (el.value.trim()) vSetzen(el.dataset.k, el.value); }); $('vorDlg').hidden = true; vgZeigen(); freigabeOeffnen(); };
+  $('vorSkip').onclick = () => { $('vorDlg').hidden = true; freigabeOeffnen(); };
+  $('vorNo').onclick = () => { $('vorDlg').hidden = true; };
+
   /* ================= Claude ================= */
   let relBilder = [], abbr = null;
   async function freigabeOeffnen() {
@@ -267,6 +292,8 @@
     if (!relBilder.length) $('relImgs').innerHTML = '<p class="note">Keine Zeichnung geladen. Es gehen nur die anonymen Daten aus dem STEP.</p>';
     const d = FS.anonymDaten(S); $('relData').textContent = JSON.stringify(d, null, 1); $('relN').textContent = d.features.length + ' Features';
     const w = []; if (S.pdf && !S.boxes.some(b => b.aktiv)) w.push('Es ist nichts geschwärzt.'); if (S.pdf && S.pdf.pages.length > relBilder.length) w.push(`Es gehen nur die ersten ${relBilder.length} Seiten mit.`); if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
+    { const vt = Object.values(FS.vorgabenDaten(S)).join(' ').toLowerCase(), tr = $('begriffe').value.split(/[,;]/).map(x => x.trim()).filter(x => x.length > 1 && vt.includes(x.toLowerCase())); if (tr.length) w.push('In deinen Anmerkungen steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.'); }
+    $('relVor').textContent = Object.entries(FS.vorgabenDaten(S)).map(([k, v]) => k + ': ' + v).join('\n');
     $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
     $('relOk').checked = false; $('relGo').disabled = $('relPc').disabled = true;
     $('relGo').textContent = FS.cap.sample ? 'Schnellanalyse hier' : 'Schnellanalyse im Chat';
@@ -319,7 +346,7 @@
     listen();
   }
   function uebernehmen(j) {
-    const r = FS.claudeAntwort(j); S.gegenClaude = null; S.planClaude = r.plan; S.plan = r.plan; S.pruefung = r.pruefung; S.zusammenfassung = r.zusammenfassung;
+    const r = FS.claudeAntwort(j); S.gegenClaude = null; S.planClaude = r.plan; S.plan = r.plan; S.pruefung = r.pruefung; S.zusammenfassung = r.zusammenfassung; S.annahmen = r.annahmen;
     listen(); FS.toast(`Ablauf übernommen: ${r.plan.werkzeuge.length} Werkzeuggruppen, ${r.plan.arbeitsplan.length} Arbeitsschritte.`);
   }
 
@@ -336,7 +363,7 @@
   ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.relatedTarget === null) [drop, $('upPdf'), $('upStep')].forEach(x => x.classList.remove('over')); }));
   document.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { schritt(1); dateien(e.dataTransfer.files); } });
   const matChange = () => { S.werkstoff = $('mat').value.trim(); S.zustand = $('matZ').value.trim(); S.iso = FS.isoGruppe(S.werkstoff) || $('iso').value; $('iso').value = S.iso; store.set('mat', S.werkstoff); matHint(); rechnen(); listen(); };
-  $('mat').onchange = matChange; $('matZ').onchange = () => { S.zustand = $('matZ').value.trim(); listen(); }; $('iso').onchange = () => { S.iso = $('iso').value; matHint(); rechnen(); listen(); }; $('masch').onchange = () => { S.maschine = $('masch').value.trim(); };
+  $('mat').onchange = matChange; $('matZ').onchange = () => { S.zustand = $('matZ').value.trim(); listen(); }; $('iso').onchange = () => { S.iso = $('iso').value; matHint(); rechnen(); listen(); }; $('masch').onchange = () => { S.maschine = $('masch').value.trim(); vgZeigen(); };
   $('dOk').onclick = () => { setMat($('dMat').value.trim(), $('dMatZ').value.trim()); store.set('mat', S.werkstoff); $('matDlg').hidden = true; rechnen(); listen(); };
   $('dSkip').onclick = () => { $('matDlg').hidden = true; };
   $('vPdf').onclick = () => { S.ansicht = 'pdf'; zeichne(); }; $('vStep').onclick = () => { S.ansicht = 'step'; zeichne(); };
@@ -360,7 +387,7 @@
   $('xFeat').onclick = async () => { if (await FS.speichern('Feature-Liste.xlsx', FS.xlsx([{ name: 'Features', cols: [9, 16, 46, 6, 9, 8, 16, 11, 14, 10, 7, 60], freeze: 1, rows: featRows() }]))) FS.toast('Feature-Liste gespeichert.'); };
   $('xCsv').onclick = async () => { if (await FS.speichern('Feature-Liste.csv', FS.csv(featRows()))) FS.toast('CSV gespeichert.'); };
   $('xXlsx').onclick = async () => { if (await FS.speichern('Projekt_Werkzeugliste_Entwurf.xlsx', FS.projektExcel(S))) FS.toast('Projekt-Excel gespeichert.'); };
-  $('claudeBtn').onclick = freigabeOeffnen;
+  $('claudeBtn').onclick = claudeStart;
   $('relOk').onchange = () => { $('relGo').disabled = $('relPc').disabled = !$('relOk').checked; };
   $('relPc').onclick = gesamt;
   $('relNo').onclick = () => { $('relDlg').hidden = true; }; $('relGo').onclick = senden;
@@ -382,7 +409,7 @@
   $('cvMit').onclick = async () => { $('cvDlg').hidden = true; S.gpsBenutzt = true; listen(); await kopiert(FS.gpsAuftrag(S) + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.'); };
   $('pptBtn').onclick = async () => { kdLesen(); FS.toast(await FS.kopieren(FS.pptAuftrag(S)) ? (S.kd.mit ? 'Auftrag mit Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.' : 'Auftrag ohne Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.') : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
   $('gpsLoad').onclick = () => { try { const r = FS.gpsEinlesen($('gpsIn').value, S.plan.werkzeuge); $('gpsMsg').textContent = `${r.n} Pos. übernommen` + (r.fehlt.length ? `, unbekannt: ${r.fehlt.join(', ')}` : ''); listen(); } catch (e) { $('gpsMsg').textContent = e.message; } };
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; $('cvDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; $('cvDlg').hidden = true; $('vorDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
 
   /* ================= Start ================= */
   $('begriffe').value = store.get('begriffe');
