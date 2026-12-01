@@ -55,4 +55,6 @@ assert(AT.includes('- Aufteilung der Spannungen: nicht angegeben – Claude ents
 assert(FS.gesamtAuftrag(SV, true, true).includes('- Rohteil: Schmiedeteil') && FS.gegenAuftrag(SV, true).includes('Schmiedeteil'));
 assert(!FS.claudeAuftrag({ merged: M, step: g, zinfo: {} }, false).includes('Weitere Anmerkungen'));
 assert.deepStrictEqual(FS.claudeAntwort('{"annahmen":["2 Spannungen"],"werkzeuge":[{"pos":10,"name":"x"}]}').annahmen, ['2 Spannungen']);
+const CU = FS.chatUrl(FS.chatStart(Object.assign({ werkstoff: 'C45 (1.0503)' }, SV), ['a.jpg', 'Auftrag_Claude.txt']));
+assert(CU.startsWith('https://claude.ai/new?q=') && CU.length < 2000 && decodeURIComponent(CU).includes('Auftrag_Claude.txt'));
 console.log('alle Tests bestanden');

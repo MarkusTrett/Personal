@@ -362,6 +362,16 @@ Nenne mir am Ende, was du auf walter-tools.com geprüft hast und was offen bleib
 --- Datengrundlage und Antwortformat ---
 ${FS.claudeAuftrag(S, mitBild)}`;
   };
+  /* ---- Neuer Claude-Chat: kurzer Starttext für claude.ai/new?q=…, der lange Auftrag reist als Datei und in der Zwischenablage mit ---- */
+  FS.chatStart = function (S, dateien) {
+    return `Feature-Scanner: neues Bauteil${S.werkstoff ? ', Werkstoff ' + S.werkstoff : ''}. Dieser Chat ist die Sammelstelle für dieses Bauteil.
+
+Angehängt sind: ${dateien.join(', ')}.
+Der vollständige Auftrag steht in Auftrag_Claude.txt. Lies ihn zuerst ganz, sag mir kurz, welche Dateien angekommen sind, und arbeite ihn dann ab. Fehlt eine Datei, sag es, bevor du anfängst.
+Alle weiteren Schritte zu diesem Bauteil (GPS-Schnittdaten, CutView, PPT) schicke ich später in diesen Chat. Behalte dafür Werkzeugliste, Arbeitsplan, Annahmen und offene Punkte im Blick. Kundendaten sind absichtlich entfernt.`;
+  };
+  FS.chatUrl = text => 'https://claude.ai/new?q=' + encodeURIComponent(text);
+
   FS.KD_FELDER = [['kunde', '[KUNDE]'], ['teil', '[BAUTEIL]'], ['zng', '[ZEICHNUNGSNR]'], ['proj', '[PROJEKTNR]']];
   FS.pptAuftrag = function (S) {
     const kd = S.kd || {}, mit = !!kd.mit && FS.KD_FELDER.some(f => kd[f[0]]);

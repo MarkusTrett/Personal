@@ -196,7 +196,7 @@
     $('ftab').tBodies[0].innerHTML = S.merged.map((m, i) => `<tr class="clk ${S.selFeat && S.selRow === i ? 'sel' : ''}" data-i="${i}"><td><span class="st ${m.status}">${m.status === 'warn' ? 'prüfen' : m.status === 'ok' ? 'stimmt' : 'Info'}</span></td><td><b>${esc(m.typ)}</b> <span class="mono">${esc(m.bez)}</span>${m.oberflaeche ? ' <span class="mono muted">' + esc(m.oberflaeche) + '</span>' : ''}${m.hinweis.length ? '<span class="sub">' + esc(m.hinweis.join('; ')) + '</span>' : ''}</td><td class="num">${m.n || ''}</td><td><span class="src">${[m.inZ ? 'PDF' : '', m.inS ? 'STEP' : ''].filter(Boolean).join('+')}</span></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Noch nichts erkannt.</td></tr>';
     // 4
     vgZeigen();
-    $('claudeMode').textContent = lokal ? 'Diese lokale Datei baut keine Verbindung auf. Der Knopf legt Bild, STEP, Excel und Auftrag für Claude am PC bereit.' : 'Vor dem Senden siehst du genau, was übertragen wird, und musst es freigeben.';
+    $('claudeMode').textContent = lokal ? 'Diese lokale Datei baut keine Verbindung auf. Der Knopf legt Bild, STEP, Excel und Auftrag bereit. Den neuen Claude-Chat öffnest du danach selbst mit einem Klick.' : 'Vor dem Senden siehst du genau, was übertragen wird, und musst es freigeben.';
     $('tab4s').textContent = S.planClaude ? 'Ablauf liegt vor' : 'Gesamten Prozess analysieren';
     $('claudeOut').hidden = !S.planClaude;
     if (S.planClaude) {
@@ -297,24 +297,26 @@
     $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
     $('relOk').checked = false; $('relGo').disabled = $('relPc').disabled = true;
     $('relGo').textContent = FS.cap.sample ? 'Schnellanalyse hier' : 'Schnellanalyse im Chat';
-    $('relHint').textContent = 'Gesamtablauf: speichert geschwärztes Bild, anonyme STEP und Excel-Entwurf und kopiert den Auftrag für Claude am PC, mit walter-tools.com und deinen Skills. Schnellanalyse: ' + (FS.cap.sample ? 'Claude antwortet direkt hier, aber ohne Website und ohne Skills.' : 'Bild und kurzer Auftrag für den Claude-Chat, ohne Website und ohne Skills.');
+    $('relHint').textContent = 'Gesamtablauf: speichert geschwärztes Bild, anonyme STEP, Excel-Entwurf und Auftrag und öffnet danach einen neuen Claude-Chat, in dem alles zu diesem Bauteil gesammelt wird. Schnellanalyse: ' + (FS.cap.sample ? 'Claude antwortet direkt hier, aber ohne Website und ohne Skills.' : 'nur Bild und kurzer Auftrag in einem neuen Chat, ohne Excel und STEP.');
     $('relDlg').hidden = false;
   }
-  async function gesamt() {                                   // Gesamtablauf: Dateien bereitlegen, Auftrag für Claude am PC kopieren
-    $('relDlg').hidden = true;
-    for (let i = 0; i < relBilder.length; i++) await FS.speichern(`Zeichnung_geschwaerzt_S${i + 1}.jpg`, relBilder[i]);
-    if (S.stepAnon) await FS.speichern(lokal ? 'Bauteil_anonym.step' : 'Bauteil_anonym.step.txt', new Blob([S.stepAnon.text], { type: 'text/plain' }));
-    if (S.plan) await FS.speichern('Projekt_Werkzeugliste_Entwurf.xlsx', FS.projektExcel(S));
-    const ok = await FS.kopieren(FS.gesamtAuftrag(S, relBilder.length > 0, !!S.stepAnon)); S.gesendet = true; $('manuell').open = true; listen();
-    FS.toast(ok ? 'Dateien gespeichert, Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Dateien anhängen. Die Antwort unten einfügen.' : 'Dateien gespeichert. Kopieren hat nicht geklappt, bitte noch einmal versuchen.', 10000);
+  let chatText = '';
+  async function chatBereit(auftrag, mitStep, mitExcel) {       // Dateien speichern, Auftrag kopieren, Fenster mit Link zum neuen Chat zeigen
+    const namen = [];
+    for (let i = 0; i < relBilder.length; i++) { const n = `Zeichnung_geschwaerzt_S${i + 1}.jpg`; if (await FS.speichern(n, relBilder[i])) namen.push(n); }
+    if (mitStep && S.stepAnon) { const n = lokal ? 'Bauteil_anonym.step' : 'Bauteil_anonym.step.txt'; if (await FS.speichern(n, new Blob([S.stepAnon.text], { type: 'text/plain' }))) namen.push(n); }
+    if (mitExcel && S.plan) { const n = 'Projekt_Werkzeugliste_Entwurf.xlsx'; if (await FS.speichern(n, FS.projektExcel(S))) namen.push(n); }
+    if (await FS.speichern('Auftrag_Claude.txt', new Blob([auftrag], { type: 'text/plain' }))) namen.push('Auftrag_Claude.txt');
+    chatText = auftrag; const ok = await FS.kopieren(auftrag);
+    $('chatFiles').textContent = namen.join(', ') || 'keine Datei gespeichert, bitte den Auftrag mit Strg+V einfügen';
+    $('chatLink').href = FS.chatUrl(FS.chatStart(S, namen.length ? namen : ['der Auftrag als Text']));
+    S.gesendet = true; $('manuell').open = true; listen(); $('chatDlg').hidden = false; $('chatLink').focus();
+    if (!ok) FS.toast('Kopieren in die Zwischenablage hat nicht geklappt. Der Auftrag liegt als Auftrag_Claude.txt bei den Dateien.', 8000);
   }
+  async function gesamt() { $('relDlg').hidden = true; await chatBereit(FS.gesamtAuftrag(S, relBilder.length > 0, !!S.stepAnon), true, true); }
   async function senden() {
     $('relDlg').hidden = true;
-    if (!FS.cap.sample) {                                   // lokale Datei: Übergabe an den Chat
-      for (let i = 0; i < relBilder.length; i++) await FS.speichern(`Zeichnung_geschwaerzt_S${i + 1}.jpg`, relBilder[i]);
-      const ok = await FS.kopieren(FS.claudeAuftrag(S, relBilder.length > 0)); $('manuell').open = true;
-      FS.toast(ok ? 'Bild gespeichert, Auftrag kopiert. Beides im Claude-Chat einfügen, die Antwort unten einfügen.' : 'Bild gespeichert. Den Auftrag bitte unten über „Auftrag kopieren“ holen.', 9000); return;
-    }
+    if (!FS.cap.sample) { await chatBereit(FS.claudeAuftrag(S, relBilder.length > 0), false, false); return; }   // lokale Datei: Übergabe an einen neuen Chat
     const run = $('claudeRun'); run.hidden = false; run.className = 'note';
     run.innerHTML = '<span class="spin"></span><span id="runT">Warte auf deine Freigabe und auf Claude. Das dauert meist ein bis zwei Minuten.</span> <button class="btn sm" id="runStop">Abbrechen</button>';
     abbr = new AbortController(); $('runStop').onclick = () => abbr.abort(); $('claudeBtn').disabled = true;
@@ -390,6 +392,8 @@
   $('claudeBtn').onclick = claudeStart;
   $('relOk').onchange = () => { $('relGo').disabled = $('relPc').disabled = !$('relOk').checked; };
   $('relPc').onclick = gesamt;
+  $('chatNo').onclick = () => { $('chatDlg').hidden = true; }; $('chatLink').addEventListener('click', () => { setTimeout(() => { $('chatDlg').hidden = true; }, 400); });
+  $('chatCopy').onclick = async () => { FS.toast(await FS.kopieren(chatText) ? 'Auftrag kopiert.' : 'Kopieren hat nicht geklappt. Bitte Auftrag_Claude.txt anhängen.'); };
   $('relNo').onclick = () => { $('relDlg').hidden = true; }; $('relGo').onclick = senden;
   $('mBild').onclick = async () => { if (!S.pdf) { FS.toast('Keine Zeichnung geladen.'); return; } const b = await claudeBilder(null, 3); for (let i = 0; i < b.length; i++) await FS.speichern(`Zeichnung_geschwaerzt_S${i + 1}.jpg`, b[i]); };
   $('mAuftrag').onclick = async () => { FS.toast(await FS.kopieren(FS.claudeAuftrag(S, !!S.pdf)) ? 'Auftrag kopiert. Im Claude-Chat einfügen und das geschwärzte Bild anhängen.' : 'Kopieren hat nicht geklappt.'); };
@@ -409,7 +413,7 @@
   $('cvMit').onclick = async () => { $('cvDlg').hidden = true; S.gpsBenutzt = true; listen(); await kopiert(FS.gpsAuftrag(S) + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.'); };
   $('pptBtn').onclick = async () => { kdLesen(); FS.toast(await FS.kopieren(FS.pptAuftrag(S)) ? (S.kd.mit ? 'Auftrag mit Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.' : 'Auftrag ohne Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.') : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
   $('gpsLoad').onclick = () => { try { const r = FS.gpsEinlesen($('gpsIn').value, S.plan.werkzeuge); $('gpsMsg').textContent = `${r.n} Pos. übernommen` + (r.fehlt.length ? `, unbekannt: ${r.fehlt.join(', ')}` : ''); listen(); } catch (e) { $('gpsMsg').textContent = e.message; } };
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; $('cvDlg').hidden = true; $('vorDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; $('cvDlg').hidden = true; $('vorDlg').hidden = true; $('chatDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
 
   /* ================= Start ================= */
   $('begriffe').value = store.get('begriffe');

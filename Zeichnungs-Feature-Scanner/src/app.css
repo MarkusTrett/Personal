@@ -162,3 +162,4 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 .vg textarea { font: inherit; min-height: 70px; }
 .vg .da { border-color: var(--step, var(--accent)); }
 #relVor { white-space: pre-wrap; margin-top: 6px; }
+a.btn { text-decoration: none; display: inline-block; }
