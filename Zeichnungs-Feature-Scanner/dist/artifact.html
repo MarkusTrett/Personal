@@ -544,7 +544,7 @@ input.schalter:disabled { opacity: .4; cursor: not-allowed; }
           <input type="file" id="filePptx" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
         </section>
         <div class="grp">
-          <button class="akt k-blau" id="pptBtn"><span class="no">A</span><span class="tx"><b>PPT erstellen</b><small>Werkzeugplan als Walter-PPT, vorhandene GPS-Werte kommen in die Tabellen.</small></span><span class="pf" aria-hidden="true">›</span></button>
+          <button class="akt k-blau" id="pptBtn"><span class="no">A</span><span class="tx"><b>PPT erstellen lassen</b><small>Werkzeugplan als Walter-PPT, vorhandene GPS-Werte kommen in die Tabellen. Klick kopiert den Auftrag, dann im Chat einfügen.</small></span><span class="pf" aria-hidden="true">›</span></button>
           <details id="kdBox"><summary>Kundendaten für die PPT (optional)</summary>
             <div class="grp" style="margin-top:8px">
               <div class="row">
@@ -564,15 +564,15 @@ input.schalter:disabled { opacity: .4; cursor: not-allowed; }
               </div>
             </div>
           </details>
-          <details><summary>Auftrag ansehen</summary><pre id="pptTxt"></pre></details>
+          <details><summary>Text ansehen, der kopiert wird</summary><pre id="pptTxt"></pre></details>
         </div>
         <div class="grp">
-          <button class="akt k-gelb" id="gpsBtn"><span class="no">B</span><span class="tx"><b>GPS-Schnittdaten holen</b><small>Schnittdaten aus Walter GPS in die Excel und in eine vorhandene PPT.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
-          <details><summary>Auftrag ansehen</summary><pre id="gpsTxt"></pre></details>
+          <button class="akt k-gelb" id="gpsBtn"><span class="no">B</span><span class="tx"><b>GPS-Schnittdaten holen lassen</b><small>Schnittdaten aus Walter GPS in die Excel und in eine vorhandene PPT. Klick kopiert den Auftrag, dann im Chat einfügen.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
+          <details><summary>Text ansehen, der kopiert wird</summary><pre id="gpsTxt"></pre></details>
         </div>
         <div class="grp">
-          <button class="akt k-rot" id="cvBtn"><span class="no">C</span><span class="tx"><b>In CutView eintragen</b><small>Werkzeuge, Arbeitsplan und Zeitberechnung in CutView 5.</small></span><span class="pf" aria-hidden="true">›</span></button>
-          <details><summary>Auftrag ansehen</summary><pre id="cvTxt"></pre></details>
+          <button class="akt k-rot" id="cvBtn"><span class="no">C</span><span class="tx"><b>In CutView eintragen lassen</b><small>Werkzeuge, Arbeitsplan und Zeitberechnung in CutView 5. Klick kopiert den Auftrag, dann im Chat einfügen.</small></span><span class="pf" aria-hidden="true">›</span></button>
+          <details><summary>Text ansehen, der kopiert wird</summary><pre id="cvTxt"></pre></details>
         </div>
         <section class="dpanel" id="dBox" aria-labelledby="dTitel">
           <div class="dkopf"><span class="no">D</span><span class="tx"><b id="dTitel">Weiter umarbeiten</b><small>Bestehende Daten mit eigenen Anweisungen von Claude überarbeiten lassen, mit neu hochgeladenen oder den noch eingelesenen Dateien.</small></span></div>
@@ -588,8 +588,8 @@ input.schalter:disabled { opacity: .4; cursor: not-allowed; }
             <label class="izeile"><span class="ii" aria-hidden="true">↻</span><span class="tx"><b>Aktuelle Dateien neu mitgeben</b><small id="dNeuT"></small></span><input type="checkbox" class="schalter" id="dNeu"></label>
           </div>
           <p class="muted" id="dGrund"></p>
-          <div class="row"><button class="btn pri" id="dBtn">Auftrag D kopieren</button></div>
-          <details><summary>Auftrag ansehen</summary><pre id="dTxt"></pre></details>
+          <div class="row"><button class="btn pri" id="dBtn">Auftrag für Claude kopieren</button></div>
+          <details><summary>Text ansehen, der kopiert wird</summary><pre id="dTxt"></pre></details>
         </section>
       </div>
     </aside>
@@ -2056,9 +2056,9 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     Object.keys(da).forEach(k => { const el = $('dZ' + k); if (!dZBeruehrt[k]) el.checked = !!da[k]; $('dZ' + k + 'S').textContent = da[k] || 'noch nicht erstellt'; $('dZ' + k).closest('.izeile').classList.toggle('fehlt', !da[k]); });
     S.dD = { text: $('dText').value, ziele: { excel: $('dZexcel').checked, ppt: $('dZppt').checked, cv: $('dZcv').checked }, neu: $('dNeu').checked };
     const g = FS.vorhandenListe(S, S.dD.neu);
-    $('dGrund').textContent = 'Grundlage: ' + (g.length ? g.join(', ') : 'was im Chat vorliegt') + '.';
+    $('dGrund').textContent = 'Grundlage: ' + (g.length ? g.join(', ') : 'was im Chat vorliegt') + '. ' + (S.dD.neu ? 'Beim Klick siehst du zuerst alle geschwärzten Seiten zur Kontrolle. Danach ist der Auftrag kopiert und du fügst ihn im Chat ein.' : 'Beim Klick ist der Auftrag kopiert. Du fügst ihn im Chat zu diesem Bauteil ein.');
     $('dBtn').disabled = !frei; $('dBox').classList.toggle('aus', !frei);
-    $('dBtn').textContent = S.dD.neu ? 'Freigeben und Auftrag D kopieren' : 'Auftrag D kopieren';
+    $('dBtn').textContent = S.dD.neu ? 'Dateien prüfen und Auftrag kopieren' : 'Auftrag für Claude kopieren';
     $('dTxt').textContent = FS.umarbeitenAuftrag(S, S.dD);
   }
   function kdLesen() {
@@ -2142,7 +2142,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     const ang = Object.assign({ Werkstoff: S.werkstoff ? S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO ' + S.iso : '') : 'nicht angegeben' }, FS.vorgabenDaten(S));
     $('relVor').textContent = Object.entries(ang).map(([k, v]) => k + ': ' + v).join('\n');
     $('relData').textContent = relModus ? FS.umarbeitenAuftrag(S, S.dD) : FS.gesamtAuftrag(S);
-    $('relPc').textContent = relModus ? 'Dateien speichern und Auftrag D kopieren' : 'Dateien speichern und Chat vorbereiten';
+    $('relPc').textContent = relModus ? 'Dateien speichern und Auftrag kopieren' : 'Dateien speichern und Chat vorbereiten';
     const w = [], ohne = S.pdf ? S.pdf.pages.filter(p => !aktivAuf(p.nr)).map(p => p.nr) : [];
     if (ohne.length) w.push(S.pdf.pages.length === 1 ? 'Es ist nichts geschwärzt.' : `Auf Seite ${ohne.join(', ')} ist nichts geschwärzt.`);
     if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
@@ -2154,7 +2154,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   let chatText = '';
   async function uebergeben() {                               // Dateien speichern, Auftrag kopieren, Fenster mit Link zum neuen Chat zeigen
     $('relDlg').hidden = true;
-    if (relModus) { const n = await dateienSpeichern(); await kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag D kopiert' + (n.length ? ', gespeichert: ' + n.join(', ') : '') + '.' + ziel()); return; }
+    if (relModus) { const n = await dateienSpeichern(); await kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag zum Umarbeiten kopiert' + (n.length ? ', gespeichert: ' + n.join(', ') : '') + '.' + ziel()); return; }
     const auftrag = FS.gesamtAuftrag(S), namen = await dateienSpeichern();
     if (await FS.speichern('Auftrag_Claude.txt', new Blob([auftrag], { type: 'text/plain' }))) namen.push('Auftrag_Claude.txt');
     chatText = auftrag; const ok = await FS.kopieren(auftrag);
@@ -2211,7 +2211,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   $('dlAkt').onclick = aktuelleDateien; $('chatDl').onclick = dlLos;
   $('dlOk').onclick = dlLos; $('dlNo').onclick = () => { $('dlDlg').hidden = true; };
   $('chatCopy').onclick = async () => { FS.toast(await FS.kopieren(chatText) ? 'Auftrag kopiert.' : 'Kopieren hat nicht geklappt. Bitte Auftrag_Claude.txt anhängen.'); };
-  const kopiert = async (text, ok) => { FS.toast(await FS.kopieren(text) ? ok : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
+  const kopiert = async (text, ok) => { FS.toast(await FS.kopieren(text) ? ok : 'Kopieren hat nicht geklappt. Den Text unter „Text ansehen, der kopiert wird“ markieren.', 7000); };
   const ziel = () => ' In den Chat zu diesem Bauteil einfügen' + (S.best.excel || S.best.ppt ? ' und ' + [S.best.excel ? 'Excel' : '', S.best.ppt ? 'PPT' : ''].filter(Boolean).join(' und ') + ' dort anhängen.' : '.');
   $('gpsBtn').onclick = async () => { const t = FS.gpsAuftrag(S); S.gpsBenutzt = true; listen(); await kopiert(t, 'GPS-Auftrag kopiert.' + ziel()); };
   ['kdKunde', 'kdTeil', 'kdZng', 'kdProj'].forEach(i => { $(i).oninput = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); }; }); $('kdMit').onchange = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); };
@@ -2232,7 +2232,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   $('dText').addEventListener('input', () => dZeigen(FS.weiterFrei(S)));
   ['excel', 'ppt', 'cv'].forEach(k => $('dZ' + k).addEventListener('change', () => { dZBeruehrt[k] = true; dZeigen(FS.weiterFrei(S)); }));
   $('dNeu').addEventListener('change', () => { dNeuBeruehrt = true; dZeigen(FS.weiterFrei(S)); });
-  $('dBtn').onclick = () => { dZeigen(FS.weiterFrei(S)); if (!S.dD.text.trim()) { FS.toast('Bitte zuerst die Anweisungen an Claude eintragen.'); $('dText').focus(); return; } if (S.dD.neu) { freigabeOeffnen('D'); return; } kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag D kopiert.' + ziel()); };
+  $('dBtn').onclick = () => { dZeigen(FS.weiterFrei(S)); if (!S.dD.text.trim()) { FS.toast('Bitte zuerst die Anweisungen an Claude eintragen.'); $('dText').focus(); return; } if (S.dD.neu) { freigabeOeffnen('D'); return; } kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag zum Umarbeiten kopiert.' + ziel()); };
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') ['matDlg', 'relDlg', 'cvDlg', 'vorDlg', 'chatDlg', 'dlDlg'].forEach(i => { $(i).hidden = true; });
     if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; geaendert(); alles(); } }

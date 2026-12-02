@@ -178,7 +178,7 @@
           <input type="file" id="filePptx" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
         </section>
         <div class="grp">
-          <button class="akt k-blau" id="pptBtn"><span class="no">A</span><span class="tx"><b>PPT erstellen</b><small>Werkzeugplan als Walter-PPT, vorhandene GPS-Werte kommen in die Tabellen.</small></span><span class="pf" aria-hidden="true">›</span></button>
+          <button class="akt k-blau" id="pptBtn"><span class="no">A</span><span class="tx"><b>PPT erstellen lassen</b><small>Werkzeugplan als Walter-PPT, vorhandene GPS-Werte kommen in die Tabellen. Klick kopiert den Auftrag, dann im Chat einfügen.</small></span><span class="pf" aria-hidden="true">›</span></button>
           <details id="kdBox"><summary>Kundendaten für die PPT (optional)</summary>
             <div class="grp" style="margin-top:8px">
               <div class="row">
@@ -198,15 +198,15 @@
               </div>
             </div>
           </details>
-          <details><summary>Auftrag ansehen</summary><pre id="pptTxt"></pre></details>
+          <details><summary>Text ansehen, der kopiert wird</summary><pre id="pptTxt"></pre></details>
         </div>
         <div class="grp">
-          <button class="akt k-gelb" id="gpsBtn"><span class="no">B</span><span class="tx"><b>GPS-Schnittdaten holen</b><small>Schnittdaten aus Walter GPS in die Excel und in eine vorhandene PPT.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
-          <details><summary>Auftrag ansehen</summary><pre id="gpsTxt"></pre></details>
+          <button class="akt k-gelb" id="gpsBtn"><span class="no">B</span><span class="tx"><b>GPS-Schnittdaten holen lassen</b><small>Schnittdaten aus Walter GPS in die Excel und in eine vorhandene PPT. Klick kopiert den Auftrag, dann im Chat einfügen.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
+          <details><summary>Text ansehen, der kopiert wird</summary><pre id="gpsTxt"></pre></details>
         </div>
         <div class="grp">
-          <button class="akt k-rot" id="cvBtn"><span class="no">C</span><span class="tx"><b>In CutView eintragen</b><small>Werkzeuge, Arbeitsplan und Zeitberechnung in CutView 5.</small></span><span class="pf" aria-hidden="true">›</span></button>
-          <details><summary>Auftrag ansehen</summary><pre id="cvTxt"></pre></details>
+          <button class="akt k-rot" id="cvBtn"><span class="no">C</span><span class="tx"><b>In CutView eintragen lassen</b><small>Werkzeuge, Arbeitsplan und Zeitberechnung in CutView 5. Klick kopiert den Auftrag, dann im Chat einfügen.</small></span><span class="pf" aria-hidden="true">›</span></button>
+          <details><summary>Text ansehen, der kopiert wird</summary><pre id="cvTxt"></pre></details>
         </div>
         <section class="dpanel" id="dBox" aria-labelledby="dTitel">
           <div class="dkopf"><span class="no">D</span><span class="tx"><b id="dTitel">Weiter umarbeiten</b><small>Bestehende Daten mit eigenen Anweisungen von Claude überarbeiten lassen, mit neu hochgeladenen oder den noch eingelesenen Dateien.</small></span></div>
@@ -222,8 +222,8 @@
             <label class="izeile"><span class="ii" aria-hidden="true">↻</span><span class="tx"><b>Aktuelle Dateien neu mitgeben</b><small id="dNeuT"></small></span><input type="checkbox" class="schalter" id="dNeu"></label>
           </div>
           <p class="muted" id="dGrund"></p>
-          <div class="row"><button class="btn pri" id="dBtn">Auftrag D kopieren</button></div>
-          <details><summary>Auftrag ansehen</summary><pre id="dTxt"></pre></details>
+          <div class="row"><button class="btn pri" id="dBtn">Auftrag für Claude kopieren</button></div>
+          <details><summary>Text ansehen, der kopiert wird</summary><pre id="dTxt"></pre></details>
         </section>
       </div>
     </aside>

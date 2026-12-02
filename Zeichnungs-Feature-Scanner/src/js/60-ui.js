@@ -371,9 +371,9 @@
     Object.keys(da).forEach(k => { const el = $('dZ' + k); if (!dZBeruehrt[k]) el.checked = !!da[k]; $('dZ' + k + 'S').textContent = da[k] || 'noch nicht erstellt'; $('dZ' + k).closest('.izeile').classList.toggle('fehlt', !da[k]); });
     S.dD = { text: $('dText').value, ziele: { excel: $('dZexcel').checked, ppt: $('dZppt').checked, cv: $('dZcv').checked }, neu: $('dNeu').checked };
     const g = FS.vorhandenListe(S, S.dD.neu);
-    $('dGrund').textContent = 'Grundlage: ' + (g.length ? g.join(', ') : 'was im Chat vorliegt') + '.';
+    $('dGrund').textContent = 'Grundlage: ' + (g.length ? g.join(', ') : 'was im Chat vorliegt') + '. ' + (S.dD.neu ? 'Beim Klick siehst du zuerst alle geschwärzten Seiten zur Kontrolle. Danach ist der Auftrag kopiert und du fügst ihn im Chat ein.' : 'Beim Klick ist der Auftrag kopiert. Du fügst ihn im Chat zu diesem Bauteil ein.');
     $('dBtn').disabled = !frei; $('dBox').classList.toggle('aus', !frei);
-    $('dBtn').textContent = S.dD.neu ? 'Freigeben und Auftrag D kopieren' : 'Auftrag D kopieren';
+    $('dBtn').textContent = S.dD.neu ? 'Dateien prüfen und Auftrag kopieren' : 'Auftrag für Claude kopieren';
     $('dTxt').textContent = FS.umarbeitenAuftrag(S, S.dD);
   }
   function kdLesen() {
@@ -457,7 +457,7 @@
     const ang = Object.assign({ Werkstoff: S.werkstoff ? S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO ' + S.iso : '') : 'nicht angegeben' }, FS.vorgabenDaten(S));
     $('relVor').textContent = Object.entries(ang).map(([k, v]) => k + ': ' + v).join('\n');
     $('relData').textContent = relModus ? FS.umarbeitenAuftrag(S, S.dD) : FS.gesamtAuftrag(S);
-    $('relPc').textContent = relModus ? 'Dateien speichern und Auftrag D kopieren' : 'Dateien speichern und Chat vorbereiten';
+    $('relPc').textContent = relModus ? 'Dateien speichern und Auftrag kopieren' : 'Dateien speichern und Chat vorbereiten';
     const w = [], ohne = S.pdf ? S.pdf.pages.filter(p => !aktivAuf(p.nr)).map(p => p.nr) : [];
     if (ohne.length) w.push(S.pdf.pages.length === 1 ? 'Es ist nichts geschwärzt.' : `Auf Seite ${ohne.join(', ')} ist nichts geschwärzt.`);
     if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
@@ -469,7 +469,7 @@
   let chatText = '';
   async function uebergeben() {                               // Dateien speichern, Auftrag kopieren, Fenster mit Link zum neuen Chat zeigen
     $('relDlg').hidden = true;
-    if (relModus) { const n = await dateienSpeichern(); await kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag D kopiert' + (n.length ? ', gespeichert: ' + n.join(', ') : '') + '.' + ziel()); return; }
+    if (relModus) { const n = await dateienSpeichern(); await kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag zum Umarbeiten kopiert' + (n.length ? ', gespeichert: ' + n.join(', ') : '') + '.' + ziel()); return; }
     const auftrag = FS.gesamtAuftrag(S), namen = await dateienSpeichern();
     if (await FS.speichern('Auftrag_Claude.txt', new Blob([auftrag], { type: 'text/plain' }))) namen.push('Auftrag_Claude.txt');
     chatText = auftrag; const ok = await FS.kopieren(auftrag);
@@ -526,7 +526,7 @@
   $('dlAkt').onclick = aktuelleDateien; $('chatDl').onclick = dlLos;
   $('dlOk').onclick = dlLos; $('dlNo').onclick = () => { $('dlDlg').hidden = true; };
   $('chatCopy').onclick = async () => { FS.toast(await FS.kopieren(chatText) ? 'Auftrag kopiert.' : 'Kopieren hat nicht geklappt. Bitte Auftrag_Claude.txt anhängen.'); };
-  const kopiert = async (text, ok) => { FS.toast(await FS.kopieren(text) ? ok : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
+  const kopiert = async (text, ok) => { FS.toast(await FS.kopieren(text) ? ok : 'Kopieren hat nicht geklappt. Den Text unter „Text ansehen, der kopiert wird“ markieren.', 7000); };
   const ziel = () => ' In den Chat zu diesem Bauteil einfügen' + (S.best.excel || S.best.ppt ? ' und ' + [S.best.excel ? 'Excel' : '', S.best.ppt ? 'PPT' : ''].filter(Boolean).join(' und ') + ' dort anhängen.' : '.');
   $('gpsBtn').onclick = async () => { const t = FS.gpsAuftrag(S); S.gpsBenutzt = true; listen(); await kopiert(t, 'GPS-Auftrag kopiert.' + ziel()); };
   ['kdKunde', 'kdTeil', 'kdZng', 'kdProj'].forEach(i => { $(i).oninput = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); }; }); $('kdMit').onchange = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); };
@@ -547,7 +547,7 @@
   $('dText').addEventListener('input', () => dZeigen(FS.weiterFrei(S)));
   ['excel', 'ppt', 'cv'].forEach(k => $('dZ' + k).addEventListener('change', () => { dZBeruehrt[k] = true; dZeigen(FS.weiterFrei(S)); }));
   $('dNeu').addEventListener('change', () => { dNeuBeruehrt = true; dZeigen(FS.weiterFrei(S)); });
-  $('dBtn').onclick = () => { dZeigen(FS.weiterFrei(S)); if (!S.dD.text.trim()) { FS.toast('Bitte zuerst die Anweisungen an Claude eintragen.'); $('dText').focus(); return; } if (S.dD.neu) { freigabeOeffnen('D'); return; } kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag D kopiert.' + ziel()); };
+  $('dBtn').onclick = () => { dZeigen(FS.weiterFrei(S)); if (!S.dD.text.trim()) { FS.toast('Bitte zuerst die Anweisungen an Claude eintragen.'); $('dText').focus(); return; } if (S.dD.neu) { freigabeOeffnen('D'); return; } kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag zum Umarbeiten kopiert.' + ziel()); };
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') ['matDlg', 'relDlg', 'cvDlg', 'vorDlg', 'chatDlg', 'dlDlg'].forEach(i => { $(i).hidden = true; });
     if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; geaendert(); alles(); } }
