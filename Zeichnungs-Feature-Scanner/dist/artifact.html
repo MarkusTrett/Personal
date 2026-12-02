@@ -1,286 +1,333 @@
 <title>SKORTOOL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
+/* SKORTOOL im Apple-Stil, immer dunkel: tiefschwarzer Grund, graue Karten ohne Ränder, Systemschrift, viel Luft.
+   Jeder Schritt hat genau eine Logofarbe (1 blau, 2 gelb, 3 rot, 4 grün). Sie steckt nur im aktiven Reiter, im Leuchtstreifen,
+   im Hauptknopf, in Fortschrittsbalken und bei Fertigem. Alles andere bleibt schwarz, grau und weiß. */
 :root {
-  --bg: #1f1e1d; --surface: #262624; --surface-2: #30302e; --ink: #f3f1ec; --muted: #b0aea5; --line: #43423e;
-  --schwarz: #000; --blau: #3f9ad6; --gelb: #fcc300; --rot: #f04a76; --gruen: #5fb548; --auf-farbe: #141413;
-  --logo-blau: #0069ab; --logo-gelb: #fcc300; --logo-rot: #d20a42; --logo-gruen: #3c8326;
-  --accent: var(--blau); --accent-ink: var(--auf-farbe); --accent-soft: #24323c; --band: #000; --band-ink: #ffffff;
-  --ok: #5fb548; --warn: #fcc300; --warn-soft: #403715; --bad: #f04a76; --redact: #000; color-scheme: dark;
-  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, "SF Mono", Menlo, monospace;
-  --r: 4px;
+  --bg: #000; --c1: #1c1c1e; --c2: #2c2c2e; --c3: #3a3a3c; --c4: #48484a;
+  --ink: #f5f5f7; --muted: rgba(235, 235, 245, .62); --ter: rgba(235, 235, 245, .32); --line: rgba(84, 84, 88, .6);
+  --blau: #0a84ff; --gelb: #ffd60a; --rot: #ff375f; --gruen: #30d158; --auf-farbe: #000;
+  --ok: #30d158; --warn: #ffd60a; --warn-soft: rgba(255, 214, 10, .12); --bad: #ff453a; --redact: #000;
+  --surface: var(--c1); --surface-2: var(--c2);
+  --step: var(--blau); --step-ink: #000; --accent: var(--step); --accent-ink: var(--step-ink); --accent-soft: color-mix(in srgb, var(--step) 16%, var(--c1));
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace;
+  --r: 10px; --rk: 20px; --rs: 14px; color-scheme: dark;
 }
-/* Die App ist immer dunkel (warmes Dunkelgrau), deshalb in beiden Themen dieselben Werte. */
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #1f1e1d; --surface: #262624; --surface-2: #30302e; --ink: #f3f1ec; --muted: #b0aea5; --line: #43423e;
-  --schwarz: #000; --blau: #3f9ad6; --gelb: #fcc300; --rot: #f04a76; --gruen: #5fb548; --auf-farbe: #141413;
-  --logo-blau: #0069ab; --logo-gelb: #fcc300; --logo-rot: #d20a42; --logo-gruen: #3c8326;
-  --accent: var(--blau); --accent-ink: var(--auf-farbe); --accent-soft: #24323c; --band: #000; --band-ink: #ffffff;
-  --ok: #5fb548; --warn: #fcc300; --warn-soft: #403715; --bad: #f04a76; --redact: #000; color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #1f1e1d; --surface: #262624; --surface-2: #30302e; --ink: #f3f1ec; --muted: #b0aea5; --line: #43423e;
-  --schwarz: #000; --blau: #3f9ad6; --gelb: #fcc300; --rot: #f04a76; --gruen: #5fb548; --auf-farbe: #141413;
-  --logo-blau: #0069ab; --logo-gelb: #fcc300; --logo-rot: #d20a42; --logo-gruen: #3c8326;
-  --accent: var(--blau); --accent-ink: var(--auf-farbe); --accent-soft: #24323c; --band: #000; --band-ink: #ffffff;
-  --ok: #5fb548; --warn: #fcc300; --warn-soft: #403715; --bad: #f04a76; --redact: #000; color-scheme: dark }
-/* Farben in der Reihenfolge des Logos: Schwarz, Blau, Gelb, Rot, Grün, Schwarz.
-   Schwarz rahmt (Kopfband, Balken), dazwischen hat jeder Schritt seine Farbe: 1 Hochladen blau, 2 Schwärzen gelb, 3 An Claude rot, 4 Weiterbearbeitung grün. */
-.steps button:nth-child(1), body[data-step="1"] { --step: var(--blau); }
-.steps button:nth-child(2), body[data-step="2"] { --step: var(--gelb); }
-.steps button:nth-child(3), body[data-step="3"] { --step: var(--rot); }
-.steps button:nth-child(4), body[data-step="4"] { --step: var(--gruen); }
-.steps button, body { --step-ink: var(--auf-farbe); }
-body[data-step] { --accent: var(--step); --accent-ink: var(--step-ink); --accent-soft: color-mix(in srgb, var(--step) 15%, var(--surface)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #000; --c1: #1c1c1e; --c2: #2c2c2e; --c3: #3a3a3c; --ink: #f5f5f7; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #000; --c1: #1c1c1e; --c2: #2c2c2e; --c3: #3a3a3c; --ink: #f5f5f7; color-scheme: dark }
+body[data-step="1"], .steps button:nth-child(1) { --step: var(--blau); --step-ink: #fff; }
+body[data-step="2"], .steps button:nth-child(2) { --step: var(--gelb); --step-ink: #000; }
+body[data-step="3"], .steps button:nth-child(3) { --step: var(--rot); --step-ink: #fff; }
+body[data-step="4"], .steps button:nth-child(4) { --step: var(--gruen); --step-ink: #000; }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); }
-.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px 28px; max-width: 1680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-h1 { font-size: 19px; margin: 0; letter-spacing: -.01em; font-weight: 650; }
-h2 { font-size: 15px; margin: 0; font-weight: 650; text-wrap: balance; }
-h3 { font-size: 11px; margin: 0; font-weight: 650; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14.5px/1.45 var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -.005em; }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 32px; max-width: 1720px; margin: 0 auto; display: flex; flex-direction: column; gap: 0; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -.022em; font-weight: 700; }
+h2 { font-size: 24px; margin: 0; font-weight: 700; letter-spacing: -.024em; text-wrap: balance; line-height: 1.15; }
+h3 { font-size: 12px; margin: 0; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ter); }
 p { margin: 0; } .muted { color: var(--muted); } .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--band); color: var(--band-ink); padding: 10px 14px; border-radius: var(--r); border-bottom: 5px solid transparent; border-image: linear-gradient(90deg, var(--schwarz) 0 16.66%, var(--logo-blau) 16.66% 33.33%, var(--logo-gelb) 33.33% 50%, var(--logo-rot) 50% 66.66%, var(--logo-gruen) 66.66% 83.33%, var(--schwarz) 83.33% 100%) 1; }
-.top .muted { color: #c9c7bf; }
-.top .chip { color: var(--ink); }
+:focus-visible { outline: 2px solid var(--step); outline-offset: 2px; }
+
+/* ---- Kopf: Marke, Name, Status, Schritt-Umschalter ---- */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 4px 2px 14px; }
+.marke { width: 30px; height: 30px; border-radius: 8px; background: conic-gradient(from 200deg, var(--blau), var(--gelb), var(--rot), var(--gruen), var(--blau)); position: relative; flex: none; }
+.marke::after { content: ""; position: absolute; inset: 7px; border-radius: 4px; background: #000; }
 .top .sp { flex: 1; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12.5px; white-space: nowrap; }
-.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
-.chip.bsp::before { background: var(--warn); } .chip.bsp { border-color: var(--warn); }
-.chip.sent::before { background: var(--gruen); }
+.top .ver { font-size: 12px; color: var(--ter); }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: var(--c1); font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.chip.bsp::before { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+.chip.sent { color: var(--ink); }
+.steps { display: flex; background: var(--c1); border-radius: 13px; padding: 3px; gap: 2px; overflow-x: auto; max-width: 100%; }
+.steps button { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border: 0; background: transparent; color: var(--muted); border-radius: 10px; font: 500 13.5px var(--font); cursor: pointer; text-align: left; transition: background .15s, color .15s; }
+.steps button:hover { color: var(--ink); }
+.steps button .no { width: 20px; height: 20px; border-radius: 50%; background: var(--c3); color: var(--muted); display: grid; place-items: center; font: 700 11px var(--font); flex: none; }
+.steps button .nm { display: grid; line-height: 1.2; }
+.steps button small { display: block; color: var(--ter); font-size: 11px; font-weight: 400; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steps button[aria-selected="true"] { background: color-mix(in srgb, var(--step) 22%, var(--c2)); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
+.steps button[aria-selected="true"] .no { background: var(--step); color: var(--step-ink); }
+.steps button[aria-selected="true"] small { color: var(--muted); }
+.steps button.done .no { background: var(--ink); color: #000; font-size: 0; }
+.steps button.done .no::before { content: "✓"; font-size: 11px; }
+.steps button.gesperrt small::after { content: " · erst übergeben"; color: var(--bad); }
+.glow { height: 3px; background: var(--c1); border-radius: 99px; position: relative; margin: 0 2px 18px; }
+.glow i { position: absolute; top: 0; height: 3px; width: 25%; border-radius: 99px; background: var(--step); box-shadow: 0 0 14px var(--step); transition: left .35s cubic-bezier(.2, .8, .2, 1), background .35s; left: 0; }
+body[data-step="2"] .glow i { left: 25%; } body[data-step="3"] .glow i { left: 50%; } body[data-step="4"] .glow i { left: 75%; }
+@media (prefers-reduced-motion: reduce) { .glow i, .steps button { transition: none; } }
+@media (max-width: 760px) { .steps button small { display: none; } .steps { width: 100%; } }
 
-.steps { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-.steps button { flex: 1 0 auto; display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--r); font: inherit; cursor: pointer; text-align: left; }
-.steps button .no { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--step); color: var(--ink); display: grid; place-items: center; font: 600 12px var(--mono); flex: none; }
-.steps button[aria-selected="true"] { border-color: var(--step); box-shadow: inset 0 -4px 0 var(--step); }
-.steps button[aria-selected="true"] .no { background: var(--step); border-color: var(--step); color: var(--step-ink); }
-.steps button small { display: block; color: var(--muted); font-size: 11.5px; }
-
-.work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 460px); gap: 12px; align-items: start; }
-@media (max-width: 900px) { .work { grid-template-columns: minmax(0, 1fr); } }
-.viewer, .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); min-width: 0; }
-.vbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border-bottom: 1px solid var(--line); }
+/* ---- Arbeitsfläche ---- */
+.work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 520px); gap: 20px; align-items: start; }
+@media (max-width: 980px) { .work { grid-template-columns: minmax(0, 1fr); } }
+.viewer, .panel { background: var(--c1); border-radius: var(--rk); min-width: 0; }
+.viewer { padding: 14px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 12px; }
+@media (max-width: 980px) { .viewer { position: static; } }
+.vbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .vbar .sp { flex: 1; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
-.seg button { border: 0; background: transparent; color: var(--ink); padding: 5px 11px; font: inherit; cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
-.stage { position: relative; overflow: auto; max-height: min(78vh, 900px); background: var(--surface-2); padding: 10px; border-radius: 0 0 var(--r) var(--r); }
-.sheet { position: relative; margin: 0 auto; width: max-content; box-shadow: 0 0 0 1px var(--line); background: #fff; line-height: 0; }
-.sheet canvas { display: block; }
-.sheet #ov { position: absolute; inset: 0; }
-.sheet.draw #ov { cursor: crosshair; touch-action: none; }
-#c3d { display: block; width: 100%; height: min(62vh, 640px); background: var(--surface-2); cursor: grab; touch-action: none; border-radius: 0 0 var(--r) var(--r); }
-.hint { padding: 6px 10px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); }
-.leer { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding: 12px; background: var(--surface-2); }
-.up { appearance: none; font: inherit; color: var(--ink); background: var(--surface); border: 1.5px dashed var(--muted); border-radius: var(--r); min-height: min(46vh, 380px); padding: 24px 16px; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
-.up:hover, .up.over { border-color: var(--accent); border-style: solid; background: var(--accent-soft); }
-.up .fmt { font-size: 12.5px; max-width: 34ch; margin-top: 6px; }
-.up b { font-size: 16px; font-weight: 650; }
-.up .ext { font: 600 13px var(--mono); border: 1.5px solid var(--ink); border-radius: 4px; padding: 3px 10px; margin-bottom: 6px; }
-.empty { padding: 48px 20px; text-align: center; color: var(--muted); line-height: 1.5; }
+.seg { display: inline-flex; background: var(--c2); border-radius: 10px; padding: 2px; gap: 2px; }
+.seg button { border: 0; background: transparent; color: var(--muted); padding: 6px 13px; font: 500 13px var(--font); cursor: pointer; border-radius: 8px; }
+.seg button em { font-style: normal; color: var(--ter); margin-left: 2px; }
+.seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--step) 24%, var(--c3)); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+.seg button:disabled { opacity: .35; cursor: default; }
+.pglbl { font-size: 13px; color: var(--muted); min-width: 9ch; text-align: center; font-variant-numeric: tabular-nums; }
+.vbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.vbody.mitThumbs { grid-template-columns: 92px minmax(0, 1fr); }
+.thumbs { display: flex; flex-direction: column; gap: 9px; max-height: min(76vh, 860px); overflow-y: auto; padding: 2px 4px 2px 2px; scrollbar-width: none; }
+.vbody:not(.mitThumbs) .thumbs { display: none; }
+.tgrp { font-size: 10.5px; font-weight: 600; color: var(--ter); text-transform: uppercase; letter-spacing: .06em; margin-top: 4px; }
+.tb { position: relative; padding: 0; border: 0; border-radius: 8px; background: #e9e9ee; cursor: pointer; opacity: .55; transition: opacity .15s; line-height: 0; }
+.tb canvas { width: 100%; height: auto; border-radius: 8px; display: block; min-height: 40px; }
+.tb:hover { opacity: .85; } .tb.on { opacity: 1; outline: 2px solid var(--step); outline-offset: 2px; }
+.tb span { position: absolute; left: 5px; bottom: 5px; font: 700 10px/1 var(--font); color: #000; background: rgba(255, 255, 255, .85); border-radius: 4px; padding: 2px 4px; }
+.tb b { position: absolute; right: 5px; top: 5px; font: 700 10px/1 var(--font); background: var(--step); color: var(--step-ink); border-radius: 5px; padding: 3px 5px; }
+.tb b:empty { display: none; }
+.stage { position: relative; overflow: auto; height: min(76vh, 860px); background: #0b0b0c; border-radius: var(--rs); padding: 14px; scroll-behavior: smooth; }
+.blaetter { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.blatt { position: relative; background: #fff; border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); line-height: 0; flex: none; }
+.blatt canvas { display: block; border-radius: 6px; }
+.blatt .ov { position: absolute; inset: 0; }
+.blaetter.draw .ov { cursor: crosshair; touch-action: none; }
+.blatt .pn { position: absolute; right: 10px; top: 10px; font: 600 11px/1 var(--font); background: rgba(0, 0, 0, .74); color: #fff; border-radius: 6px; padding: 5px 8px; pointer-events: none; backdrop-filter: blur(8px); }
+.hint { font-size: 12.5px; color: var(--ter); padding: 0 4px; }
+.leer { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.up { appearance: none; font: inherit; color: var(--ink); background: transparent; border: 0; box-shadow: inset 0 0 0 1.5px var(--line); border-radius: var(--rs); min-height: min(46vh, 380px); padding: 24px 16px; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; text-align: center; cursor: pointer; transition: background .15s, box-shadow .15s; }
+.up:hover, .up.over { box-shadow: inset 0 0 0 1.5px var(--step); background: var(--accent-soft); }
+.up .fmt { font-size: 12.5px; max-width: 30ch; margin-top: 4px; color: var(--ter); }
+.up b { font-size: 16px; font-weight: 600; }
+.up .ext { font: 700 11px var(--font); letter-spacing: .06em; background: var(--c2); border-radius: 6px; padding: 5px 10px; margin-bottom: 6px; color: var(--muted); }
+/* 3D */
+.v3d { position: relative; height: min(76vh, 860px); border-radius: var(--rs); overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #29292d, #0b0b0c 72%); }
+#c3d { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#c3d.zieht { cursor: grabbing; }
+.vcube, .hud { position: absolute; display: flex; gap: 6px; }
+.vcube { right: 14px; top: 14px; flex-direction: column; }
+.hud { left: 14px; bottom: 14px; flex-wrap: wrap; }
+.vcube button, .hud button { border: 0; font: 500 12.5px var(--font); color: var(--muted); background: rgba(44, 44, 46, .78); backdrop-filter: blur(12px); border-radius: 9px; padding: 6px 11px; cursor: pointer; }
+.vcube button:hover, .hud button:hover { color: var(--ink); }
+.hud button[aria-pressed="true"] { color: var(--ink); background: color-mix(in srgb, var(--step) 32%, rgba(44, 44, 46, .85)); }
+.info3d { position: absolute; right: 14px; bottom: 14px; background: rgba(44, 44, 46, .78); backdrop-filter: blur(12px); border-radius: 12px; padding: 10px 13px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.info3d b { color: var(--ink); font-weight: 600; }
+.vbar [aria-pressed="true"].btn { background: color-mix(in srgb, var(--step) 24%, var(--c3)); color: var(--ink); }
 
-.panel { border-top: 3px solid var(--step, var(--accent)); padding: 14px; display: flex; flex-direction: column; gap: 14px; }
-.pane { display: flex; flex-direction: column; gap: 14px; }
-.grp { display: flex; flex-direction: column; gap: 8px; }
+/* ---- Seitenleiste ---- */
+.panel { padding: 24px 22px; display: flex; flex-direction: column; gap: 18px; }
+.pane { display: flex; flex-direction: column; gap: 18px; }
+.pane > .grp > p:not(.muted), .pane > .grp > h2 + p { color: var(--muted); font-size: 15px; }
+.grp { display: flex; flex-direction: column; gap: 10px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.btn { appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 7px 12px; border-radius: var(--r); font: inherit; font-weight: 550; cursor: pointer; }
-.btn:hover { border-color: var(--muted); }
-.btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
-.btn.pri:hover { filter: brightness(1.08); }
-.btn.big { padding: 11px 16px; font-size: 15px; width: 100%; }
-.btn .no { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); border: 1.5px solid var(--accent); font: 600 12px var(--mono); margin-right: 8px; vertical-align: -3px; }
-.btn.sm { padding: 3px 8px; font-size: 12.5px; font-weight: 500; }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.drop { border: 1.5px dashed var(--muted); border-radius: var(--r); padding: 18px 14px; text-align: center; background: var(--surface-2); display: flex; flex-direction: column; gap: 8px; align-items: center; }
-.drop.over { border-color: var(--accent); background: var(--accent-soft); }
-label.f { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--muted); min-width: 0; }
+.btn { appearance: none; border: 0; background: var(--c2); color: var(--ink); padding: 9px 14px; border-radius: var(--r); font: 500 14px var(--font); cursor: pointer; transition: background .15s, filter .15s; }
+.btn:hover:not(:disabled) { background: var(--c3); }
+.btn.pri { background: var(--step); color: var(--step-ink); font-weight: 600; box-shadow: 0 8px 24px color-mix(in srgb, var(--step) 26%, transparent); }
+.btn.pri:hover:not(:disabled) { background: var(--step); filter: brightness(1.08); }
+.pane > .btn.pri, .pane > .btn[data-go] { padding: 14px; font-size: 16px; border-radius: var(--rs); }
+.pane > .btn[data-go]:not(.pri) { color: var(--blau); }
+.btn.big { padding: 14px 16px; font-size: 16px; width: 100%; border-radius: var(--rs); }
+.btn.big:not(.pri) { color: var(--blau); }
+.btn .no { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--step); color: var(--step-ink); font: 700 12px var(--font); margin-right: 8px; vertical-align: -3px; }
+.btn.sm { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; color: var(--muted); }
+.btn.sm:hover:not(:disabled) { color: var(--ink); }
+.btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+a.btn { text-decoration: none; display: inline-block; text-align: center; }
+a.btn[aria-disabled="true"] { opacity: .4; pointer-events: none; }
+.drop { border-radius: var(--rs); padding: 22px 16px; text-align: center; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--step) 40%, transparent); display: flex; flex-direction: column; gap: 10px; align-items: center; background: color-mix(in srgb, var(--step) 5%, transparent); }
+.drop b { font-size: 15px; font-weight: 600; }
+.drop.over { box-shadow: inset 0 0 0 2px var(--step); background: var(--accent-soft); }
+label.f { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); min-width: 0; }
 .row > label.f { flex: 1 1 150px; }
-input[type=text], select, textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 8px; width: 100%; min-width: 0; }
-textarea { font: 12px/1.4 var(--mono); min-height: 90px; resize: vertical; }
-.note { background: var(--surface-2); border-radius: var(--r); padding: 9px 11px; font-size: 13px; }
-.note.warn { background: var(--warn-soft); }
-.note b { font-weight: 650; }
-.files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
-.files li { display: flex; gap: 8px; align-items: baseline; } .files .t { font: 600 11px var(--mono); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; }
-.files .n { overflow-wrap: anywhere; flex: 1; min-width: 0; }
-.files .x, .files .x:hover, .blist .x:hover { color: var(--ink); }
-
-.blist { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r); }
-.blist li { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
-.blist li:last-child { border-bottom: 0; }
-.blist li.sel { background: var(--warn-soft); }
-.blist .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
-.blist .gr { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
-.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; font-size: 13px; }
-.kv dt { color: var(--muted); } .kv dd { margin: 0; overflow-wrap: anywhere; text-decoration: line-through; text-decoration-color: var(--bad); }
-
-.tw { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); max-height: 460px; overflow-y: auto; }
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-th { position: sticky; top: 0; background: var(--surface-2); text-align: left; font-weight: 650; font-size: 11.5px; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-tr:last-child td { border-bottom: 0; }
-tbody tr.clk { cursor: pointer; } tbody tr.clk:hover, tbody tr.sel { background: var(--accent-soft); }
-td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-td .sub { color: var(--muted); font-size: 12px; display: block; }
-.st { display: inline-block; font-size: 11.5px; font-weight: 650; padding: 0 6px; border-radius: 3px; white-space: nowrap; border: 1px solid currentColor; }
-.st.ok { color: var(--ok); } .st.warn { color: var(--warn); background: var(--warn-soft); } .st.info { color: var(--muted); }
-.src { font: 600 10.5px var(--mono); color: var(--muted); white-space: nowrap; }
-.sum { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
-.sum b { font: 650 15px var(--mono); }
-ol.chk, ul.chk { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
-ol.gl { list-style: none; padding-left: 0; max-height: 320px; overflow: auto; }
-ol.gl li { border-left: 3px solid var(--line); padding-left: 8px; }
-details > summary { cursor: pointer; color: var(--muted); font-size: 13px; }
-details pre { margin: 6px 0 0; }
-pre { font: 11.5px/1.45 var(--mono); background: var(--surface-2); border-radius: var(--r); padding: 8px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; margin: 0; }
+input[type=text], input[type=url], select, textarea { font: 14px var(--font); color: var(--ink); background: var(--c2); border: 0; border-radius: var(--r); padding: 9px 11px; width: 100%; min-width: 0; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .15s, background .15s; }
+input::placeholder, textarea::placeholder { color: var(--ter); }
+input:focus, select:focus, textarea:focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--step); background: var(--c3); }
+select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 28px; }
+textarea { min-height: 90px; resize: vertical; line-height: 1.45; }
+input[type=checkbox] { accent-color: var(--step); width: 17px; height: 17px; margin: 1px 0 0; flex: none; }
+.checkline { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.note { background: var(--c2); border-radius: var(--rs); padding: 12px 14px; font-size: 13.5px; color: var(--muted); }
+.note b { font-weight: 600; color: var(--ink); }
+.note.warn { background: var(--warn-soft); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gelb) 35%, transparent); }
+.note.err { background: color-mix(in srgb, var(--bad) 13%, var(--c1)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 45%, transparent); display: grid; gap: 8px; color: var(--ink); }
+.note.err b { color: #ff6961; }
+details > summary { cursor: pointer; color: var(--muted); font-size: 13.5px; list-style: none; display: flex; align-items: center; gap: 6px; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "›"; display: inline-block; transition: transform .15s; color: var(--ter); font-size: 16px; line-height: 1; }
+details[open] > summary::before { transform: rotate(90deg); }
+details pre { margin: 8px 0 0; }
+details.dezent > summary { color: var(--ter); font-size: 12.5px; }
+pre { font: 11.5px/1.5 var(--mono); background: var(--c2); border-radius: var(--r); padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; margin: 0; color: var(--muted); }
 hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
+ol.chk, ul.chk { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--muted); }
+ol.chk b, ul.chk b { color: var(--ink); font-weight: 600; }
 
-.modal { position: fixed; inset: 0; background: rgba(8, 12, 16, .55); display: grid; place-items: center; padding: 16px; z-index: 50; }
-.dlg { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; width: min(640px, 100%); max-height: 92vh; overflow: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
-.dlg img { max-width: 100%; border: 1px solid var(--line); background: #fff; }
-.dlg .end { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-.checkline { display: flex; gap: 8px; align-items: flex-start; }
-#toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--surface); padding: 8px 14px; border-radius: var(--r); font-size: 13px; z-index: 60; max-width: min(90vw, 560px); }
-.spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: sp 0.9s linear infinite; vertical-align: -1px; margin-right: 6px; }
-@keyframes sp { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+/* Listen im iOS-Stil: gruppierter Kasten, feine Trennlinien */
+.files { list-style: none; margin: 0; padding: 0; background: var(--c2); border-radius: var(--rs); overflow: hidden; font-size: 14px; }
+.files:empty { display: none; }
+.files li { display: flex; gap: 10px; align-items: center; padding: 11px 14px; position: relative; }
+.files li + li::before { content: ""; position: absolute; left: 14px; right: 0; top: 0; height: 1px; background: var(--line); }
+.files .t { font: 700 10px var(--font); letter-spacing: .05em; background: var(--c3); color: var(--muted); border-radius: 5px; padding: 3px 6px; }
+.files .t.abl { background: color-mix(in srgb, var(--step) 25%, var(--c3)); color: var(--ink); }
+.files .n { overflow-wrap: anywhere; flex: 1; min-width: 0; }
+.files .muted { font-size: 12.5px; color: var(--ter); }
+.x { appearance: none; border: 0; background: var(--c3); color: var(--muted); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; line-height: 1; cursor: pointer; flex: none; padding: 0; }
+.x:hover { color: var(--ink); background: var(--c4); }
+.blist { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow: auto; background: var(--c2); border-radius: var(--rs); }
+.blist li { display: flex; gap: 10px; align-items: center; padding: 10px 14px; font-size: 14px; position: relative; }
+.blist li + li::before { content: ""; position: absolute; left: 41px; right: 0; top: 0; height: 1px; background: var(--line); }
+.blist li.sel { background: color-mix(in srgb, var(--step) 12%, var(--c2)); }
+.blist li.muted { color: var(--ter); font-size: 13px; }
+.blist .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+.blist .gr { color: var(--ter); font-size: 12px; white-space: nowrap; }
+.sum { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--muted); }
+.sum b { font: 700 17px var(--font); color: var(--ink); margin-right: 3px; }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 13px; background: var(--c2); border-radius: var(--rs); padding: 12px 14px; }
+.kv dt { color: var(--ter); } .kv dd { margin: 0; overflow-wrap: anywhere; text-decoration: line-through; text-decoration-color: var(--bad); color: var(--muted); }
+#pgList { display: none !important; }
 
-.skills { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px; font-size: 12.5px; color: var(--muted); }
-.skills li { display: grid; gap: 1px; padding: 7px 10px; border: 1px solid var(--line); border-left: 3px solid var(--step, var(--accent)); border-radius: 6px; background: var(--surface-2); line-height: 1.35; } .skills b { font: 600 11.5px var(--mono); color: var(--ink); overflow-wrap: anywhere; }
-/* Übergabe-Knöpfe am Schluss */
-.akt { --k: var(--blau); --ki: var(--auf-farbe); appearance: none; display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-left: 5px solid var(--k); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(11, 26, 31, .08); transition: background .12s, border-color .12s, box-shadow .12s, transform .12s; }
-.akt.k-blau { --k: var(--blau); } .akt.k-gelb { --k: var(--gelb); } .akt.k-rot { --k: var(--rot); }
-.akt:hover:not(:disabled) { border-color: var(--k); background: color-mix(in srgb, var(--k) 9%, var(--surface)); box-shadow: 0 3px 10px rgba(11, 26, 31, .14); transform: translateY(-1px); }
-.akt:active:not(:disabled) { transform: none; box-shadow: none; }
-.akt:disabled { opacity: .5; cursor: not-allowed; }
-.akt .no { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--k); color: var(--ki); font: 700 15px var(--mono); }
-.akt .tx { display: grid; gap: 2px; min-width: 0; } .akt .tx b { font-size: 15px; font-weight: 650; } .akt .tx small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
-.akt .pf { font-size: 24px; line-height: 1; color: var(--k); }
-.akt .tag { font: 600 11px var(--mono); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
-.akt .tag.da { border-color: var(--ok); color: var(--ok); }
-@media (prefers-reduced-motion: reduce) { .akt { transition: none; } .akt:hover:not(:disabled) { transform: none; } }
-/* Angaben für Claude: nummerierte Gruppen in der Reihenfolge der Planung */
-.vgr { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); overflow: hidden; }
-.vgr > header { display: flex; align-items: center; gap: 9px; padding: 8px 11px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--step) 7%, var(--surface-2)); }
-.vgr > header .no { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--step); color: var(--ink); font: 600 12px var(--mono); flex: none; }
+/* Schritt 1: bestehender Ablauf */
+.ablauf { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 14px 16px; border-radius: var(--rs); background: var(--c2); }
+.ablauf .tx { display: grid; gap: 3px; flex: 1 1 220px; min-width: 0; } .ablauf .tx b { font-size: 14.5px; font-weight: 600; } .ablauf .tx .muted { font-size: 12.5px; line-height: 1.45; }
+.ablauf .btn { white-space: nowrap; background: var(--c3); color: var(--blau); }
+
+/* Schritt 3: was mitgeht, Kacheln */
+.mitT { margin: 6px 0 0; }
+.mit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.mit li { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 14px; border-radius: var(--rs); background: var(--c2); min-width: 0; }
+.mit .ic { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font: 700 12px var(--font); }
+.mit li.ok .ic { background: var(--ink); color: #000; }
+.mit li.warn .ic { background: var(--gelb); color: #000; }
+.mit li.fehlt { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.mit li.fehlt .ic { box-shadow: inset 0 0 0 1.5px var(--ter); color: var(--ter); }
+.mit li.fehlt .t b, .mit li.fehlt .t span { color: var(--muted); }
+.mit .t { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.mit .t b { font-size: 14.5px; font-weight: 600; } .mit .t span { font-size: 13px; color: var(--muted); } .mit .t small { font-size: 12px; color: var(--ter); line-height: 1.35; }
+.mit li.vorg { grid-column: 1 / -1; grid-template-columns: 1fr; gap: 10px; }
+.mit li.vorg .t { grid-template-columns: 1fr auto; align-items: baseline; } .mit li.vorg .t b { font-size: 14px; }
+.mit .bar { height: 6px; border-radius: 999px; background: var(--c3); overflow: hidden; } .mit .bar i { display: block; height: 100%; background: var(--step); border-radius: inherit; transition: width .25s; }
+@media (prefers-reduced-motion: reduce) { .mit .bar i { transition: none; } }
+.skills { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 0; font-size: 12.5px; color: var(--ter); background: var(--c2); border-radius: var(--rs); overflow: hidden; }
+.skills li { display: grid; gap: 1px; padding: 9px 14px; line-height: 1.35; position: relative; }
+.skills li + li::before { content: ""; position: absolute; left: 14px; right: 0; top: 0; height: 1px; background: var(--line); }
+.skills b { font: 600 11.5px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+
+/* Angaben für Claude: Gruppen als Karten im Einstellungs-Stil */
+.vgr { border-radius: var(--rs); background: var(--c2); overflow: hidden; }
+.vgr > header { display: flex; align-items: center; gap: 12px; padding: 12px 14px 4px; }
+.vgr > header .no { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--c3); color: var(--ink); font: 700 12.5px var(--font); flex: none; }
 .vgr.voll > header .no { background: var(--step); color: var(--step-ink); }
-.vgr > header b { font-size: 13.5px; font-weight: 650; flex: 1; min-width: 0; }
-.vgr > header .cnt { font: 600 11px var(--mono); color: var(--muted); white-space: nowrap; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; }
-.vgr > header .cnt.da { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 40%, var(--line)); }
-.bst > header .cnt.da { color: var(--gruen); border-color: color-mix(in srgb, var(--gruen) 60%, var(--line)); }
-.vgr > .vg { padding: 10px 11px 12px; }
-.vgr > p { padding: 0 11px 10px; font-size: 12.5px; }
-.vg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; align-items: end; }
+.vgr > header b { font-size: 15px; font-weight: 600; flex: 1; min-width: 0; }
+.vgr > header .cnt { font: 600 12px var(--font); color: var(--muted); white-space: nowrap; padding: 3px 9px; border-radius: 999px; background: var(--c3); }
+.vgr > header .cnt.da { background: color-mix(in srgb, var(--step) 85%, #fff); color: var(--step-ink); }
+.vgr > .vg { padding: 10px 14px 14px; }
+.vgr > p { padding: 0 14px 12px; font-size: 12.5px; color: var(--ter); }
+.vg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; align-items: end; }
 @media (max-width: 420px) { .vg { grid-template-columns: minmax(0, 1fr); } }
 .vg .breit { grid-column: 1 / -1; }
-.vg textarea { font: inherit; min-height: 78px; }
-.vg .da { border-color: color-mix(in srgb, var(--ink) 30%, var(--line)); background: color-mix(in srgb, var(--ink) 3%, var(--surface)); }
-#vorFelder { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
-#relVor { white-space: pre-wrap; margin-top: 6px; }
-a.btn { text-decoration: none; display: inline-block; }
-/* Seiten einer mehrseitigen Zeichnung: Zahl der geschwärzten Stellen je Seite */
-.pgs { display: flex; flex-wrap: wrap; gap: 5px; }
-.pg { appearance: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 5px 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: 500 12.5px var(--font); cursor: pointer; }
-.pg b { min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--surface-2); font: 600 11.5px/18px var(--mono); text-align: center; }
-.pg.sel { border-color: var(--step); box-shadow: inset 0 0 0 1px var(--step); }
-.pg.leer b { background: var(--warn-soft); color: var(--warn); }
-/* Schritt 3: was mitgeht, als ruhige Kacheln im SKORTOOL-Stil (Häkchen hell, Hinweise gelb, Fehlendes grau) */
-.mitT { margin: 4px 0 0; }
-.mit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
-.mit li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); min-width: 0; }
-.mit .ic { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 700 12px var(--mono); margin-top: 1px; }
-.mit li.ok .ic { background: var(--ink); color: var(--bg); }
-.mit li.warn { border-color: color-mix(in srgb, var(--gelb) 55%, var(--line)); background: color-mix(in srgb, var(--gelb) 7%, var(--surface-2)); }
-.mit li.warn .ic { background: var(--gelb); color: var(--auf-farbe); }
-.mit li.fehlt { background: transparent; border-style: dashed; }
-.mit li.fehlt .ic { border: 1.5px solid var(--line); color: var(--muted); }
-.mit li.fehlt .t b, .mit li.fehlt .t span { color: var(--muted); }
-.mit .t { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
-.mit .t b { font-size: 13px; font-weight: 650; } .mit .t span { font-size: 13px; color: var(--ink); } .mit .t small { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
-.mit li.vorg { grid-column: 1 / -1; grid-template-columns: 1fr minmax(90px, 34%); align-items: center; }
-.mit .bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; } .mit .bar i { display: block; height: 100%; background: var(--step); border-radius: inherit; transition: width .2s; }
-@media (prefers-reduced-motion: reduce) { .mit .bar i { transition: none; } }
-/* Freigabe: jede Seite groß genug zum Prüfen */
-.dlg.breit { width: min(980px, 100%); }
-.relpg { display: grid; gap: 12px; }
-.relpg figure { margin: 0; display: grid; gap: 4px; }
-.relpg figcaption { font: 600 12px var(--mono); color: var(--muted); }
-.relpg figcaption.leer { color: var(--warn); }
-/* Schritt 4 ohne Übergabe: Fehler */
-.note.err { background: color-mix(in srgb, var(--bad) 16%, var(--surface)); border: 1px solid var(--bad); display: grid; gap: 6px; }
-.steps button.gesperrt small::after { content: " · erst übergeben"; color: var(--bad); }
+.vg textarea { min-height: 78px; }
+.vgr input, .vgr select, .vgr textarea { background-color: var(--c3); }
+.vgr input:focus, .vgr select:focus, .vgr textarea:focus { background-color: var(--c4); }
+.vg .da { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
 .vgr[data-g="frei"] label.f { font-size: 0; gap: 0; } .vgr[data-g="frei"] textarea { font-size: 14px; }
-/* Schritt 4: bestehenden Chat verbinden, Excel und PPT einlesen, CutView-Nummer */
-input[type=url] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 8px; width: 100%; min-width: 0; }
-.bst .vg > div.f { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--muted); min-width: 0; }
-.bst .vg small { font-size: 11.5px; line-height: 1.35; }
-.bst > header .no { font-family: var(--font); }
-.bst.voll > header .no { background: var(--gruen); border-color: var(--gruen); color: var(--auf-farbe); }
-.bzeile { display: flex; gap: 6px; align-items: stretch; } .bzeile input { flex: 1; } .bzeile .btn { white-space: nowrap; display: inline-flex; align-items: center; }
-a.btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
-.bdatei { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 6px; border: 1px dashed var(--line); border-radius: var(--r); background: var(--surface); min-width: 0; }
-.bdatei.da { border-style: solid; border-color: color-mix(in srgb, var(--gruen) 70%, var(--line)); }
-.bdatei .bst-t { flex: 1 1 auto; min-width: 0; font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
-.bdatei .bst-t small { display: block; color: var(--muted); }
-.bdatei .x { appearance: none; border: 0; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 6px; }
-.bdatei .x:hover { color: var(--ink); }
-input.da, .bzeile input.da { border-color: color-mix(in srgb, var(--gruen) 70%, var(--line)); }
-input.falsch { border-color: var(--bad); }
-/* Punkt D: Umarbeiten, grün wie der letzte Logostreifen */
-.akt.k-gruen, .dpanel { --k: var(--gruen); }
-.dpanel { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-left: 5px solid var(--k); border-radius: 8px; background: var(--surface); }
-.dpanel.aus { opacity: .55; }
-.dkopf { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
-.dkopf .no { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--k); color: var(--auf-farbe); font: 700 15px var(--mono); }
-.dkopf .tx { display: grid; gap: 2px; } .dkopf .tx b { font-size: 15px; font-weight: 650; } .dkopf .tx small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
-.dpanel textarea { font: inherit; min-height: 96px; }
-.dziele { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-size: 13px; }
-.dziele small { font-size: 12px; }
-.dpanel .btn.pri { background: var(--gruen); border-color: var(--gruen); color: var(--auf-farbe); }
-.bdatei .btn { white-space: nowrap; flex: none; }
-/* Schritt 1: bestehender Ablauf des Kunden */
-.ablauf { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border: 1px dashed var(--line); border-left: 4px solid var(--step, var(--accent)); border-radius: var(--r); background: var(--surface-2); }
-.ablauf .tx { display: grid; gap: 3px; flex: 1 1 220px; min-width: 0; } .ablauf .tx b { font-size: 13.5px; font-weight: 650; } .ablauf .tx .muted { font-size: 12.5px; line-height: 1.4; }
-.ablauf .btn { white-space: nowrap; }
-.files .t.abl { border-color: var(--gelb); color: var(--gelb); }
+#vorFelder { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+#vorFelder input, #vorFelder select { background-color: var(--c3); }
+#relVor { white-space: pre-wrap; margin-top: 6px; }
+#vgInfo { font-size: 12.5px; color: var(--ter); }
+
+/* Schritt 4: Aufträge A bis C, Punkt D, bestehender Chat */
+.akt { appearance: none; display: grid; grid-template-columns: auto 1fr auto auto; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 14px 16px; border: 0; border-radius: var(--rs); background: var(--c2); color: var(--ink); font: inherit; cursor: pointer; transition: background .15s, transform .15s; }
+.akt:hover:not(:disabled) { background: var(--c3); }
+.akt:active:not(:disabled) { transform: scale(.99); }
+.akt:disabled { opacity: .4; cursor: not-allowed; }
+.akt .no, .dkopf .no { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--c3); color: var(--ink); font: 700 15px var(--font); }
+.akt:hover:not(:disabled) .no { background: var(--step); color: var(--step-ink); }
+.akt .tx, .dkopf .tx { display: grid; gap: 2px; min-width: 0; } .akt .tx b, .dkopf .tx b { font-size: 15.5px; font-weight: 600; } .akt .tx small, .dkopf .tx small { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.akt .pf { font-size: 22px; line-height: 1; color: var(--ter); }
+.akt .tag { font: 600 11.5px var(--font); padding: 3px 9px; border-radius: 999px; background: var(--c3); color: var(--muted); white-space: nowrap; }
+.akt .tag.da { background: color-mix(in srgb, var(--step) 85%, #fff); color: var(--step-ink); }
+@media (prefers-reduced-motion: reduce) { .akt { transition: none; } .akt:active:not(:disabled) { transform: none; } }
+.dpanel { display: grid; gap: 14px; padding: 16px; border-radius: var(--rs); background: var(--c2); }
+.dpanel.aus { opacity: .5; }
+.dkopf { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+.dkopf .no { background: var(--step); color: var(--step-ink); }
+.dpanel textarea { background: var(--c3); min-height: 100px; }
+.dziele { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; font-size: 14px; }
+.dziele small { font-size: 12.5px; color: var(--ter); }
+.bst .vg > div.f { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); min-width: 0; }
+.bst .vg small { font-size: 12px; line-height: 1.4; color: var(--ter); }
+.bst > header .no { font-size: 14px; }
+.bzeile { display: flex; gap: 8px; align-items: stretch; } .bzeile input { flex: 1; } .bzeile .btn { white-space: nowrap; display: inline-flex; align-items: center; background: var(--c3); color: var(--blau); }
+.bdatei { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 8px; border-radius: var(--r); background: var(--c3); min-width: 0; }
+.bdatei.da { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--step) 55%, transparent); }
+.bdatei .btn { white-space: nowrap; flex: none; background: var(--c4); color: var(--blau); }
+.bdatei .bst-t { flex: 1 1 auto; min-width: 0; font-size: 13.5px; color: var(--ink); overflow-wrap: anywhere; }
+.bdatei .bst-t small { display: block; color: var(--muted); font-size: 12px; }
+input.da { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+input.falsch { box-shadow: inset 0 0 0 1.5px var(--bad); }
+
+/* Dialoge: Blatt wie in macOS */
+.modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .6); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.dlg { background: var(--c1); border-radius: 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .06); width: min(640px, 100%); max-height: 92vh; overflow: auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.dlg h2 { font-size: 21px; }
+.dlg img { max-width: 100%; border-radius: 8px; background: #fff; }
+.dlg .end { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.dlg .end .btn { padding: 10px 16px; }
+.dlg input[type=text], .dlg select { background: var(--c2); }
+.dlg.breit { width: min(980px, 100%); }
+.relpg { display: grid; gap: 14px; }
+.relpg figure { margin: 0; display: grid; gap: 6px; }
+.relpg figcaption { font: 600 12px var(--font); color: var(--muted); }
+.relpg figcaption.leer { color: var(--warn); }
+#toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: rgba(58, 58, 60, .92); backdrop-filter: blur(16px); color: var(--ink); padding: 11px 18px; border-radius: 14px; font-size: 13.5px; z-index: 60; max-width: min(90vw, 560px); box-shadow: 0 10px 40px rgba(0, 0, 0, .5); }
+.spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--c3); border-top-color: var(--step); border-radius: 50%; animation: sp 0.9s linear infinite; vertical-align: -1px; margin-right: 6px; }
+@keyframes sp { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+@media (max-width: 700px) { .vbody.mitThumbs { grid-template-columns: minmax(0, 1fr); } .vbody .thumbs { display: none; } .stage, .v3d { height: 62vh; padding: 8px; } .blatt .pn { font-size: 10px; } }
 </style>
 <div class="wrap">
   <header class="top">
+    <span class="marke" aria-hidden="true"></span>
     <h1>SKORTOOL</h1>
     <span class="chip" id="chipNet">Lokal: nichts verlässt diesen PC</span>
     <span class="chip bsp" id="chipBsp" hidden>Beispiel mit erfundenen Daten</span>
     <span class="sp"></span>
-    <span class="muted" id="ver"></span>
+    <span class="muted ver" id="ver"></span>
+    <nav class="steps" role="tablist" aria-label="Schritte">
+      <button role="tab" data-step="1" id="tab1"><span class="no">1</span><span class="nm">Hochladen<small id="tab1s">Zeichnung und STEP</small></span></button>
+      <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span class="nm">Schwärzen<small id="tab2s">Kundendaten entfernen</small></span></button>
+      <button role="tab" data-step="3" id="tab3"><span class="no">3</span><span class="nm">An Claude<small id="tab3s">Angaben und Übergabe</small></span></button>
+      <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span class="nm">Weiterbearbeitung<small id="tab4s">PPT, GPS, CutView, Umarbeiten</small></span></button>
+    </nav>
   </header>
-
-  <nav class="steps" role="tablist" aria-label="Schritte">
-    <button role="tab" data-step="1" id="tab1"><span class="no">1</span><span>Hochladen<small id="tab1s">Zeichnung und STEP</small></span></button>
-    <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span>Schwärzen<small id="tab2s">Kundendaten entfernen</small></span></button>
-    <button role="tab" data-step="3" id="tab3"><span class="no">3</span><span>An Claude<small id="tab3s">Angaben und Übergabe</small></span></button>
-    <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Weiterbearbeitung<small id="tab4s">PPT, GPS, CutView, Umarbeiten</small></span></button>
-  </nav>
+  <div class="glow" aria-hidden="true"><i></i></div>
 
   <main class="work">
-    <section class="viewer" aria-label="Zeichnung">
+    <section class="viewer" aria-label="Zeichnung, Ablauf und 3D-Modell">
       <div class="vbar">
         <div class="seg" role="group" aria-label="Ansicht">
-          <button id="vPdf" aria-pressed="true">Zeichnung</button><button id="vStep" aria-pressed="false">Modell</button>
+          <button id="vPdf" aria-pressed="true">Zeichnung<em id="vPdfN"></em></button><button id="vAbl" aria-pressed="false">Ablauf<em id="vAblN"></em></button><button id="vStep" aria-pressed="false">3D-Modell</button>
         </div>
-        <span id="pgNav" class="row"><button class="btn sm" id="pgPrev" aria-label="Vorige Seite">‹</button><span class="mono" id="pgLbl">1/1</span><button class="btn sm" id="pgNext" aria-label="Nächste Seite">›</button></span>
         <span class="sp"></span>
-        <button class="btn sm" id="zOut" aria-label="Kleiner">−</button><button class="btn sm" id="zFit">Einpassen</button><button class="btn sm" id="zIn" aria-label="Größer">+</button>
+        <span id="pgNav" class="row"><button class="btn sm" id="pgPrev" aria-label="Vorige Seite">‹</button><span class="pglbl" id="pgLbl">1/1</span><button class="btn sm" id="pgNext" aria-label="Nächste Seite">›</button></span>
+        <span id="zoomBar" class="row"><button class="btn sm" id="zOut" aria-label="Kleiner">−</button><button class="btn sm" id="zFit">Breite</button><button class="btn sm" id="zIn" aria-label="Größer">+</button></span>
+        <span id="d3Bar" class="row" hidden><button class="btn sm" id="d3Draht" aria-pressed="true">Drahtgitter</button><button class="btn sm" id="d3Tiefe" aria-pressed="false">Mit Tiefe</button><button class="btn sm" id="d3Reset">⟲ Zurücksetzen</button></span>
       </div>
-      <div class="stage" id="stage">
-        <div class="sheet" id="sheet"><canvas id="cv"></canvas><canvas id="ov"></canvas></div>
+      <div class="vbody" id="vbody">
+        <div class="thumbs" id="thumbs" aria-label="Seiten"></div>
+        <div class="stage" id="stage"><div class="blaetter" id="blaetter"></div></div>
+        <div class="leer" id="leer" hidden>
+          <button class="up" id="upPdf" type="button"><span class="ext">PDF</span><b>Zeichnung hier hochladen</b><span class="muted">PDF hineinziehen oder klicken</span><span class="muted fmt">Auch mehrseitig, mehrere PDFs oder Bilder (PNG, JPG).</span></button>
+          <button class="up" id="upStep" type="button"><span class="ext">STEP</span><b>STEP oder STP hier hochladen</b><span class="muted">3D-Modell hineinziehen oder klicken</span><span class="muted fmt">Nur STEP (.step, .stp). Andere CAD-Formate bitte als STEP exportieren.</span></button>
+          <button class="up" id="upAbl" type="button"><span class="ext">ABLAUF</span><b>Bestehenden Ablauf hochladen</b><span class="muted">Arbeitsplan oder Werkzeugliste</span><span class="muted fmt">PDF, Bild, Excel oder CSV. Wird wie die Zeichnung geschwärzt.</span></button>
+          <input type="file" id="filePdf" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
+          <input type="file" id="fileStep" accept=".step,.stp,.p21" hidden>
+        </div>
+        <div class="v3d" id="v3d" hidden>
+          <canvas id="c3d"></canvas>
+          <div class="vcube" role="group" aria-label="Ansicht wählen"><button data-v="iso">Iso</button><button data-v="oben">Oben</button><button data-v="vorne">Vorne</button><button data-v="seite">Seite</button></div>
+          <div class="hud" role="group" aria-label="Maus"><button data-m="dreh" aria-pressed="true">Drehen</button><button data-m="pan" aria-pressed="false">Verschieben</button><button id="d3Plus" aria-label="Näher">+</button><button id="d3Minus" aria-label="Weiter weg">−</button></div>
+          <div class="info3d" id="info3d"></div>
+        </div>
       </div>
-      <div class="leer" id="leer" hidden>
-        <button class="up" id="upPdf" type="button"><span class="ext">PDF</span><b>Zeichnung hier hochladen</b><span class="muted">PDF hineinziehen oder klicken</span><span class="muted fmt">Auch mehrseitig, mehrere PDFs oder Bilder (PNG, JPG).</span></button>
-        <button class="up" id="upStep" type="button"><span class="ext">STEP</span><b>STEP oder STP hier hochladen</b><span class="muted">3D-Modell hineinziehen oder klicken</span><span class="muted fmt">Nur STEP (.step, .stp). Andere CAD-Formate bitte als STEP exportieren.</span></button>
-        <input type="file" id="filePdf" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
-        <input type="file" id="fileStep" accept=".step,.stp,.p21" hidden>
-      </div>
-      <canvas id="c3d" hidden></canvas>
       <div class="hint" id="vHint"></div>
     </section>
 
@@ -368,7 +415,7 @@ input.falsch { border-color: var(--bad); }
         <button class="btn pri big" id="claudeBtn">Prüfen und an Claude übergeben</button>
         <button class="btn big" id="dlAkt">Zeichnung (PDF) und STEP herunterladen</button>
         <p class="muted" id="claudeMode"></p>
-        <h3 class="mitT">Skills, die Claude dafür nutzt</h3>
+        <details class="dezent"><summary>So arbeitet Claude im Chat</summary>
         <ul class="skills">
           <li><b>drehfraes-bearbeitungsplan</b> Ablauf und Werkzeugliste</li>
           <li><b>walter-werkzeug-pruefen</b> Bezeichnungen und SAP auf walter-tools.com</li>
@@ -376,7 +423,7 @@ input.falsch { border-color: var(--bad); }
           <li><b>bearbeitung-gegen-step-pruefen</b> Gegenprüfung</li>
           <li><b>sandvik-fable-onlinehilfe</b> Sandvik-Claude zu Rate ziehen</li>
           <li><b>walter-projektliste-excel</b> Excel im Aufbau deiner Projektliste</li>
-        </ul>
+        </ul></details>
         <details><summary>Auftrag ansehen, der an Claude geht</summary><pre id="aufTxt"></pre></details>
         <button class="btn" data-go="4">Weiter zur Weiterbearbeitung</button>
       </div>
@@ -1602,7 +1649,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     FS.toast('Lese Ablauf …', 60000); await new Promise(r => setTimeout(r, 30));
     const fehler = [], vorher = S.pdf ? S.pdf.pages.length : 0;
     for (const f of fs) { try { await ladeAblauf(f); } catch (e) { console.error(e); fehler.push(f.name + ': ' + (e.message || e)); } }
-    if (S.pdf && S.pdf.pages.length > vorher) { S.ansicht = 'pdf'; S.page = vorher; S.fit = true; }
+    if (S.pdf && S.pdf.pages.length > vorher) { S.ansicht = 'pdf'; S.page = vorher; S.fit = true; S.scrollZu = true; }
     await alles(); $('toast').hidden = true;
     if (fehler.length) FS.toast('Nicht gelesen: ' + fehler.join(' · '), 9000);
     else FS.toast('Ablauf angehängt. In Schritt 2 wird er wie die Zeichnung geschwärzt.', 6000);
@@ -1625,7 +1672,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     const fehler = [], vorher = S.pdf ? S.pdf.pages.length : 0;
     for (const f of zs) { try { await ladeZeichnung(f); } catch (e) { console.error(e); fehler.push(f.name + ': ' + (e.message || e)); } }
     if (stp) { try { ladeStep(await stp.text(), stp.name); } catch (e) { console.error(e); fehler.push(stp.name + ': ' + (e.message || e)); } }
-    infoLesen(); if (!S.pdf && S.step) S.ansicht = 'step'; if (zs.length && S.pdf) { S.ansicht = 'pdf'; S.page = Math.min(vorher, S.pdf.pages.length - 1); S.fit = true; }
+    infoLesen(); if (!S.pdf && S.step) S.ansicht = 'step'; if (zs.length && S.pdf) { S.ansicht = 'pdf'; S.page = Math.min(vorher, S.pdf.pages.length - 1); S.fit = true; S.scrollZu = true; }
     await alles(); $('toast').hidden = true;
     if (fehler.length) { FS.toast('Nicht gelesen: ' + fehler.join(' · '), 9000); return; }
     if (stps.length > 1) FS.toast('Es geht nur ein STEP-Modell. Verwendet wird ' + stp.name + '.', 7000);
@@ -1670,74 +1717,147 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   const geaendert = () => { S.uebergeben = false; };          // nach jeder Änderung am Schwärzen gilt eine frühere Übergabe nicht mehr
   const aktivAuf = nr => S.boxes.filter(b => b.aktiv && b.page === nr).length;
 
-  /* ================= Ansicht ================= */
-  const cv = $('cv'), ov = $('ov');
+  /* ================= Ansicht: alle Blätter und der Ablauf untereinander zum Durchscrollen, links Vorschaubilder ================= */
+  const stage = $('stage'), blaetterEl = $('blaetter'), thumbsEl = $('thumbs');
+  let bauSchluessel = '', renderLauf = 0;
+  const seitenSkala = p => S.fit ? Math.max(0.2, (stage.clientWidth - 40) / p.w) : S.zoom;
   async function zeichne() {
-    const hat = !!S.pdf, hatS = !!S.step, pdfAn = S.ansicht === 'pdf';
+    const hat = !!S.pdf, hatS = !!S.step, pdfAn = S.ansicht !== 'step';
     const tPdf = pdfAn && !hat, tStep = (!pdfAn && !hatS) || (tPdf && !hatS);
-    $('leer').hidden = !(tPdf || tStep); $('upPdf').hidden = !tPdf; $('upStep').hidden = !tStep;
-    $('stage').hidden = !pdfAn || !hat; $('c3d').hidden = pdfAn || !hatS; $('vPdf').setAttribute('aria-pressed', pdfAn); $('vStep').setAttribute('aria-pressed', !pdfAn);
-    $('pgNav').hidden = !pdfAn || !hat || S.pdf.pages.length < 2; ['zOut', 'zFit', 'zIn'].forEach(i => { $(i).hidden = !pdfAn || !hat; });
-    if (!pdfAn) { if (hatS) zeichne3d(); hint(); return; }
-    if (!hat) { hint(); return; }
-    const p = S.pdf.pages[S.page];
-    if (S.fit) { const breit = $('stage').clientWidth - 22; S.zoom = Math.max(0.2, breit / p.w); }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    await FS.seiteRendern(p, S.zoom * dpr, cv);
-    cv.style.width = ov.style.width = Math.round(p.w * S.zoom) + 'px'; cv.style.height = ov.style.height = Math.round(p.h * S.zoom) + 'px';
-    ov.width = cv.width; ov.height = cv.height;
-    $('pgLbl').textContent = (p.art === 'ablauf' ? 'Ablauf · ' : '') + 'Seite ' + (S.page + 1) + ' von ' + S.pdf.pages.length;
-    overlay(); hint();
+    $('leer').hidden = !(tPdf || tStep); $('upPdf').hidden = !tPdf; $('upAbl').hidden = !tPdf; $('upStep').hidden = !tStep;
+    stage.hidden = thumbsEl.hidden = !pdfAn || !hat; $('v3d').hidden = pdfAn || !hatS;
+    $('vbody').classList.toggle('mitThumbs', pdfAn && hat && S.pdf.pages.length > 1);
+    $('pgNav').hidden = !pdfAn || !hat || S.pdf.pages.length < 2; $('zoomBar').hidden = !pdfAn || !hat; $('d3Bar').hidden = pdfAn || !hatS;
+    const na = aSeiten().length, nz = zSeiten().length;
+    $('vPdfN').textContent = nz ? ' ' + nz : ''; $('vAblN').textContent = na ? ' ' + na : '';
+    if (!pdfAn) { tabsZeigen(); if (hatS) { info3d(); zeichne3d(); } hint(); return; }
+    if (!hat) { blaetterEl.innerHTML = ''; thumbsEl.innerHTML = ''; bauSchluessel = ''; tabsZeigen(); hint(); return; }
+    const key = S.pdf.pages.map(p => p.datei + ':' + p.nr).join(',') + '|' + (S.fit ? 'fit' + stage.clientWidth : S.zoom.toFixed(3));
+    if (key !== bauSchluessel) await aufbauen(key); else alleOverlays();
+    if (S.scrollZu) { S.scrollZu = false; const el = blaetterEl.children[S.page]; if (el) stage.scrollTo({ top: el.offsetTop - 12, behavior: 'smooth' }); }
+    seiteMelden(); hint();
   }
-  function overlay(temp) {
-    if (!S.pdf) return; const p = S.pdf.pages[S.page], k = ov.width / p.w, c = ov.getContext('2d');
-    c.clearRect(0, 0, ov.width, ov.height);
-    S.boxes.filter(b => b.page === p.nr).forEach(b => {
-      if (b.aktiv) { c.fillStyle = '#000'; c.fillRect(b.x * k, b.y * k, b.w * k, b.h * k); }
-      else { c.setLineDash([5, 4]); c.lineWidth = 1.5; c.strokeStyle = '#d20a42'; c.strokeRect(b.x * k, b.y * k, b.w * k, b.h * k); c.setLineDash([]); }
-      if (S.selBox === b.id) { c.lineWidth = 3; c.strokeStyle = '#fcc300'; c.strokeRect(b.x * k - 2, b.y * k - 2, b.w * k + 4, b.h * k + 4); }
+  async function aufbauen(key) {
+    bauSchluessel = key; const lauf = ++renderLauf, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    blaetterEl.innerHTML = ''; thumbsEl.innerHTML = ''; let gruppe = '';
+    S.pdf.pages.forEach((p, i) => {
+      const art = p.art === 'ablauf' ? 'Ablauf' : 'Zeichnung';
+      if (art !== gruppe) { gruppe = art; thumbsEl.insertAdjacentHTML('beforeend', `<div class="tgrp">${art}</div>`); }
+      const k = seitenSkala(p), b = document.createElement('div'); b.className = 'blatt' + (p.art === 'ablauf' ? ' abl' : ''); b.dataset.i = i;
+      b.style.width = Math.round(p.w * k) + 'px'; b.style.height = Math.round(p.h * k) + 'px';
+      b.innerHTML = `<canvas class="cv"></canvas><canvas class="ov" data-i="${i}"></canvas><span class="pn"></span>`; blaetterEl.appendChild(b);
+      thumbsEl.insertAdjacentHTML('beforeend', `<button class="tb${p.art === 'ablauf' ? ' abl' : ''}" data-p="${i}" aria-label="${seitenName(p)}"><canvas></canvas><span>${p.art === 'ablauf' ? 'A' : ''}${p.nr}</span><b></b></button>`);
+    });
+    alleOverlays(true);
+    for (let i = 0; i < S.pdf.pages.length; i++) {                 // nacheinander rendern, sichtbare Seite zuerst wäre schöner, so bleibt es einfach
+      if (lauf !== renderLauf) return;
+      const p = S.pdf.pages[i], b = blaetterEl.children[i], cv = b.querySelector('.cv'), ov = b.querySelector('.ov'), k = seitenSkala(p);
+      await FS.seiteRendern(p, k * dpr, cv); if (lauf !== renderLauf) return;
+      cv.style.width = ov.style.width = b.style.width; cv.style.height = ov.style.height = b.style.height; ov.width = cv.width; ov.height = cv.height; overlay(i);
+      const t = thumbsEl.querySelector(`[data-p="${i}"] canvas`); if (t) { const tw = 120, th = Math.round(tw * p.h / p.w); t.width = tw; t.height = th; t.getContext('2d').drawImage(cv, 0, 0, tw, th); }
+    }
+  }
+  function alleOverlays(nurText) {
+    if (!S.pdf) return;
+    S.pdf.pages.forEach((p, i) => {
+      const b = blaetterEl.children[i]; if (!b) return; const n = aktivAuf(p.nr);
+      b.querySelector('.pn').textContent = `${seitenName(p)}${n ? ' · ' + stellen(n) + ' geschwärzt' : ''}`;
+      const t = thumbsEl.querySelector(`[data-p="${i}"] b`); if (t) { t.textContent = n || ''; t.parentNode.classList.toggle('leer', !n); }
+      if (!nurText) overlay(i);
+    });
+  }
+  function overlay(i, temp) {
+    if (!S.pdf) return; const b = blaetterEl.children[i]; if (!b) return; const ov = b.querySelector('.ov'), p = S.pdf.pages[i]; if (!ov.width) return;
+    const k = ov.width / p.w, c = ov.getContext('2d'); c.clearRect(0, 0, ov.width, ov.height);
+    S.boxes.filter(x => x.page === p.nr).forEach(x => {
+      if (x.aktiv) { c.fillStyle = '#000'; c.fillRect(x.x * k, x.y * k, x.w * k, x.h * k); }
+      else { c.setLineDash([5, 4]); c.lineWidth = 1.5; c.strokeStyle = '#ff375f'; c.strokeRect(x.x * k, x.y * k, x.w * k, x.h * k); c.setLineDash([]); }
+      if (S.selBox === x.id) { c.lineWidth = 3; c.strokeStyle = '#ffd60a'; c.strokeRect(x.x * k - 2, x.y * k - 2, x.w * k + 4, x.h * k + 4); }
     });
     if (temp) { c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(temp.x * k, temp.y * k, temp.w * k, temp.h * k); }
   }
+  function tabsZeigen() {
+    const st = S.ansicht === 'step', cur = S.pdf && S.pdf.pages[S.page], abl = !!cur && cur.art === 'ablauf';
+    $('vPdf').setAttribute('aria-pressed', !st && !abl); $('vAbl').setAttribute('aria-pressed', !st && abl); $('vStep').setAttribute('aria-pressed', st);
+    $('vAbl').disabled = !aSeiten().length; $('vPdf').disabled = !zSeiten().length && !!aSeiten().length;
+  }
+  function seiteMelden() {                                     // welche Seite gerade im Blick ist: Beschriftung, Vorschau, Reiter
+    if (!S.pdf) return; const p = S.pdf.pages[S.page]; if (!p) return;
+    $('pgLbl').textContent = (p.art === 'ablauf' ? 'Ablauf · ' : 'Blatt ') + (S.page + 1) + ' von ' + S.pdf.pages.length;
+    thumbsEl.querySelectorAll('.tb').forEach(t => t.classList.toggle('on', +t.dataset.p === S.page));
+    const on = thumbsEl.querySelector('.tb.on'); if (on && thumbsEl.scrollHeight > thumbsEl.clientHeight) { const r = on.offsetTop - thumbsEl.scrollTop; if (r < 0 || r > thumbsEl.clientHeight - 60) thumbsEl.scrollTop = on.offsetTop - 40; }
+    tabsZeigen();
+  }
+  let scrollT; stage.addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(() => {
+    const mitte = stage.scrollTop + stage.clientHeight * 0.35; let best = 0;
+    [...blaetterEl.children].forEach((b, i) => { if (b.offsetTop <= mitte) best = i; });
+    if (best !== S.page) { S.page = best; seiteMelden(); }
+  }, 60); });
+  thumbsEl.addEventListener('click', e => { const t = e.target.closest('[data-p]'); if (t) zuSeite(+t.dataset.p); });
   function hint() {
     const h = $('vHint');
     if (!S.pdf && !S.step) h.textContent = 'Die Dateien werden nur in diesem Browserfenster gelesen. Zum Ausprobieren gibt es rechts ein Beispiel.';
-    else if (S.ansicht === 'step') h.textContent = S.step ? 'Drahtmodell aus der STEP-Datei ohne Kundendaten. Ziehen dreht die Ansicht.' : 'Kein STEP-Modell geladen.';
+    else if (S.ansicht === 'step') h.textContent = S.step ? 'STEP-Modell ohne Kundendaten. Ziehen dreht, mit „Verschieben“ oder rechter Maustaste verschieben, Mausrad zoomt.' : 'Kein STEP-Modell geladen.';
     else if (!S.pdf) h.textContent = 'Noch keine Zeichnung geladen. Ohne Zeichnung fehlen Claude Passungen, Gewinde und Toleranzen.';
-    else if (S.schritt === 2) h.textContent = 'Mit der Maus ein Rechteck aufziehen, um zu schwärzen. Klick auf einen Balken schaltet ihn aus und wieder ein.';
+    else if (S.schritt === 2) h.textContent = 'Mit der Maus ein Rechteck aufziehen, um zu schwärzen. Klick auf einen Balken schaltet ihn aus und wieder ein. Alle Seiten liegen untereinander.';
     else h.textContent = 'Schwarze Balken zeigen, was beim Speichern und bei der Übergabe unkenntlich ist.';
-    $('sheet').classList.toggle('draw', S.schritt === 2);
+    blaetterEl.classList.toggle('draw', S.schritt === 2);
   }
-  // Rechtecke ziehen
+  // Rechtecke ziehen, auf jedem Blatt
   let drag = null;
-  const pos = e => { const r = ov.getBoundingClientRect(), p = S.pdf.pages[S.page]; return { x: (e.clientX - r.left) / r.width * p.w, y: (e.clientY - r.top) / r.height * p.h }; };
+  const pos = (e, ov, p) => { const r = ov.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * p.w, y: (e.clientY - r.top) / r.height * p.h }; };
   const rect = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
-  ov.addEventListener('pointerdown', e => { if (S.schritt !== 2 || !S.pdf) return; drag = { a: pos(e), moved: false }; ov.setPointerCapture(e.pointerId); e.preventDefault(); });
-  ov.addEventListener('pointermove', e => { if (!drag) return; const b = pos(e); drag.b = b; if (Math.abs(b.x - drag.a.x) + Math.abs(b.y - drag.a.y) > 4) drag.moved = true; if (drag.moved) overlay(rect(drag.a, b)); });
-  ov.addEventListener('pointerup', () => {
-    if (!drag) return; const d = drag; drag = null; const p = S.pdf.pages[S.page];
+  blaetterEl.addEventListener('pointerdown', e => {
+    const ov = e.target.closest('.ov'); if (!ov || S.schritt !== 2 || !S.pdf) return; const i = +ov.dataset.i, p = S.pdf.pages[i];
+    if (S.page !== i) { S.page = i; seiteMelden(); }
+    drag = { ov, i, p, a: pos(e, ov, p), moved: false }; ov.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  blaetterEl.addEventListener('pointermove', e => { if (!drag) return; const b = pos(e, drag.ov, drag.p); drag.b = b; if (Math.abs(b.x - drag.a.x) + Math.abs(b.y - drag.a.y) > 4) drag.moved = true; if (drag.moved) overlay(drag.i, rect(drag.a, b)); });
+  blaetterEl.addEventListener('pointerup', () => {
+    if (!drag) return; const d = drag; drag = null; const p = d.p;
     if (d.moved && d.b) { const r = rect(d.a, d.b); if (r.w > 3 && r.h > 3) { const b = addBox(p.nr, r.x, r.y, r.w, r.h, 'von Hand', 'manuell', 'Rechteck von Hand'); S.selBox = b.id; } }
     else { const hit = S.boxes.slice().reverse().find(b => b.page === p.nr && d.a.x >= b.x && d.a.x <= b.x + b.w && d.a.y >= b.y && d.a.y <= b.y + b.h); if (hit) { hit.aktiv = !hit.aktiv; S.selBox = hit.id; } }
-    geaendert(); listen(); overlay();
+    geaendert(); listen(); alleOverlays();
   });
 
-  // Drahtmodell
-  const c3 = $('c3d');
+  /* ---- 3D-Modell: drehen, verschieben, zoomen, feste Ansichten, wahlweise mit Tiefe ---- */
+  const c3 = $('c3d'), V3 = { zoom: 1, px: 0, py: 0, tiefe: false, modus: 'dreh' };
+  const ANSICHT = { iso: [-0.6, 1.05], oben: [0, 0.05], vorne: [0, Math.PI / 2], seite: [-Math.PI / 2, Math.PI / 2] };
   function zeichne3d() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2), W = c3.clientWidth, H = c3.clientHeight; if (!W) return;
     c3.width = W * dpr; c3.height = H * dpr; const c = c3.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
     if (!S.step) return;
-    const bb = S.step.bbox, ctr = bb.map(b => (b[0] + b[1]) / 2), rad = Math.hypot(...bb.map(b => (b[1] - b[0]) / 2)) || 1, sc = Math.min(W, H) * 0.45 / rad;
+    const bb = S.step.bbox, ctr = bb.map(b => (b[0] + b[1]) / 2), rad = Math.hypot(...bb.map(b => (b[1] - b[0]) / 2)) || 1, sc = Math.min(W, H) * 0.42 / rad * V3.zoom;
     const ca = Math.cos(S.rot.a), sa = Math.sin(S.rot.a), cb = Math.cos(S.rot.b), sb = Math.sin(S.rot.b);
-    const pj = p => { const x = p[0] - ctr[0], y = p[1] - ctr[1], z = p[2] - ctr[2], x1 = x * ca - y * sa, y1 = x * sa + y * ca; return [W / 2 + x1 * sc, H / 2 - (z * sb - y1 * cb) * sc]; };
-    c.lineWidth = 1; c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink'); c.beginPath();
-    S.step.draht.forEach(l => { l.forEach((p, i) => { const q = pj(p); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); });
-    c.stroke();
+    const pj = p => { const x = p[0] - ctr[0], y = p[1] - ctr[1], z = p[2] - ctr[2], x1 = x * ca - y * sa, y1 = x * sa + y * ca; return [W / 2 + V3.px + x1 * sc, H / 2 + V3.py - (z * sb - y1 * cb) * sc, (z * cb + y1 * sb) / rad]; };
+    const css = getComputedStyle(document.body), farbe = css.getPropertyValue('--step').trim() || '#fff';
+    const g = c.createRadialGradient(W / 2 + V3.px, H / 2 + V3.py, 0, W / 2 + V3.px, H / 2 + V3.py, rad * sc * 1.1);
+    g.addColorStop(0, 'color-mix(in srgb, ' + farbe + ' 14%, transparent)'); g.addColorStop(1, 'transparent');
+    try { c.fillStyle = g; c.fillRect(0, 0, W, H); } catch (e) { /* ohne Schein */ }
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    if (!V3.tiefe) { c.lineWidth = 1.1; c.strokeStyle = 'rgba(245,245,247,.88)'; c.beginPath(); S.step.draht.forEach(l => l.forEach((p, i) => { const q = pj(p); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); })); c.stroke(); return; }
+    const segs = []; S.step.draht.forEach(l => { for (let i = 1; i < l.length; i++) { const a = pj(l[i - 1]), b = pj(l[i]); segs.push([a, b, (a[2] + b[2]) / 2]); } });
+    segs.sort((a, b) => a[2] - b[2]);                          // hinten zuerst, vorne hell und kräftig
+    segs.forEach(s => { const t = Math.max(0, Math.min(1, (s[2] + 1) / 2)); c.strokeStyle = `rgba(245,245,247,${0.18 + 0.8 * t})`; c.lineWidth = 0.7 + 1.3 * t; c.beginPath(); c.moveTo(s[0][0], s[0][1]); c.lineTo(s[1][0], s[1][1]); c.stroke(); });
+  }
+  function info3d() {
+    if (!S.step) { $('info3d').hidden = true; return; } const st = S.step, nb = (st.bohrungen || []).reduce((a, b) => a + (b.n || 1), 0), ng = (st.bohrungen || []).filter(b => b.gewinde).reduce((a, b) => a + (b.n || 1), 0);
+    $('info3d').hidden = false; $('info3d').innerHTML = `<b>${esc(lokal ? 'Bauteil_anonym.step' : 'STEP ohne Kundendaten')}</b><br>${esc(st.rohteil || '')}${st.rohteil ? ' · ' : ''}${st.nFlaechen} Flächen<br>${nb} Bohrungen${ng ? ' · ' + ng + ' Gewinde' : ''}`;
   }
   let rdrag = null;
-  c3.addEventListener('pointerdown', e => { rdrag = { x: e.clientX, y: e.clientY }; c3.setPointerCapture(e.pointerId); });
-  c3.addEventListener('pointermove', e => { if (!rdrag) return; S.rot.a += (e.clientX - rdrag.x) * 0.01; S.rot.b = Math.max(0.05, Math.min(3.09, S.rot.b + (e.clientY - rdrag.y) * 0.01)); rdrag = { x: e.clientX, y: e.clientY }; zeichne3d(); });
-  c3.addEventListener('pointerup', () => { rdrag = null; });
+  c3.addEventListener('contextmenu', e => e.preventDefault());
+  c3.addEventListener('pointerdown', e => { rdrag = { x: e.clientX, y: e.clientY, pan: V3.modus === 'pan' || e.button === 2 || e.shiftKey }; c3.setPointerCapture(e.pointerId); c3.classList.add('zieht'); });
+  c3.addEventListener('pointermove', e => { if (!rdrag) return; const dx = e.clientX - rdrag.x, dy = e.clientY - rdrag.y;
+    if (rdrag.pan) { V3.px += dx; V3.py += dy; } else { S.rot.a += dx * 0.01; S.rot.b = Math.max(0.02, Math.min(3.12, S.rot.b + dy * 0.01)); }
+    rdrag.x = e.clientX; rdrag.y = e.clientY; zeichne3d(); });
+  c3.addEventListener('pointerup', () => { rdrag = null; c3.classList.remove('zieht'); });
+  c3.addEventListener('wheel', e => { e.preventDefault(); V3.zoom = Math.max(0.3, Math.min(8, V3.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); zeichne3d(); }, { passive: false });
+  document.querySelectorAll('.vcube [data-v]').forEach(b => b.addEventListener('click', () => { const v = ANSICHT[b.dataset.v]; S.rot.a = v[0]; S.rot.b = v[1]; zeichne3d(); }));
+  document.querySelectorAll('.hud [data-m]').forEach(b => b.addEventListener('click', () => { V3.modus = b.dataset.m; document.querySelectorAll('.hud [data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
+  $('d3Plus').onclick = () => { V3.zoom = Math.min(8, V3.zoom * 1.25); zeichne3d(); }; $('d3Minus').onclick = () => { V3.zoom = Math.max(0.3, V3.zoom / 1.25); zeichne3d(); };
+  const tiefeSetzen = t => { V3.tiefe = t; $('d3Draht').setAttribute('aria-pressed', !t); $('d3Tiefe').setAttribute('aria-pressed', t); zeichne3d(); };
+  $('d3Draht').onclick = () => tiefeSetzen(false); $('d3Tiefe').onclick = () => tiefeSetzen(true);
+  $('d3Reset').onclick = () => { Object.assign(V3, { zoom: 1, px: 0, py: 0 }); S.rot.a = ANSICHT.iso[0]; S.rot.b = ANSICHT.iso[1]; zeichne3d(); };
 
   /* ================= Listen ================= */
   const seiten = n => n + (n === 1 ? ' Seite' : ' Seiten'), stellen = n => n + (n === 1 ? ' Stelle' : ' Stellen');
@@ -1747,7 +1867,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     $('chipBsp').hidden = !S.beispiel;
     $('chipNet').textContent = S.uebergeben ? 'Dateien für Claude gespeichert' : lokal ? 'Lokal: diese Datei kann keine Verbindung aufbauen' : 'Lokal im Browser: nichts wird gesendet';
     $('chipNet').classList.toggle('sent', S.uebergeben);
-    [1, 2, 3, 4].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('pane' + i).hidden = S.schritt !== i; });
+    [1, 2, 3, 4].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('tab' + i).classList.toggle('done', S.schritt !== i && ((i < 3 && !!(S.pdf || S.step) && i < S.schritt) || (i === 3 && S.uebergeben))); $('pane' + i).hidden = S.schritt !== i; });
     // 1
     $('tab1s').textContent = np || na || S.step ? [np ? 'Zeichnung ' + seiten(np) : '', S.step ? 'STEP' : '', na ? 'Ablauf' : ''].filter(Boolean).join(' + ') : 'Zeichnung und STEP';
     $('files').innerHTML = S.dateien.map(d => `<li><span class="t${d.art === 'ablauf' ? ' abl' : ''}">${d.art === 'ablauf' ? 'ABLAUF' : /\.pdf$/i.test(d.name) ? 'PDF' : 'BILD'}</span><span class="n">${esc(d.name)}</span><span class="muted">${seiten(d.n)}</span><button class="x" data-z="${d.id}" aria-label="${esc(d.name)} entfernen" title="entfernen">×</button></li>`).join('')
@@ -1778,7 +1898,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     $('claudeBtn').disabled = !S.pdf && !S.stepAnon;
     $('claudeMode').textContent = 'Vor dem Speichern siehst du jede Seite und den ganzen Auftrag und musst alles freigeben. ' + (lokal ? 'Diese lokale Datei baut keine Verbindung auf.' : 'Der Scanner sendet selbst nichts.') + ' Den Chat öffnest du mit einem Klick und hängst die Dateien dort an.';
     const hatZ = zSeiten().length > 0, beide = hatZ && S.stepAnon, abl = aSeiten().length ? ' und Ablauf' : '';
-    $('dlAkt').disabled = !S.pdf && !S.stepAnon; $('dlAkt').textContent = beide ? 'Nur Zeichnung (PDF)' + abl + ' und STEP herunterladen' : hatZ ? 'Nur Zeichnung (PDF)' + abl + ' herunterladen' : S.stepAnon ? 'Nur STEP herunterladen' : 'Zeichnung (PDF) und STEP herunterladen';
+    $('dlAkt').disabled = !S.pdf && !S.stepAnon; $('dlAkt').textContent = beide || abl ? 'Nur Dateien herunterladen' : hatZ ? 'Nur Zeichnung (PDF) herunterladen' : S.stepAnon ? 'Nur STEP herunterladen' : 'Zeichnung (PDF) und STEP herunterladen';
     $('aufTxt').textContent = FS.gesamtAuftrag(S);
     // 4
     $('gpsTag').textContent = S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; $('gpsTag').classList.toggle('da', S.gpsBenutzt);
@@ -1831,7 +1951,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     const hat = !!(S.pdf || S.stepAnon);
     if (!dNeuBeruehrt) $('dNeu').checked = hat && !S.uebergeben;
     $('dNeu').disabled = !hat; if (!hat) $('dNeu').checked = false;
-    $('dNeuT').textContent = hat ? 'Aktuelle Zeichnung und STEP neu mitgeben (mit Freigabe wie in Schritt 3)' : 'Neue Zeichnung oder neues STEP mitgeben: zuerst in Schritt 1 hochladen und in Schritt 2 schwärzen';
+    $('dNeuT').textContent = hat ? 'Aktuelle ' + [zSeiten().length ? 'Zeichnung' : '', aSeiten().length ? 'Ablauf' : '', S.stepAnon ? 'STEP' : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' und $1') + ' neu mitgeben (mit Freigabe wie in Schritt 3)' : 'Neue Zeichnung oder neues STEP mitgeben: zuerst in Schritt 1 hochladen und in Schritt 2 schwärzen';
     const da = dVorhanden();                                  // Häkchen folgen dem, was es schon gibt, solange man sie nicht selbst setzt
     Object.keys(da).forEach(k => { const el = $('dZ' + k); if (!dZBeruehrt[k]) el.checked = !!da[k]; $('dZ' + k + 'S').textContent = da[k] ? '· ' + da[k] : '· noch nicht erstellt'; });
     S.dD = { text: $('dText').value, ziele: { excel: $('dZexcel').checked, ppt: $('dZppt').checked, cv: $('dZcv').checked }, neu: $('dNeu').checked };
@@ -1961,11 +2081,15 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   $('matZ').onchange = () => { S.zustand = $('matZ').value.trim(); listen(); }; $('iso').onchange = () => { S.iso = $('iso').value; matHint(); listen(); };
   $('dOk').onclick = () => { setMat($('dMat').value.trim(), $('dMatZ').value.trim()); store.set('mat', S.werkstoff); $('matDlg').hidden = true; listen(); };
   $('dSkip').onclick = () => { $('matDlg').hidden = true; };
-  $('vPdf').onclick = () => { S.ansicht = 'pdf'; zeichne(); }; $('vStep').onclick = () => { S.ansicht = 'step'; zeichne(); };
-  const zuSeite = i => { if (!S.pdf || i < 0 || i >= S.pdf.pages.length) return; S.page = i; S.ansicht = 'pdf'; alles(); };
+  const zuSeite = i => { if (!S.pdf || i < 0 || i >= S.pdf.pages.length) return; S.page = i; S.ansicht = 'pdf'; S.scrollZu = true; zeichne(); };
+  $('vPdf').onclick = () => { const i = S.pdf ? S.pdf.pages.findIndex(p => p.art !== 'ablauf') : -1; if (i >= 0) zuSeite(i); else { S.ansicht = 'pdf'; zeichne(); } };
+  $('vAbl').onclick = () => { const i = S.pdf ? S.pdf.pages.findIndex(p => p.art === 'ablauf') : -1; if (i >= 0) zuSeite(i); };
+  $('vStep').onclick = () => { S.ansicht = 'step'; zeichne(); };
+  $('upAbl').onclick = () => $('fileAbl').click();
   $('pgPrev').onclick = () => zuSeite(S.page - 1); $('pgNext').onclick = () => zuSeite(S.page + 1);
   $('pgList').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) zuSeite(+b.dataset.p); });
-  $('zIn').onclick = () => { S.fit = false; S.zoom = Math.min(6, S.zoom * 1.3); zeichne(); }; $('zOut').onclick = () => { S.fit = false; S.zoom = Math.max(0.15, S.zoom / 1.3); zeichne(); }; $('zFit').onclick = () => { S.fit = true; zeichne(); };
+  const zoomStart = () => { if (S.fit && S.pdf) { S.zoom = seitenSkala(S.pdf.pages[S.page] || S.pdf.pages[0]); S.fit = false; } };
+  $('zIn').onclick = () => { zoomStart(); S.zoom = Math.min(6, S.zoom * 1.25); S.scrollZu = true; zeichne(); }; $('zOut').onclick = () => { zoomStart(); S.zoom = Math.max(0.15, S.zoom / 1.25); S.scrollZu = true; zeichne(); }; $('zFit').onclick = () => { S.fit = true; zeichne(); };
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(zeichne, 150); });
   $('bFeld').onclick = () => { if (S.pdf) schriftfeld(); };
   $('bAuto').onclick = () => { if (!S.pdf) return; store.set('begriffe', $('begriffe').value); autoBoxen(S.pdf.pages); geaendert(); alles(); };
@@ -1973,7 +2097,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   $('bKeine').onclick = () => { S.boxes.forEach(b => { b.aktiv = false; }); geaendert(); alles(); };
   $('blist').addEventListener('click', e => {
     const li = e.target.closest('li[data-id]'); if (!li) return; const b = S.boxes.find(x => x.id === +li.dataset.id); if (!b) return;
-    if (e.target.matches('input')) { b.aktiv = e.target.checked; geaendert(); } else if (e.target.matches('.x')) { S.boxes.splice(S.boxes.indexOf(b), 1); geaendert(); } else { S.selBox = b.id; if (S.pdf && S.page !== b.page - 1) S.page = b.page - 1; S.ansicht = 'pdf'; }
+    if (e.target.matches('input')) { b.aktiv = e.target.checked; geaendert(); } else if (e.target.matches('.x')) { S.boxes.splice(S.boxes.indexOf(b), 1); geaendert(); } else { S.selBox = b.id; if (S.pdf && S.page !== b.page - 1) S.page = b.page - 1; S.ansicht = 'pdf'; S.scrollZu = true; }
     alles();
   });
   $('xPdf').onclick = async () => { const n = await dateienSpeichern(true); FS.toast(n.length ? 'Gespeichert: ' + n.join(', ') + '. Die PDFs enthalten nur noch Bilder, keinen Text.' : 'Es wurde nichts gespeichert.', 7000); };

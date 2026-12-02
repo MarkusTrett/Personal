@@ -1,39 +1,48 @@
 <div class="wrap">
   <header class="top">
+    <span class="marke" aria-hidden="true"></span>
     <h1>SKORTOOL</h1>
     <span class="chip" id="chipNet">Lokal: nichts verlässt diesen PC</span>
     <span class="chip bsp" id="chipBsp" hidden>Beispiel mit erfundenen Daten</span>
     <span class="sp"></span>
-    <span class="muted" id="ver"></span>
+    <span class="muted ver" id="ver"></span>
+    <nav class="steps" role="tablist" aria-label="Schritte">
+      <button role="tab" data-step="1" id="tab1"><span class="no">1</span><span class="nm">Hochladen<small id="tab1s">Zeichnung und STEP</small></span></button>
+      <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span class="nm">Schwärzen<small id="tab2s">Kundendaten entfernen</small></span></button>
+      <button role="tab" data-step="3" id="tab3"><span class="no">3</span><span class="nm">An Claude<small id="tab3s">Angaben und Übergabe</small></span></button>
+      <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span class="nm">Weiterbearbeitung<small id="tab4s">PPT, GPS, CutView, Umarbeiten</small></span></button>
+    </nav>
   </header>
-
-  <nav class="steps" role="tablist" aria-label="Schritte">
-    <button role="tab" data-step="1" id="tab1"><span class="no">1</span><span>Hochladen<small id="tab1s">Zeichnung und STEP</small></span></button>
-    <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span>Schwärzen<small id="tab2s">Kundendaten entfernen</small></span></button>
-    <button role="tab" data-step="3" id="tab3"><span class="no">3</span><span>An Claude<small id="tab3s">Angaben und Übergabe</small></span></button>
-    <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Weiterbearbeitung<small id="tab4s">PPT, GPS, CutView, Umarbeiten</small></span></button>
-  </nav>
+  <div class="glow" aria-hidden="true"><i></i></div>
 
   <main class="work">
-    <section class="viewer" aria-label="Zeichnung">
+    <section class="viewer" aria-label="Zeichnung, Ablauf und 3D-Modell">
       <div class="vbar">
         <div class="seg" role="group" aria-label="Ansicht">
-          <button id="vPdf" aria-pressed="true">Zeichnung</button><button id="vStep" aria-pressed="false">Modell</button>
+          <button id="vPdf" aria-pressed="true">Zeichnung<em id="vPdfN"></em></button><button id="vAbl" aria-pressed="false">Ablauf<em id="vAblN"></em></button><button id="vStep" aria-pressed="false">3D-Modell</button>
         </div>
-        <span id="pgNav" class="row"><button class="btn sm" id="pgPrev" aria-label="Vorige Seite">‹</button><span class="mono" id="pgLbl">1/1</span><button class="btn sm" id="pgNext" aria-label="Nächste Seite">›</button></span>
         <span class="sp"></span>
-        <button class="btn sm" id="zOut" aria-label="Kleiner">−</button><button class="btn sm" id="zFit">Einpassen</button><button class="btn sm" id="zIn" aria-label="Größer">+</button>
+        <span id="pgNav" class="row"><button class="btn sm" id="pgPrev" aria-label="Vorige Seite">‹</button><span class="pglbl" id="pgLbl">1/1</span><button class="btn sm" id="pgNext" aria-label="Nächste Seite">›</button></span>
+        <span id="zoomBar" class="row"><button class="btn sm" id="zOut" aria-label="Kleiner">−</button><button class="btn sm" id="zFit">Breite</button><button class="btn sm" id="zIn" aria-label="Größer">+</button></span>
+        <span id="d3Bar" class="row" hidden><button class="btn sm" id="d3Draht" aria-pressed="true">Drahtgitter</button><button class="btn sm" id="d3Tiefe" aria-pressed="false">Mit Tiefe</button><button class="btn sm" id="d3Reset">⟲ Zurücksetzen</button></span>
       </div>
-      <div class="stage" id="stage">
-        <div class="sheet" id="sheet"><canvas id="cv"></canvas><canvas id="ov"></canvas></div>
+      <div class="vbody" id="vbody">
+        <div class="thumbs" id="thumbs" aria-label="Seiten"></div>
+        <div class="stage" id="stage"><div class="blaetter" id="blaetter"></div></div>
+        <div class="leer" id="leer" hidden>
+          <button class="up" id="upPdf" type="button"><span class="ext">PDF</span><b>Zeichnung hier hochladen</b><span class="muted">PDF hineinziehen oder klicken</span><span class="muted fmt">Auch mehrseitig, mehrere PDFs oder Bilder (PNG, JPG).</span></button>
+          <button class="up" id="upStep" type="button"><span class="ext">STEP</span><b>STEP oder STP hier hochladen</b><span class="muted">3D-Modell hineinziehen oder klicken</span><span class="muted fmt">Nur STEP (.step, .stp). Andere CAD-Formate bitte als STEP exportieren.</span></button>
+          <button class="up" id="upAbl" type="button"><span class="ext">ABLAUF</span><b>Bestehenden Ablauf hochladen</b><span class="muted">Arbeitsplan oder Werkzeugliste</span><span class="muted fmt">PDF, Bild, Excel oder CSV. Wird wie die Zeichnung geschwärzt.</span></button>
+          <input type="file" id="filePdf" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
+          <input type="file" id="fileStep" accept=".step,.stp,.p21" hidden>
+        </div>
+        <div class="v3d" id="v3d" hidden>
+          <canvas id="c3d"></canvas>
+          <div class="vcube" role="group" aria-label="Ansicht wählen"><button data-v="iso">Iso</button><button data-v="oben">Oben</button><button data-v="vorne">Vorne</button><button data-v="seite">Seite</button></div>
+          <div class="hud" role="group" aria-label="Maus"><button data-m="dreh" aria-pressed="true">Drehen</button><button data-m="pan" aria-pressed="false">Verschieben</button><button id="d3Plus" aria-label="Näher">+</button><button id="d3Minus" aria-label="Weiter weg">−</button></div>
+          <div class="info3d" id="info3d"></div>
+        </div>
       </div>
-      <div class="leer" id="leer" hidden>
-        <button class="up" id="upPdf" type="button"><span class="ext">PDF</span><b>Zeichnung hier hochladen</b><span class="muted">PDF hineinziehen oder klicken</span><span class="muted fmt">Auch mehrseitig, mehrere PDFs oder Bilder (PNG, JPG).</span></button>
-        <button class="up" id="upStep" type="button"><span class="ext">STEP</span><b>STEP oder STP hier hochladen</b><span class="muted">3D-Modell hineinziehen oder klicken</span><span class="muted fmt">Nur STEP (.step, .stp). Andere CAD-Formate bitte als STEP exportieren.</span></button>
-        <input type="file" id="filePdf" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
-        <input type="file" id="fileStep" accept=".step,.stp,.p21" hidden>
-      </div>
-      <canvas id="c3d" hidden></canvas>
       <div class="hint" id="vHint"></div>
     </section>
 
@@ -121,7 +130,7 @@
         <button class="btn pri big" id="claudeBtn">Prüfen und an Claude übergeben</button>
         <button class="btn big" id="dlAkt">Zeichnung (PDF) und STEP herunterladen</button>
         <p class="muted" id="claudeMode"></p>
-        <h3 class="mitT">Skills, die Claude dafür nutzt</h3>
+        <details class="dezent"><summary>So arbeitet Claude im Chat</summary>
         <ul class="skills">
           <li><b>drehfraes-bearbeitungsplan</b> Ablauf und Werkzeugliste</li>
           <li><b>walter-werkzeug-pruefen</b> Bezeichnungen und SAP auf walter-tools.com</li>
@@ -129,7 +138,7 @@
           <li><b>bearbeitung-gegen-step-pruefen</b> Gegenprüfung</li>
           <li><b>sandvik-fable-onlinehilfe</b> Sandvik-Claude zu Rate ziehen</li>
           <li><b>walter-projektliste-excel</b> Excel im Aufbau deiner Projektliste</li>
-        </ul>
+        </ul></details>
         <details><summary>Auftrag ansehen, der an Claude geht</summary><pre id="aufTxt"></pre></details>
         <button class="btn" data-go="4">Weiter zur Weiterbearbeitung</button>
       </div>

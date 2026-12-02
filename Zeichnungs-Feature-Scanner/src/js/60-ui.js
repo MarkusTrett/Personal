@@ -50,7 +50,7 @@
     FS.toast('Lese Ablauf …', 60000); await new Promise(r => setTimeout(r, 30));
     const fehler = [], vorher = S.pdf ? S.pdf.pages.length : 0;
     for (const f of fs) { try { await ladeAblauf(f); } catch (e) { console.error(e); fehler.push(f.name + ': ' + (e.message || e)); } }
-    if (S.pdf && S.pdf.pages.length > vorher) { S.ansicht = 'pdf'; S.page = vorher; S.fit = true; }
+    if (S.pdf && S.pdf.pages.length > vorher) { S.ansicht = 'pdf'; S.page = vorher; S.fit = true; S.scrollZu = true; }
     await alles(); $('toast').hidden = true;
     if (fehler.length) FS.toast('Nicht gelesen: ' + fehler.join(' · '), 9000);
     else FS.toast('Ablauf angehängt. In Schritt 2 wird er wie die Zeichnung geschwärzt.', 6000);
@@ -73,7 +73,7 @@
     const fehler = [], vorher = S.pdf ? S.pdf.pages.length : 0;
     for (const f of zs) { try { await ladeZeichnung(f); } catch (e) { console.error(e); fehler.push(f.name + ': ' + (e.message || e)); } }
     if (stp) { try { ladeStep(await stp.text(), stp.name); } catch (e) { console.error(e); fehler.push(stp.name + ': ' + (e.message || e)); } }
-    infoLesen(); if (!S.pdf && S.step) S.ansicht = 'step'; if (zs.length && S.pdf) { S.ansicht = 'pdf'; S.page = Math.min(vorher, S.pdf.pages.length - 1); S.fit = true; }
+    infoLesen(); if (!S.pdf && S.step) S.ansicht = 'step'; if (zs.length && S.pdf) { S.ansicht = 'pdf'; S.page = Math.min(vorher, S.pdf.pages.length - 1); S.fit = true; S.scrollZu = true; }
     await alles(); $('toast').hidden = true;
     if (fehler.length) { FS.toast('Nicht gelesen: ' + fehler.join(' · '), 9000); return; }
     if (stps.length > 1) FS.toast('Es geht nur ein STEP-Modell. Verwendet wird ' + stp.name + '.', 7000);
@@ -118,74 +118,147 @@
   const geaendert = () => { S.uebergeben = false; };          // nach jeder Änderung am Schwärzen gilt eine frühere Übergabe nicht mehr
   const aktivAuf = nr => S.boxes.filter(b => b.aktiv && b.page === nr).length;
 
-  /* ================= Ansicht ================= */
-  const cv = $('cv'), ov = $('ov');
+  /* ================= Ansicht: alle Blätter und der Ablauf untereinander zum Durchscrollen, links Vorschaubilder ================= */
+  const stage = $('stage'), blaetterEl = $('blaetter'), thumbsEl = $('thumbs');
+  let bauSchluessel = '', renderLauf = 0;
+  const seitenSkala = p => S.fit ? Math.max(0.2, (stage.clientWidth - 40) / p.w) : S.zoom;
   async function zeichne() {
-    const hat = !!S.pdf, hatS = !!S.step, pdfAn = S.ansicht === 'pdf';
+    const hat = !!S.pdf, hatS = !!S.step, pdfAn = S.ansicht !== 'step';
     const tPdf = pdfAn && !hat, tStep = (!pdfAn && !hatS) || (tPdf && !hatS);
-    $('leer').hidden = !(tPdf || tStep); $('upPdf').hidden = !tPdf; $('upStep').hidden = !tStep;
-    $('stage').hidden = !pdfAn || !hat; $('c3d').hidden = pdfAn || !hatS; $('vPdf').setAttribute('aria-pressed', pdfAn); $('vStep').setAttribute('aria-pressed', !pdfAn);
-    $('pgNav').hidden = !pdfAn || !hat || S.pdf.pages.length < 2; ['zOut', 'zFit', 'zIn'].forEach(i => { $(i).hidden = !pdfAn || !hat; });
-    if (!pdfAn) { if (hatS) zeichne3d(); hint(); return; }
-    if (!hat) { hint(); return; }
-    const p = S.pdf.pages[S.page];
-    if (S.fit) { const breit = $('stage').clientWidth - 22; S.zoom = Math.max(0.2, breit / p.w); }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    await FS.seiteRendern(p, S.zoom * dpr, cv);
-    cv.style.width = ov.style.width = Math.round(p.w * S.zoom) + 'px'; cv.style.height = ov.style.height = Math.round(p.h * S.zoom) + 'px';
-    ov.width = cv.width; ov.height = cv.height;
-    $('pgLbl').textContent = (p.art === 'ablauf' ? 'Ablauf · ' : '') + 'Seite ' + (S.page + 1) + ' von ' + S.pdf.pages.length;
-    overlay(); hint();
+    $('leer').hidden = !(tPdf || tStep); $('upPdf').hidden = !tPdf; $('upAbl').hidden = !tPdf; $('upStep').hidden = !tStep;
+    stage.hidden = thumbsEl.hidden = !pdfAn || !hat; $('v3d').hidden = pdfAn || !hatS;
+    $('vbody').classList.toggle('mitThumbs', pdfAn && hat && S.pdf.pages.length > 1);
+    $('pgNav').hidden = !pdfAn || !hat || S.pdf.pages.length < 2; $('zoomBar').hidden = !pdfAn || !hat; $('d3Bar').hidden = pdfAn || !hatS;
+    const na = aSeiten().length, nz = zSeiten().length;
+    $('vPdfN').textContent = nz ? ' ' + nz : ''; $('vAblN').textContent = na ? ' ' + na : '';
+    if (!pdfAn) { tabsZeigen(); if (hatS) { info3d(); zeichne3d(); } hint(); return; }
+    if (!hat) { blaetterEl.innerHTML = ''; thumbsEl.innerHTML = ''; bauSchluessel = ''; tabsZeigen(); hint(); return; }
+    const key = S.pdf.pages.map(p => p.datei + ':' + p.nr).join(',') + '|' + (S.fit ? 'fit' + stage.clientWidth : S.zoom.toFixed(3));
+    if (key !== bauSchluessel) await aufbauen(key); else alleOverlays();
+    if (S.scrollZu) { S.scrollZu = false; const el = blaetterEl.children[S.page]; if (el) stage.scrollTo({ top: el.offsetTop - 12, behavior: 'smooth' }); }
+    seiteMelden(); hint();
   }
-  function overlay(temp) {
-    if (!S.pdf) return; const p = S.pdf.pages[S.page], k = ov.width / p.w, c = ov.getContext('2d');
-    c.clearRect(0, 0, ov.width, ov.height);
-    S.boxes.filter(b => b.page === p.nr).forEach(b => {
-      if (b.aktiv) { c.fillStyle = '#000'; c.fillRect(b.x * k, b.y * k, b.w * k, b.h * k); }
-      else { c.setLineDash([5, 4]); c.lineWidth = 1.5; c.strokeStyle = '#d20a42'; c.strokeRect(b.x * k, b.y * k, b.w * k, b.h * k); c.setLineDash([]); }
-      if (S.selBox === b.id) { c.lineWidth = 3; c.strokeStyle = '#fcc300'; c.strokeRect(b.x * k - 2, b.y * k - 2, b.w * k + 4, b.h * k + 4); }
+  async function aufbauen(key) {
+    bauSchluessel = key; const lauf = ++renderLauf, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    blaetterEl.innerHTML = ''; thumbsEl.innerHTML = ''; let gruppe = '';
+    S.pdf.pages.forEach((p, i) => {
+      const art = p.art === 'ablauf' ? 'Ablauf' : 'Zeichnung';
+      if (art !== gruppe) { gruppe = art; thumbsEl.insertAdjacentHTML('beforeend', `<div class="tgrp">${art}</div>`); }
+      const k = seitenSkala(p), b = document.createElement('div'); b.className = 'blatt' + (p.art === 'ablauf' ? ' abl' : ''); b.dataset.i = i;
+      b.style.width = Math.round(p.w * k) + 'px'; b.style.height = Math.round(p.h * k) + 'px';
+      b.innerHTML = `<canvas class="cv"></canvas><canvas class="ov" data-i="${i}"></canvas><span class="pn"></span>`; blaetterEl.appendChild(b);
+      thumbsEl.insertAdjacentHTML('beforeend', `<button class="tb${p.art === 'ablauf' ? ' abl' : ''}" data-p="${i}" aria-label="${seitenName(p)}"><canvas></canvas><span>${p.art === 'ablauf' ? 'A' : ''}${p.nr}</span><b></b></button>`);
+    });
+    alleOverlays(true);
+    for (let i = 0; i < S.pdf.pages.length; i++) {                 // nacheinander rendern, sichtbare Seite zuerst wäre schöner, so bleibt es einfach
+      if (lauf !== renderLauf) return;
+      const p = S.pdf.pages[i], b = blaetterEl.children[i], cv = b.querySelector('.cv'), ov = b.querySelector('.ov'), k = seitenSkala(p);
+      await FS.seiteRendern(p, k * dpr, cv); if (lauf !== renderLauf) return;
+      cv.style.width = ov.style.width = b.style.width; cv.style.height = ov.style.height = b.style.height; ov.width = cv.width; ov.height = cv.height; overlay(i);
+      const t = thumbsEl.querySelector(`[data-p="${i}"] canvas`); if (t) { const tw = 120, th = Math.round(tw * p.h / p.w); t.width = tw; t.height = th; t.getContext('2d').drawImage(cv, 0, 0, tw, th); }
+    }
+  }
+  function alleOverlays(nurText) {
+    if (!S.pdf) return;
+    S.pdf.pages.forEach((p, i) => {
+      const b = blaetterEl.children[i]; if (!b) return; const n = aktivAuf(p.nr);
+      b.querySelector('.pn').textContent = `${seitenName(p)}${n ? ' · ' + stellen(n) + ' geschwärzt' : ''}`;
+      const t = thumbsEl.querySelector(`[data-p="${i}"] b`); if (t) { t.textContent = n || ''; t.parentNode.classList.toggle('leer', !n); }
+      if (!nurText) overlay(i);
+    });
+  }
+  function overlay(i, temp) {
+    if (!S.pdf) return; const b = blaetterEl.children[i]; if (!b) return; const ov = b.querySelector('.ov'), p = S.pdf.pages[i]; if (!ov.width) return;
+    const k = ov.width / p.w, c = ov.getContext('2d'); c.clearRect(0, 0, ov.width, ov.height);
+    S.boxes.filter(x => x.page === p.nr).forEach(x => {
+      if (x.aktiv) { c.fillStyle = '#000'; c.fillRect(x.x * k, x.y * k, x.w * k, x.h * k); }
+      else { c.setLineDash([5, 4]); c.lineWidth = 1.5; c.strokeStyle = '#ff375f'; c.strokeRect(x.x * k, x.y * k, x.w * k, x.h * k); c.setLineDash([]); }
+      if (S.selBox === x.id) { c.lineWidth = 3; c.strokeStyle = '#ffd60a'; c.strokeRect(x.x * k - 2, x.y * k - 2, x.w * k + 4, x.h * k + 4); }
     });
     if (temp) { c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(temp.x * k, temp.y * k, temp.w * k, temp.h * k); }
   }
+  function tabsZeigen() {
+    const st = S.ansicht === 'step', cur = S.pdf && S.pdf.pages[S.page], abl = !!cur && cur.art === 'ablauf';
+    $('vPdf').setAttribute('aria-pressed', !st && !abl); $('vAbl').setAttribute('aria-pressed', !st && abl); $('vStep').setAttribute('aria-pressed', st);
+    $('vAbl').disabled = !aSeiten().length; $('vPdf').disabled = !zSeiten().length && !!aSeiten().length;
+  }
+  function seiteMelden() {                                     // welche Seite gerade im Blick ist: Beschriftung, Vorschau, Reiter
+    if (!S.pdf) return; const p = S.pdf.pages[S.page]; if (!p) return;
+    $('pgLbl').textContent = (p.art === 'ablauf' ? 'Ablauf · ' : 'Blatt ') + (S.page + 1) + ' von ' + S.pdf.pages.length;
+    thumbsEl.querySelectorAll('.tb').forEach(t => t.classList.toggle('on', +t.dataset.p === S.page));
+    const on = thumbsEl.querySelector('.tb.on'); if (on && thumbsEl.scrollHeight > thumbsEl.clientHeight) { const r = on.offsetTop - thumbsEl.scrollTop; if (r < 0 || r > thumbsEl.clientHeight - 60) thumbsEl.scrollTop = on.offsetTop - 40; }
+    tabsZeigen();
+  }
+  let scrollT; stage.addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(() => {
+    const mitte = stage.scrollTop + stage.clientHeight * 0.35; let best = 0;
+    [...blaetterEl.children].forEach((b, i) => { if (b.offsetTop <= mitte) best = i; });
+    if (best !== S.page) { S.page = best; seiteMelden(); }
+  }, 60); });
+  thumbsEl.addEventListener('click', e => { const t = e.target.closest('[data-p]'); if (t) zuSeite(+t.dataset.p); });
   function hint() {
     const h = $('vHint');
     if (!S.pdf && !S.step) h.textContent = 'Die Dateien werden nur in diesem Browserfenster gelesen. Zum Ausprobieren gibt es rechts ein Beispiel.';
-    else if (S.ansicht === 'step') h.textContent = S.step ? 'Drahtmodell aus der STEP-Datei ohne Kundendaten. Ziehen dreht die Ansicht.' : 'Kein STEP-Modell geladen.';
+    else if (S.ansicht === 'step') h.textContent = S.step ? 'STEP-Modell ohne Kundendaten. Ziehen dreht, mit „Verschieben“ oder rechter Maustaste verschieben, Mausrad zoomt.' : 'Kein STEP-Modell geladen.';
     else if (!S.pdf) h.textContent = 'Noch keine Zeichnung geladen. Ohne Zeichnung fehlen Claude Passungen, Gewinde und Toleranzen.';
-    else if (S.schritt === 2) h.textContent = 'Mit der Maus ein Rechteck aufziehen, um zu schwärzen. Klick auf einen Balken schaltet ihn aus und wieder ein.';
+    else if (S.schritt === 2) h.textContent = 'Mit der Maus ein Rechteck aufziehen, um zu schwärzen. Klick auf einen Balken schaltet ihn aus und wieder ein. Alle Seiten liegen untereinander.';
     else h.textContent = 'Schwarze Balken zeigen, was beim Speichern und bei der Übergabe unkenntlich ist.';
-    $('sheet').classList.toggle('draw', S.schritt === 2);
+    blaetterEl.classList.toggle('draw', S.schritt === 2);
   }
-  // Rechtecke ziehen
+  // Rechtecke ziehen, auf jedem Blatt
   let drag = null;
-  const pos = e => { const r = ov.getBoundingClientRect(), p = S.pdf.pages[S.page]; return { x: (e.clientX - r.left) / r.width * p.w, y: (e.clientY - r.top) / r.height * p.h }; };
+  const pos = (e, ov, p) => { const r = ov.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * p.w, y: (e.clientY - r.top) / r.height * p.h }; };
   const rect = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
-  ov.addEventListener('pointerdown', e => { if (S.schritt !== 2 || !S.pdf) return; drag = { a: pos(e), moved: false }; ov.setPointerCapture(e.pointerId); e.preventDefault(); });
-  ov.addEventListener('pointermove', e => { if (!drag) return; const b = pos(e); drag.b = b; if (Math.abs(b.x - drag.a.x) + Math.abs(b.y - drag.a.y) > 4) drag.moved = true; if (drag.moved) overlay(rect(drag.a, b)); });
-  ov.addEventListener('pointerup', () => {
-    if (!drag) return; const d = drag; drag = null; const p = S.pdf.pages[S.page];
+  blaetterEl.addEventListener('pointerdown', e => {
+    const ov = e.target.closest('.ov'); if (!ov || S.schritt !== 2 || !S.pdf) return; const i = +ov.dataset.i, p = S.pdf.pages[i];
+    if (S.page !== i) { S.page = i; seiteMelden(); }
+    drag = { ov, i, p, a: pos(e, ov, p), moved: false }; ov.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  blaetterEl.addEventListener('pointermove', e => { if (!drag) return; const b = pos(e, drag.ov, drag.p); drag.b = b; if (Math.abs(b.x - drag.a.x) + Math.abs(b.y - drag.a.y) > 4) drag.moved = true; if (drag.moved) overlay(drag.i, rect(drag.a, b)); });
+  blaetterEl.addEventListener('pointerup', () => {
+    if (!drag) return; const d = drag; drag = null; const p = d.p;
     if (d.moved && d.b) { const r = rect(d.a, d.b); if (r.w > 3 && r.h > 3) { const b = addBox(p.nr, r.x, r.y, r.w, r.h, 'von Hand', 'manuell', 'Rechteck von Hand'); S.selBox = b.id; } }
     else { const hit = S.boxes.slice().reverse().find(b => b.page === p.nr && d.a.x >= b.x && d.a.x <= b.x + b.w && d.a.y >= b.y && d.a.y <= b.y + b.h); if (hit) { hit.aktiv = !hit.aktiv; S.selBox = hit.id; } }
-    geaendert(); listen(); overlay();
+    geaendert(); listen(); alleOverlays();
   });
 
-  // Drahtmodell
-  const c3 = $('c3d');
+  /* ---- 3D-Modell: drehen, verschieben, zoomen, feste Ansichten, wahlweise mit Tiefe ---- */
+  const c3 = $('c3d'), V3 = { zoom: 1, px: 0, py: 0, tiefe: false, modus: 'dreh' };
+  const ANSICHT = { iso: [-0.6, 1.05], oben: [0, 0.05], vorne: [0, Math.PI / 2], seite: [-Math.PI / 2, Math.PI / 2] };
   function zeichne3d() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2), W = c3.clientWidth, H = c3.clientHeight; if (!W) return;
     c3.width = W * dpr; c3.height = H * dpr; const c = c3.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
     if (!S.step) return;
-    const bb = S.step.bbox, ctr = bb.map(b => (b[0] + b[1]) / 2), rad = Math.hypot(...bb.map(b => (b[1] - b[0]) / 2)) || 1, sc = Math.min(W, H) * 0.45 / rad;
+    const bb = S.step.bbox, ctr = bb.map(b => (b[0] + b[1]) / 2), rad = Math.hypot(...bb.map(b => (b[1] - b[0]) / 2)) || 1, sc = Math.min(W, H) * 0.42 / rad * V3.zoom;
     const ca = Math.cos(S.rot.a), sa = Math.sin(S.rot.a), cb = Math.cos(S.rot.b), sb = Math.sin(S.rot.b);
-    const pj = p => { const x = p[0] - ctr[0], y = p[1] - ctr[1], z = p[2] - ctr[2], x1 = x * ca - y * sa, y1 = x * sa + y * ca; return [W / 2 + x1 * sc, H / 2 - (z * sb - y1 * cb) * sc]; };
-    c.lineWidth = 1; c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink'); c.beginPath();
-    S.step.draht.forEach(l => { l.forEach((p, i) => { const q = pj(p); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); });
-    c.stroke();
+    const pj = p => { const x = p[0] - ctr[0], y = p[1] - ctr[1], z = p[2] - ctr[2], x1 = x * ca - y * sa, y1 = x * sa + y * ca; return [W / 2 + V3.px + x1 * sc, H / 2 + V3.py - (z * sb - y1 * cb) * sc, (z * cb + y1 * sb) / rad]; };
+    const css = getComputedStyle(document.body), farbe = css.getPropertyValue('--step').trim() || '#fff';
+    const g = c.createRadialGradient(W / 2 + V3.px, H / 2 + V3.py, 0, W / 2 + V3.px, H / 2 + V3.py, rad * sc * 1.1);
+    g.addColorStop(0, 'color-mix(in srgb, ' + farbe + ' 14%, transparent)'); g.addColorStop(1, 'transparent');
+    try { c.fillStyle = g; c.fillRect(0, 0, W, H); } catch (e) { /* ohne Schein */ }
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    if (!V3.tiefe) { c.lineWidth = 1.1; c.strokeStyle = 'rgba(245,245,247,.88)'; c.beginPath(); S.step.draht.forEach(l => l.forEach((p, i) => { const q = pj(p); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); })); c.stroke(); return; }
+    const segs = []; S.step.draht.forEach(l => { for (let i = 1; i < l.length; i++) { const a = pj(l[i - 1]), b = pj(l[i]); segs.push([a, b, (a[2] + b[2]) / 2]); } });
+    segs.sort((a, b) => a[2] - b[2]);                          // hinten zuerst, vorne hell und kräftig
+    segs.forEach(s => { const t = Math.max(0, Math.min(1, (s[2] + 1) / 2)); c.strokeStyle = `rgba(245,245,247,${0.18 + 0.8 * t})`; c.lineWidth = 0.7 + 1.3 * t; c.beginPath(); c.moveTo(s[0][0], s[0][1]); c.lineTo(s[1][0], s[1][1]); c.stroke(); });
+  }
+  function info3d() {
+    if (!S.step) { $('info3d').hidden = true; return; } const st = S.step, nb = (st.bohrungen || []).reduce((a, b) => a + (b.n || 1), 0), ng = (st.bohrungen || []).filter(b => b.gewinde).reduce((a, b) => a + (b.n || 1), 0);
+    $('info3d').hidden = false; $('info3d').innerHTML = `<b>${esc(lokal ? 'Bauteil_anonym.step' : 'STEP ohne Kundendaten')}</b><br>${esc(st.rohteil || '')}${st.rohteil ? ' · ' : ''}${st.nFlaechen} Flächen<br>${nb} Bohrungen${ng ? ' · ' + ng + ' Gewinde' : ''}`;
   }
   let rdrag = null;
-  c3.addEventListener('pointerdown', e => { rdrag = { x: e.clientX, y: e.clientY }; c3.setPointerCapture(e.pointerId); });
-  c3.addEventListener('pointermove', e => { if (!rdrag) return; S.rot.a += (e.clientX - rdrag.x) * 0.01; S.rot.b = Math.max(0.05, Math.min(3.09, S.rot.b + (e.clientY - rdrag.y) * 0.01)); rdrag = { x: e.clientX, y: e.clientY }; zeichne3d(); });
-  c3.addEventListener('pointerup', () => { rdrag = null; });
+  c3.addEventListener('contextmenu', e => e.preventDefault());
+  c3.addEventListener('pointerdown', e => { rdrag = { x: e.clientX, y: e.clientY, pan: V3.modus === 'pan' || e.button === 2 || e.shiftKey }; c3.setPointerCapture(e.pointerId); c3.classList.add('zieht'); });
+  c3.addEventListener('pointermove', e => { if (!rdrag) return; const dx = e.clientX - rdrag.x, dy = e.clientY - rdrag.y;
+    if (rdrag.pan) { V3.px += dx; V3.py += dy; } else { S.rot.a += dx * 0.01; S.rot.b = Math.max(0.02, Math.min(3.12, S.rot.b + dy * 0.01)); }
+    rdrag.x = e.clientX; rdrag.y = e.clientY; zeichne3d(); });
+  c3.addEventListener('pointerup', () => { rdrag = null; c3.classList.remove('zieht'); });
+  c3.addEventListener('wheel', e => { e.preventDefault(); V3.zoom = Math.max(0.3, Math.min(8, V3.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); zeichne3d(); }, { passive: false });
+  document.querySelectorAll('.vcube [data-v]').forEach(b => b.addEventListener('click', () => { const v = ANSICHT[b.dataset.v]; S.rot.a = v[0]; S.rot.b = v[1]; zeichne3d(); }));
+  document.querySelectorAll('.hud [data-m]').forEach(b => b.addEventListener('click', () => { V3.modus = b.dataset.m; document.querySelectorAll('.hud [data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
+  $('d3Plus').onclick = () => { V3.zoom = Math.min(8, V3.zoom * 1.25); zeichne3d(); }; $('d3Minus').onclick = () => { V3.zoom = Math.max(0.3, V3.zoom / 1.25); zeichne3d(); };
+  const tiefeSetzen = t => { V3.tiefe = t; $('d3Draht').setAttribute('aria-pressed', !t); $('d3Tiefe').setAttribute('aria-pressed', t); zeichne3d(); };
+  $('d3Draht').onclick = () => tiefeSetzen(false); $('d3Tiefe').onclick = () => tiefeSetzen(true);
+  $('d3Reset').onclick = () => { Object.assign(V3, { zoom: 1, px: 0, py: 0 }); S.rot.a = ANSICHT.iso[0]; S.rot.b = ANSICHT.iso[1]; zeichne3d(); };
 
   /* ================= Listen ================= */
   const seiten = n => n + (n === 1 ? ' Seite' : ' Seiten'), stellen = n => n + (n === 1 ? ' Stelle' : ' Stellen');
@@ -195,7 +268,7 @@
     $('chipBsp').hidden = !S.beispiel;
     $('chipNet').textContent = S.uebergeben ? 'Dateien für Claude gespeichert' : lokal ? 'Lokal: diese Datei kann keine Verbindung aufbauen' : 'Lokal im Browser: nichts wird gesendet';
     $('chipNet').classList.toggle('sent', S.uebergeben);
-    [1, 2, 3, 4].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('pane' + i).hidden = S.schritt !== i; });
+    [1, 2, 3, 4].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('tab' + i).classList.toggle('done', S.schritt !== i && ((i < 3 && !!(S.pdf || S.step) && i < S.schritt) || (i === 3 && S.uebergeben))); $('pane' + i).hidden = S.schritt !== i; });
     // 1
     $('tab1s').textContent = np || na || S.step ? [np ? 'Zeichnung ' + seiten(np) : '', S.step ? 'STEP' : '', na ? 'Ablauf' : ''].filter(Boolean).join(' + ') : 'Zeichnung und STEP';
     $('files').innerHTML = S.dateien.map(d => `<li><span class="t${d.art === 'ablauf' ? ' abl' : ''}">${d.art === 'ablauf' ? 'ABLAUF' : /\.pdf$/i.test(d.name) ? 'PDF' : 'BILD'}</span><span class="n">${esc(d.name)}</span><span class="muted">${seiten(d.n)}</span><button class="x" data-z="${d.id}" aria-label="${esc(d.name)} entfernen" title="entfernen">×</button></li>`).join('')
@@ -226,7 +299,7 @@
     $('claudeBtn').disabled = !S.pdf && !S.stepAnon;
     $('claudeMode').textContent = 'Vor dem Speichern siehst du jede Seite und den ganzen Auftrag und musst alles freigeben. ' + (lokal ? 'Diese lokale Datei baut keine Verbindung auf.' : 'Der Scanner sendet selbst nichts.') + ' Den Chat öffnest du mit einem Klick und hängst die Dateien dort an.';
     const hatZ = zSeiten().length > 0, beide = hatZ && S.stepAnon, abl = aSeiten().length ? ' und Ablauf' : '';
-    $('dlAkt').disabled = !S.pdf && !S.stepAnon; $('dlAkt').textContent = beide ? 'Nur Zeichnung (PDF)' + abl + ' und STEP herunterladen' : hatZ ? 'Nur Zeichnung (PDF)' + abl + ' herunterladen' : S.stepAnon ? 'Nur STEP herunterladen' : 'Zeichnung (PDF) und STEP herunterladen';
+    $('dlAkt').disabled = !S.pdf && !S.stepAnon; $('dlAkt').textContent = beide || abl ? 'Nur Dateien herunterladen' : hatZ ? 'Nur Zeichnung (PDF) herunterladen' : S.stepAnon ? 'Nur STEP herunterladen' : 'Zeichnung (PDF) und STEP herunterladen';
     $('aufTxt').textContent = FS.gesamtAuftrag(S);
     // 4
     $('gpsTag').textContent = S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; $('gpsTag').classList.toggle('da', S.gpsBenutzt);
@@ -279,7 +352,7 @@
     const hat = !!(S.pdf || S.stepAnon);
     if (!dNeuBeruehrt) $('dNeu').checked = hat && !S.uebergeben;
     $('dNeu').disabled = !hat; if (!hat) $('dNeu').checked = false;
-    $('dNeuT').textContent = hat ? 'Aktuelle Zeichnung und STEP neu mitgeben (mit Freigabe wie in Schritt 3)' : 'Neue Zeichnung oder neues STEP mitgeben: zuerst in Schritt 1 hochladen und in Schritt 2 schwärzen';
+    $('dNeuT').textContent = hat ? 'Aktuelle ' + [zSeiten().length ? 'Zeichnung' : '', aSeiten().length ? 'Ablauf' : '', S.stepAnon ? 'STEP' : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' und $1') + ' neu mitgeben (mit Freigabe wie in Schritt 3)' : 'Neue Zeichnung oder neues STEP mitgeben: zuerst in Schritt 1 hochladen und in Schritt 2 schwärzen';
     const da = dVorhanden();                                  // Häkchen folgen dem, was es schon gibt, solange man sie nicht selbst setzt
     Object.keys(da).forEach(k => { const el = $('dZ' + k); if (!dZBeruehrt[k]) el.checked = !!da[k]; $('dZ' + k + 'S').textContent = da[k] ? '· ' + da[k] : '· noch nicht erstellt'; });
     S.dD = { text: $('dText').value, ziele: { excel: $('dZexcel').checked, ppt: $('dZppt').checked, cv: $('dZcv').checked }, neu: $('dNeu').checked };
@@ -409,11 +482,15 @@
   $('matZ').onchange = () => { S.zustand = $('matZ').value.trim(); listen(); }; $('iso').onchange = () => { S.iso = $('iso').value; matHint(); listen(); };
   $('dOk').onclick = () => { setMat($('dMat').value.trim(), $('dMatZ').value.trim()); store.set('mat', S.werkstoff); $('matDlg').hidden = true; listen(); };
   $('dSkip').onclick = () => { $('matDlg').hidden = true; };
-  $('vPdf').onclick = () => { S.ansicht = 'pdf'; zeichne(); }; $('vStep').onclick = () => { S.ansicht = 'step'; zeichne(); };
-  const zuSeite = i => { if (!S.pdf || i < 0 || i >= S.pdf.pages.length) return; S.page = i; S.ansicht = 'pdf'; alles(); };
+  const zuSeite = i => { if (!S.pdf || i < 0 || i >= S.pdf.pages.length) return; S.page = i; S.ansicht = 'pdf'; S.scrollZu = true; zeichne(); };
+  $('vPdf').onclick = () => { const i = S.pdf ? S.pdf.pages.findIndex(p => p.art !== 'ablauf') : -1; if (i >= 0) zuSeite(i); else { S.ansicht = 'pdf'; zeichne(); } };
+  $('vAbl').onclick = () => { const i = S.pdf ? S.pdf.pages.findIndex(p => p.art === 'ablauf') : -1; if (i >= 0) zuSeite(i); };
+  $('vStep').onclick = () => { S.ansicht = 'step'; zeichne(); };
+  $('upAbl').onclick = () => $('fileAbl').click();
   $('pgPrev').onclick = () => zuSeite(S.page - 1); $('pgNext').onclick = () => zuSeite(S.page + 1);
   $('pgList').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) zuSeite(+b.dataset.p); });
-  $('zIn').onclick = () => { S.fit = false; S.zoom = Math.min(6, S.zoom * 1.3); zeichne(); }; $('zOut').onclick = () => { S.fit = false; S.zoom = Math.max(0.15, S.zoom / 1.3); zeichne(); }; $('zFit').onclick = () => { S.fit = true; zeichne(); };
+  const zoomStart = () => { if (S.fit && S.pdf) { S.zoom = seitenSkala(S.pdf.pages[S.page] || S.pdf.pages[0]); S.fit = false; } };
+  $('zIn').onclick = () => { zoomStart(); S.zoom = Math.min(6, S.zoom * 1.25); S.scrollZu = true; zeichne(); }; $('zOut').onclick = () => { zoomStart(); S.zoom = Math.max(0.15, S.zoom / 1.25); S.scrollZu = true; zeichne(); }; $('zFit').onclick = () => { S.fit = true; zeichne(); };
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(zeichne, 150); });
   $('bFeld').onclick = () => { if (S.pdf) schriftfeld(); };
   $('bAuto').onclick = () => { if (!S.pdf) return; store.set('begriffe', $('begriffe').value); autoBoxen(S.pdf.pages); geaendert(); alles(); };
@@ -421,7 +498,7 @@
   $('bKeine').onclick = () => { S.boxes.forEach(b => { b.aktiv = false; }); geaendert(); alles(); };
   $('blist').addEventListener('click', e => {
     const li = e.target.closest('li[data-id]'); if (!li) return; const b = S.boxes.find(x => x.id === +li.dataset.id); if (!b) return;
-    if (e.target.matches('input')) { b.aktiv = e.target.checked; geaendert(); } else if (e.target.matches('.x')) { S.boxes.splice(S.boxes.indexOf(b), 1); geaendert(); } else { S.selBox = b.id; if (S.pdf && S.page !== b.page - 1) S.page = b.page - 1; S.ansicht = 'pdf'; }
+    if (e.target.matches('input')) { b.aktiv = e.target.checked; geaendert(); } else if (e.target.matches('.x')) { S.boxes.splice(S.boxes.indexOf(b), 1); geaendert(); } else { S.selBox = b.id; if (S.pdf && S.page !== b.page - 1) S.page = b.page - 1; S.ansicht = 'pdf'; S.scrollZu = true; }
     alles();
   });
   $('xPdf').onclick = async () => { const n = await dateienSpeichern(true); FS.toast(n.length ? 'Gespeichert: ' + n.join(', ') + '. Die PDFs enthalten nur noch Bilder, keinen Text.' : 'Es wurde nichts gespeichert.', 7000); };
