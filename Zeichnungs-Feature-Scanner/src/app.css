@@ -364,3 +364,8 @@ input.schalter:disabled { opacity: .4; cursor: not-allowed; }
 .muted.fehler { color: var(--rot); }
 .f .lbl { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); } #hRegel { margin: 10px 14px; font-size: 13px; line-height: 1.45; }
 .up:focus-visible { outline: 2px solid var(--step); outline-offset: 2px; }
+details.kurz > summary { display: block; color: var(--muted); font-size: 14px; list-style: none; cursor: pointer; }
+details.kurz > summary::-webkit-details-marker { display: none; }
+details.kurz > summary::before { content: none; }
+details.kurz .mehr { color: var(--blau); margin-left: 4px; } details.kurz[open] .mehr { display: none; }
+details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
