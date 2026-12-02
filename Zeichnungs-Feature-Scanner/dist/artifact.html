@@ -436,11 +436,11 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
         </div>
         <ul class="files" id="files"></ul>
         <div class="ablauf">
-          <div class="tx"><b>Bestehender Ablauf (optional)</b><span class="muted" data-kurz>Arbeitsplan, Werkzeugliste oder Zeitstudie des Kunden als PDF, Bild, Excel oder CSV. Er wird in Schritt 2 wie die Zeichnung geschwärzt und geht als eigene Datei an Claude.</span></div>
+          <div class="tx"><b>Bestehender Ablauf (optional)</b><span class="muted">Arbeitsplan, Werkzeugliste oder Zeitstudie des Kunden als PDF, Bild, Excel oder CSV. Er wird in Schritt 2 wie die Zeichnung geschwärzt und geht als eigene Datei an Claude.</span></div>
           <button class="btn" id="ablPick">Ablauf hinzufügen</button>
           <input type="file" id="fileAbl" accept=".pdf,.xlsx,.xlsm,.csv,.txt,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
         </div>
-        <p class="muted" data-kurz>Zeichnungen dürfen mehrere Seiten haben. Mehrere PDFs oder Bilder (PNG, JPG) werden hintereinander gehängt. Jede Seite wird einzeln geschwärzt.</p>
+        <p class="muted">Zeichnungen dürfen mehrere Seiten haben. Mehrere PDFs oder Bilder (PNG, JPG) werden hintereinander gehängt. Jede Seite wird einzeln geschwärzt.</p>
         <details id="fmt">
           <summary>Welche 3D-Formate gehen?</summary>
           <ul class="chk" style="margin-top:6px">
@@ -458,7 +458,7 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
       <div class="pane" id="pane2" hidden>
         <div class="grp">
           <h2>Kundendaten schwärzen</h2>
-          <p class="muted" data-kurz>Vorschläge kommen aus dem Text der Zeichnung. Logos, Stempel und alles Übersehene ziehst du mit der Maus als Rechteck auf.</p>
+          <p class="muted">Vorschläge kommen aus dem Text der Zeichnung. Logos, Stempel und alles Übersehene ziehst du mit der Maus als Rechteck auf.</p>
           <div class="sum" id="bSum"></div>
           <div class="pgs" id="pgList" hidden></div>
         </div>
@@ -473,7 +473,7 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
         <details>
           <summary>Geschwärzte Dateien einzeln speichern</summary>
           <div class="grp" style="margin-top:8px">
-            <p class="muted" data-kurz>Die Seiten werden zu Bildern. Unter den Balken bleibt kein Text und keine Linie erhalten.</p>
+            <p class="muted">Die Seiten werden zu Bildern. Unter den Balken bleibt kein Text und keine Linie erhalten.</p>
             <div class="row"><button class="btn sm" id="xPdf">PDF speichern</button><button class="btn sm" id="xPng">Diese Seite als PNG</button><button class="btn sm" id="xStep">STEP ohne Kundendaten</button></div>
           </div>
         </details>
@@ -484,7 +484,7 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
       <div class="pane" id="pane3" hidden>
         <div class="grp">
           <h2>An Claude übergeben</h2>
-          <details class="dezent kurz"><summary>Claude arbeitet in einem eigenen Chat bis zur fertigen Excel. <span class="mehr">Mehr</span></summary><p>Claude bekommt die geschwärzte Zeichnung, das STEP ohne Kundendaten, einen bestehenden Ablauf und deine Angaben. Die Features erkennt Claude selbst.</p></details>
+          <p>Claude bekommt die geschwärzte Zeichnung, das STEP ohne Kundendaten, einen bestehenden Ablauf und deine Angaben. Die Features erkennt Claude selbst und arbeitet in einem eigenen Chat bis zur fertigen Excel.</p>
           <h3 class="mitT">Das geht an Claude</h3>
           <ul class="mit" id="mitList"></ul>
         </div>
@@ -520,10 +520,10 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
               <label class="f breit">Ähnliche Referenzdatei darin<input type="text" id="hDatei" placeholder="z. B. Flansch_Referenz.xlsx oder Unterordner" autocomplete="off" spellcheck="false"></label>
               <label class="f breit">Was daran ähnlich ist<textarea id="hAehnlich" rows="2" placeholder="z. B. gleiche Flanschform und Bohrbild, OP10 kann übernommen werden, Werkzeuge für die Passbohrungen passen"></textarea></label>
             </div>
-            <div class="note" data-kurz id="hRegel"><b>Kundendaten bleiben zu.</b> Claude öffnet im Referenzordner nur Dateien ohne Kundenbezug, also Walter-eigene Listen, PPTs und Berechnungen ohne Kunden- und Projektnamen, oder bereits geschwärzte Dateien. Kundenzeichnungen, Kunden-STEPs und alles mit Kunden- oder Projektnamen öffnet Claude nicht. Im Zweifel fragt Claude nach. Pfad und Dateiname gehen in den Auftrag, sie dürfen selbst keine Kunden- oder Projektnamen enthalten.</div>
+            <div class="note" id="hRegel" data-kurz><b>Kundendaten bleiben zu.</b> Claude öffnet im Referenzordner nur Dateien ohne Kundenbezug, also Walter-eigene Listen, PPTs und Berechnungen ohne Kunden- und Projektnamen, oder bereits geschwärzte Dateien. Kundenzeichnungen, Kunden-STEPs und alles mit Kunden- oder Projektnamen öffnet Claude nicht. Im Zweifel fragt Claude nach. Pfad und Dateiname gehen in den Auftrag, sie dürfen selbst keine Kunden- oder Projektnamen enthalten.</div>
             <div class="f breit hRefUp"><span class="lbl">Referenzdatei hier schwärzen und mitgeben</span>
               <div class="bdatei"><button class="btn sm" id="hRefPick">Referenz wählen</button><span class="bst-t" id="hRefT">noch keine</span></div>
-              <small class="muted" data-kurz>PDF, Bild, Excel oder CSV. Sie wird in Schritt 2 wie die Zeichnung geschwärzt und geht als eigene Datei an Claude. Am sichersten für Referenzen mit Kundenbezug.</small>
+              <small class="muted">PDF, Bild, Excel oder CSV. Sie wird in Schritt 2 wie die Zeichnung geschwärzt und geht als eigene Datei an Claude. Am sichersten für Referenzen mit Kundenbezug.</small>
               <input type="file" id="fileRef" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xlsm,.csv,.txt,application/pdf,image/*" multiple hidden>
             </div>
             <div class="note warn" id="hWarn" hidden></div>
@@ -531,7 +531,7 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
         </div>
         <button class="btn pri big" id="claudeBtn">Prüfen und an Claude übergeben</button>
         <button class="btn big" id="dlAkt">Zeichnung (PDF) und STEP herunterladen</button>
-        <details class="dezent kurz"><summary>Vorher prüfst du jede Seite. <span class="mehr">Mehr</span></summary><p class="muted" id="claudeMode"></p></details>
+        <p class="muted" id="claudeMode"></p>
         <details class="dezent"><summary>So arbeitet Claude im Chat</summary>
         <ul class="skills">
           <li><b>drehfraes-bearbeitungsplan</b> Ablauf und Werkzeugliste</li>
@@ -554,7 +554,8 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
         </div>
         <div class="grp">
           <h2>Weiterbearbeitung: PPT, GPS, CutView oder Umarbeiten</h2>
-          <p data-kurz>Sobald die Excel mit dem Ablauf steht, fragt Claude im Chat selbst, womit es weitergeht. Du kannst dort einfach „PPT“, „GPS“ oder „CutView“ antworten. Die Knöpfe hier kopieren den ausführlichen Auftrag dafür, zum Einfügen in denselben Chat. PPT, Walter GPS und CutView laufen an deinem Windows-PC über deine Skills.</p>
+          <p>Sobald die Excel mit dem Ablauf steht, fragt Claude im Chat selbst, womit es weitergeht. Du kannst dort einfach „PPT“, „GPS“ oder „CutView“ antworten. Die Knöpfe hier kopieren den ausführlichen Auftrag dafür, zum Einfügen in denselben Chat.</p>
+          <p class="muted">PPT, Walter GPS und CutView laufen an deinem Windows-PC über deine Skills.</p>
         </div>
         <section class="vgr bst" id="bstBox">
           <header><span class="no" aria-hidden="true">↺</span><b>Bestehenden Chat verbinden</b><span class="cnt" id="bstCnt"></span></header>
@@ -570,9 +571,9 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
               <div class="bdatei" id="bPptx"><button class="btn sm" id="bPptxW">PPT wählen</button><span class="bst-t" id="bPptxT">noch keine</span><button class="x" id="bPptxX" aria-label="PPT entfernen" title="entfernen" hidden>×</button></div>
             </div>
             <label class="f breit">CutView-Dateinummer<input type="text" id="bCv" placeholder="z. B. 24-0815, falls es die Berechnung schon gibt" autocomplete="off">
-              <small class="muted" data-kurz>CutView-Dateien liegen nur an deinem PC und lassen sich nicht hochladen. Claude öffnet die Berechnung dort über die Nummer.</small></label>
+              <small class="muted">CutView-Dateien liegen nur an deinem PC und lassen sich nicht hochladen. Claude öffnet die Berechnung dort über die Nummer.</small></label>
           </div>
-          <p class="muted" data-kurz>Ein Chat-Link oder eine fertige Excel schaltet die Weiterbearbeitung frei. Excel und PPT werden nur hier im Browser gelesen. Im Chat anhängen musst du sie selbst.</p>
+          <p class="muted">Ein Chat-Link oder eine fertige Excel schaltet die Weiterbearbeitung frei. Excel und PPT werden nur hier im Browser gelesen. Im Chat anhängen musst du sie selbst.</p>
           <div class="note warn" id="bWarn" hidden></div>
           <input type="file" id="fileXlsx" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
           <input type="file" id="filePptx" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
@@ -589,7 +590,7 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
                 <label class="f">Zeichnungs-Nr.<input type="text" id="kdZng" autocomplete="off"></label>
                 <label class="f">Projekt-Nr.<input type="text" id="kdProj" autocomplete="off"></label>
               </div>
-              <p class="muted" data-kurz>Diese Angaben bleiben in diesem Fenster. Sie gehen nie in die Analyse und werden nicht gespeichert.</p>
+              <p class="muted">Diese Angaben bleiben in diesem Fenster. Sie gehen nie in die Analyse und werden nicht gespeichert.</p>
               <label class="checkline"><input type="checkbox" id="kdMit"><span>Kundendaten in den PPT-Auftrag schreiben. Dann liest Claude sie mit.</span></label>
               <div id="kdOhne" class="note">
                 <b>Ohne KI:</b> Claude setzt in der PPT nur Platzhalter. Du ersetzt sie danach selbst in PowerPoint mit Strg+H:
@@ -609,7 +610,7 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
           <details><summary>Text ansehen, der kopiert wird</summary><pre id="cvTxt"></pre></details>
         </div>
         <section class="dpanel" id="dBox" aria-labelledby="dTitel">
-          <div class="dkopf"><span class="no">D</span><span class="tx"><b id="dTitel">Weiter umarbeiten</b><small data-kurz>Bestehende Daten mit eigenen Anweisungen von Claude überarbeiten lassen, mit neu hochgeladenen oder den noch eingelesenen Dateien.</small></span></div>
+          <div class="dkopf"><span class="no">D</span><span class="tx"><b id="dTitel">Weiter umarbeiten</b><small>Bestehende Daten mit eigenen Anweisungen von Claude überarbeiten lassen, mit neu hochgeladenen oder den noch eingelesenen Dateien.</small></span></div>
           <label class="f">Deine Anweisungen an Claude<textarea id="dText" placeholder="z. B. OP20 entfällt, Bohrbild von 6 auf 8 Bohrungen ändern, Gewinde fräsen statt bohren, Pos. 40 durch Katalogwerkzeug ersetzen"></textarea></label>
           <div class="izgrp"><h3>Anpassen in</h3>
             <div class="iliste" role="group" aria-label="Was angepasst wird">
@@ -2092,7 +2093,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     $('gpsTag').textContent = S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; $('gpsTag').classList.toggle('da', S.gpsBenutzt);
     const frei = FS.weiterFrei(S);
     $('w4Err').hidden = frei; $('tab4').classList.toggle('gesperrt', !frei);
-    kurzSetzen($('w4ErrT'), (warSchon ? 'Zeichnung, STEP oder Schwärzung wurden seit der letzten Übergabe geändert. Bitte den aktuellen Stand in Schritt 3 neu übergeben, sonst arbeitet Claude mit alten Dateien.' : 'PPT, GPS und CutView bauen auf der Excel auf, die Claude im Chat anlegt. Bitte zuerst in Schritt 3 die Dateien freigeben und an Claude übergeben.') + ' Gibt es schon einen Chat oder eine fertige Excel zu diesem Bauteil, verbinde ihn unten.');
+    $('w4ErrT').textContent = (warSchon ? 'Zeichnung, STEP oder Schwärzung wurden seit der letzten Übergabe geändert. Bitte den aktuellen Stand in Schritt 3 neu übergeben, sonst arbeitet Claude mit alten Dateien.' : 'PPT, GPS und CutView bauen auf der Excel auf, die Claude im Chat anlegt. Bitte zuerst in Schritt 3 die Dateien freigeben und an Claude übergeben.') + ' Gibt es schon einen Chat oder eine fertige Excel zu diesem Bauteil, verbinde ihn unten.';
     ['pptBtn', 'gpsBtn', 'cvBtn'].forEach(i => { $(i).disabled = !frei; });
     $('tab4s').textContent = !S.uebergeben && frei ? 'mit bestehendem Chat' : 'PPT, GPS, CutView, Umarbeiten';
     bestandZeigen();
@@ -2144,7 +2145,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     Object.keys(da).forEach(k => { const el = $('dZ' + k); if (!dZBeruehrt[k]) el.checked = !!da[k]; $('dZ' + k + 'S').textContent = da[k] || 'noch nicht erstellt'; $('dZ' + k).closest('.izeile').classList.toggle('fehlt', !da[k]); });
     S.dD = { text: $('dText').value, ziele: { excel: $('dZexcel').checked, ppt: $('dZppt').checked, cv: $('dZcv').checked }, neu: $('dNeu').checked };
     const g = FS.vorhandenListe(S, S.dD.neu);
-    kurzSetzen($('dGrund'), 'Grundlage: ' + (g.length ? g.join(', ') : 'was im Chat vorliegt') + '. ' + (S.dD.neu ? 'Beim Klick siehst du zuerst alle geschwärzten Seiten zur Kontrolle. Danach ist der Auftrag kopiert und du fügst ihn im Chat ein.' : 'Beim Klick ist der Auftrag kopiert. Du fügst ihn im Chat zu diesem Bauteil ein.'));
+    $('dGrund').textContent = 'Grundlage: ' + (g.length ? g.join(', ') : 'was im Chat vorliegt') + '. ' + (S.dD.neu ? 'Beim Klick siehst du zuerst alle geschwärzten Seiten zur Kontrolle. Danach ist der Auftrag kopiert und du fügst ihn im Chat ein.' : 'Beim Klick ist der Auftrag kopiert. Du fügst ihn im Chat zu diesem Bauteil ein.');
     $('dBtn').disabled = !frei; $('dBox').classList.toggle('aus', !frei);
     $('dBtn').textContent = S.dD.neu ? 'Dateien prüfen und Auftrag kopieren' : 'Auftrag für Claude kopieren';
     $('dTxt').textContent = FS.umarbeitenAuftrag(S, S.dD);
@@ -2197,7 +2198,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
       c.textContent = da === fs.length ? '✓ ' + (sec.dataset.g === 'frei' ? 'ausgefüllt' : 'vollständig') : sec.dataset.g === 'frei' ? 'optional' : da + ' / ' + fs.length; c.classList.toggle('da', da === fs.length); sec.classList.toggle('voll', da === fs.length);
     });
     ['mat', 'matZ'].forEach(i => $(i).classList.toggle('da', !!$(i).value.trim())); $('iso').classList.toggle('da', !!$('iso').value);
-    kurzSetzen($('vgInfo'), (n ? 'Bei der Übergabe frage ich einmal nach dem, was fehlt. Den Rest entscheidet Claude.' : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.');
+    $('vgInfo').textContent = (n ? 'Bei der Übergabe frage ich einmal nach dem, was fehlt. Den Rest entscheidet Claude.' : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.';
   }
   function claudeStart() {
     if (!S.pdf && !S.stepAnon) { FS.toast('Bitte zuerst eine Zeichnung, ein STEP oder einen bestehenden Ablauf hochladen.'); schritt(1); return; }
