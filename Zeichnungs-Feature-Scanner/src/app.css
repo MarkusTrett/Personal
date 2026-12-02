@@ -22,7 +22,7 @@
   --accent: var(--blau); --accent-ink: var(--auf-farbe); --accent-soft: #24323c; --band: #000; --band-ink: #ffffff;
   --ok: #5fb548; --warn: #fcc300; --warn-soft: #403715; --bad: #f04a76; --redact: #000; color-scheme: dark }
 /* Farben in der Reihenfolge des Logos: Schwarz, Blau, Gelb, Rot, Grün, Schwarz.
-   Schwarz rahmt (Kopfband, Balken), dazwischen hat jeder Schritt seine Farbe: 1 Hochladen blau, 2 Schwärzen gelb, 3 An Claude rot, 4 Danach grün. */
+   Schwarz rahmt (Kopfband, Balken), dazwischen hat jeder Schritt seine Farbe: 1 Hochladen blau, 2 Schwärzen gelb, 3 An Claude rot, 4 Weiterbearbeitung grün. */
 .steps button:nth-child(1), body[data-step="1"] { --step: var(--blau); }
 .steps button:nth-child(2), body[data-step="2"] { --step: var(--gelb); }
 .steps button:nth-child(3), body[data-step="3"] { --step: var(--rot); }
@@ -180,3 +180,6 @@ a.btn { text-decoration: none; display: inline-block; }
 .relpg figure { margin: 0; display: grid; gap: 4px; }
 .relpg figcaption { font: 600 12px var(--mono); color: var(--muted); }
 .relpg figcaption.leer { color: var(--warn); }
+/* Schritt 4 ohne Übergabe: Fehler */
+.note.err { background: color-mix(in srgb, var(--bad) 16%, var(--surface)); border: 1px solid var(--bad); display: grid; gap: 6px; }
+.steps button.gesperrt small::after { content: " · erst übergeben"; color: var(--bad); }

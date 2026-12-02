@@ -14,6 +14,7 @@
   const istStep = f => /\.(step|stp|p21)$/i.test(f.name);
 
   /* ================= Hochladen ================= */
+  let warSchon = false;                                       // es gab schon eine Übergabe, der Stand wurde danach geändert
   function neuerStand() { S.uebergeben = false; S.gpsBenutzt = false; }
   function seitenAnhaengen(pages, name) {                     // mehrere PDFs und Bilder werden hintereinander gehängt
     if (!S.pdf) S.pdf = { pages: [] };
@@ -23,7 +24,7 @@
   }
   async function ladeZeichnung(f) { seitenAnhaengen((istPdf(f) ? await FS.pdfLaden(await f.arrayBuffer()) : await FS.bildLaden(f)).pages, f.name); }
   function ladeStep(text, name) { const an = FS.stepAnonymisieren(text); S.step = FS.stepLesen(an.text); S.stepAnon = an; S.stepName = name; neuerStand(); }
-  function leeren() { S.pdf = null; S.dateien = []; S.step = null; S.stepAnon = null; S.stepName = ''; S.boxes = []; S.page = 0; S.selBox = null; S.zinfo = {}; S.beispiel = false; neuerStand(); }
+  function leeren() { warSchon = false; S.pdf = null; S.dateien = []; S.step = null; S.stepAnon = null; S.stepName = ''; S.boxes = []; S.page = 0; S.selBox = null; S.zinfo = {}; S.beispiel = false; neuerStand(); }
   function zeichnungWeg(id) {
     const alt = S.pdf.pages, neu = alt.filter(p => p.datei !== id), map = new Map(); neu.forEach((p, i) => map.set(p.nr, i + 1));
     S.boxes = S.boxes.filter(b => map.has(b.page)); S.boxes.forEach(b => { b.page = map.get(b.page); });
@@ -200,7 +201,9 @@
     $('aufTxt').textContent = FS.gesamtAuftrag(S);
     // 4
     $('gpsTag').textContent = S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; $('gpsTag').classList.toggle('da', S.gpsBenutzt);
-    $('danachInfo').textContent = S.uebergeben ? 'Die Dateien für dieses Bauteil sind gespeichert. Füge die Aufträge in den Chat ein, den du dafür geöffnet hast.' : 'Für dieses Bauteil wurde noch nichts an Claude übergeben. Das geht in Schritt 3.';
+    $('w4Err').hidden = S.uebergeben; $('tab4').classList.toggle('gesperrt', !S.uebergeben);
+    $('w4ErrT').textContent = warSchon ? 'Zeichnung, STEP oder Schwärzung wurden seit der letzten Übergabe geändert. Bitte den aktuellen Stand in Schritt 3 neu übergeben, sonst arbeitet Claude mit alten Dateien.' : 'PPT, GPS und CutView bauen auf der Excel auf, die Claude im Chat anlegt. Bitte zuerst in Schritt 3 die Dateien freigeben und an Claude übergeben.';
+    ['pptBtn', 'gpsBtn', 'cvBtn'].forEach(i => { $(i).disabled = !S.uebergeben; });
     kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
   }
   function kdLesen() {
@@ -291,12 +294,12 @@
     chatText = auftrag; const ok = await FS.kopieren(auftrag);
     $('chatFiles').textContent = namen.join(', ') || 'keine Datei gespeichert, bitte den Auftrag mit Strg+V einfügen';
     $('chatLink').href = FS.chatUrl(FS.chatStart(S, namen.length ? namen : ['der Auftrag als Text']));
-    S.uebergeben = true; listen(); $('chatDlg').hidden = false; $('chatLink').focus();
+    S.uebergeben = true; warSchon = true; listen(); $('chatDlg').hidden = false; $('chatLink').focus();
     if (!ok) FS.toast('Kopieren in die Zwischenablage hat nicht geklappt. Der Auftrag liegt als Auftrag_Claude.txt bei den Dateien.', 8000);
   }
 
   /* ================= Ereignisse ================= */
-  function schritt(n) { S.schritt = n; if (n === 2 && S.pdf) S.ansicht = 'pdf'; listen(); zeichne(); }
+  function schritt(n) { S.schritt = n; if (n === 2 && S.pdf) S.ansicht = 'pdf'; listen(); zeichne(); if (n === 4 && !S.uebergeben) FS.toast('Fehler: Es wurde noch nichts an Claude übergeben. Bitte zuerst Schritt 3 abschließen.', 6000); }
   document.querySelectorAll('.steps button').forEach(b => b.addEventListener('click', () => schritt(+b.dataset.step)));
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { schritt(+b.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   $('pick').onclick = () => $('file').click(); $('bsp').onclick = () => beispielLaden();

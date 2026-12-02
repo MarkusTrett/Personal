@@ -21,7 +21,7 @@ für Claude bereitlegt. Features erkennt der Scanner nicht mehr selbst: das mach
    Dort erkennt Claude die Features selbst und arbeitet mit den Skills drehfraes-bearbeitungsplan,
    walter-werkzeug-pruefen, walter-werkzeuge-optimieren, bearbeitung-gegen-step-pruefen,
    sandvik-fable-onlinehilfe und walter-projektliste-excel bis zur Excel mit dem Ablauf.
-4. **Danach** – Sobald die Excel steht, fragt Claude im Chat, ob es mit PPT, GPS-Schnittdaten oder CutView
+4. **Weiterbearbeitung** – Sobald die Excel steht, fragt Claude im Chat, ob es mit PPT, GPS-Schnittdaten oder CutView
    weitergeht. Drei Knöpfe kopieren den ausführlichen Auftrag dafür (`walter-werkzeugplan-ppt`,
    `walter-gps-schnittdaten`, `cutview-ablauf`). Kundendaten für die PPT sind optional und gehen nie in die
    Analyse; ohne Haken setzt Claude nur Platzhalter, die man in PowerPoint selbst ersetzt.

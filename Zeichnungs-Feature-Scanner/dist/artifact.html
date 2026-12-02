@@ -25,7 +25,7 @@
   --accent: var(--blau); --accent-ink: var(--auf-farbe); --accent-soft: #24323c; --band: #000; --band-ink: #ffffff;
   --ok: #5fb548; --warn: #fcc300; --warn-soft: #403715; --bad: #f04a76; --redact: #000; color-scheme: dark }
 /* Farben in der Reihenfolge des Logos: Schwarz, Blau, Gelb, Rot, Grün, Schwarz.
-   Schwarz rahmt (Kopfband, Balken), dazwischen hat jeder Schritt seine Farbe: 1 Hochladen blau, 2 Schwärzen gelb, 3 An Claude rot, 4 Danach grün. */
+   Schwarz rahmt (Kopfband, Balken), dazwischen hat jeder Schritt seine Farbe: 1 Hochladen blau, 2 Schwärzen gelb, 3 An Claude rot, 4 Weiterbearbeitung grün. */
 .steps button:nth-child(1), body[data-step="1"] { --step: var(--blau); }
 .steps button:nth-child(2), body[data-step="2"] { --step: var(--gelb); }
 .steps button:nth-child(3), body[data-step="3"] { --step: var(--rot); }
@@ -183,6 +183,9 @@ a.btn { text-decoration: none; display: inline-block; }
 .relpg figure { margin: 0; display: grid; gap: 4px; }
 .relpg figcaption { font: 600 12px var(--mono); color: var(--muted); }
 .relpg figcaption.leer { color: var(--warn); }
+/* Schritt 4 ohne Übergabe: Fehler */
+.note.err { background: color-mix(in srgb, var(--bad) 16%, var(--surface)); border: 1px solid var(--bad); display: grid; gap: 6px; }
+.steps button.gesperrt small::after { content: " · erst übergeben"; color: var(--bad); }
 </style>
 <div class="wrap">
   <header class="top">
@@ -197,7 +200,7 @@ a.btn { text-decoration: none; display: inline-block; }
     <button role="tab" data-step="1" id="tab1"><span class="no">1</span><span>Hochladen<small id="tab1s">Zeichnung und STEP</small></span></button>
     <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span>Schwärzen<small id="tab2s">Kundendaten entfernen</small></span></button>
     <button role="tab" data-step="3" id="tab3"><span class="no">3</span><span>An Claude<small id="tab3s">Angaben und Übergabe</small></span></button>
-    <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Danach<small id="tab4s">PPT, GPS oder CutView</small></span></button>
+    <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Weiterbearbeitung<small id="tab4s">PPT, GPS oder CutView</small></span></button>
   </nav>
 
   <main class="work">
@@ -307,14 +310,19 @@ a.btn { text-decoration: none; display: inline-block; }
           <li><b>walter-projektliste-excel</b> Excel im Aufbau deiner Projektliste</li>
         </ul>
         <details><summary>Auftrag ansehen, der an Claude geht</summary><pre id="aufTxt"></pre></details>
-        <button class="btn" data-go="4">Weiter zu „Danach“</button>
+        <button class="btn" data-go="4">Weiter zur Weiterbearbeitung</button>
       </div>
 
       <!-- 4 -->
       <div class="pane" id="pane4" hidden>
+        <div class="note err" id="w4Err" role="alert" hidden>
+          <b>Fehler: Es wurde noch nichts an Claude übergeben.</b>
+          <span id="w4ErrT"></span>
+          <div class="row"><button class="btn sm" data-go="3">Zu Schritt 3: An Claude übergeben</button></div>
+        </div>
         <div class="grp">
-          <h2>Wenn die Excel mit dem Ablauf steht</h2>
-          <p>Claude fragt im Chat selbst, womit es weitergeht. Du kannst dort einfach „PPT“, „GPS“ oder „CutView“ antworten. Die Knöpfe hier kopieren den ausführlichen Auftrag dafür, zum Einfügen in denselben Chat.</p>
+          <h2>Weiterbearbeitung: PPT, GPS oder CutView</h2>
+          <p>Sobald die Excel mit dem Ablauf steht, fragt Claude im Chat selbst, womit es weitergeht. Du kannst dort einfach „PPT“, „GPS“ oder „CutView“ antworten. Die Knöpfe hier kopieren den ausführlichen Auftrag dafür, zum Einfügen in denselben Chat.</p>
           <p class="muted">PPT, Walter GPS und CutView laufen an deinem Windows-PC über deine Skills.</p>
         </div>
         <div class="grp">
@@ -348,7 +356,6 @@ a.btn { text-decoration: none; display: inline-block; }
           <button class="akt k-rot" id="cvBtn"><span class="no">C</span><span class="tx"><b>In CutView eintragen</b><small>Werkzeuge, Arbeitsplan und Zeitberechnung in CutView 5.</small></span><span class="pf" aria-hidden="true">›</span></button>
           <details><summary>Auftrag ansehen</summary><pre id="cvTxt"></pre></details>
         </div>
-        <p class="muted" id="danachInfo"></p>
       </div>
     </aside>
   </main>
@@ -1239,6 +1246,7 @@ Bitte:
   const istStep = f => /\.(step|stp|p21)$/i.test(f.name);
 
   /* ================= Hochladen ================= */
+  let warSchon = false;                                       // es gab schon eine Übergabe, der Stand wurde danach geändert
   function neuerStand() { S.uebergeben = false; S.gpsBenutzt = false; }
   function seitenAnhaengen(pages, name) {                     // mehrere PDFs und Bilder werden hintereinander gehängt
     if (!S.pdf) S.pdf = { pages: [] };
@@ -1248,7 +1256,7 @@ Bitte:
   }
   async function ladeZeichnung(f) { seitenAnhaengen((istPdf(f) ? await FS.pdfLaden(await f.arrayBuffer()) : await FS.bildLaden(f)).pages, f.name); }
   function ladeStep(text, name) { const an = FS.stepAnonymisieren(text); S.step = FS.stepLesen(an.text); S.stepAnon = an; S.stepName = name; neuerStand(); }
-  function leeren() { S.pdf = null; S.dateien = []; S.step = null; S.stepAnon = null; S.stepName = ''; S.boxes = []; S.page = 0; S.selBox = null; S.zinfo = {}; S.beispiel = false; neuerStand(); }
+  function leeren() { warSchon = false; S.pdf = null; S.dateien = []; S.step = null; S.stepAnon = null; S.stepName = ''; S.boxes = []; S.page = 0; S.selBox = null; S.zinfo = {}; S.beispiel = false; neuerStand(); }
   function zeichnungWeg(id) {
     const alt = S.pdf.pages, neu = alt.filter(p => p.datei !== id), map = new Map(); neu.forEach((p, i) => map.set(p.nr, i + 1));
     S.boxes = S.boxes.filter(b => map.has(b.page)); S.boxes.forEach(b => { b.page = map.get(b.page); });
@@ -1425,7 +1433,9 @@ Bitte:
     $('aufTxt').textContent = FS.gesamtAuftrag(S);
     // 4
     $('gpsTag').textContent = S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; $('gpsTag').classList.toggle('da', S.gpsBenutzt);
-    $('danachInfo').textContent = S.uebergeben ? 'Die Dateien für dieses Bauteil sind gespeichert. Füge die Aufträge in den Chat ein, den du dafür geöffnet hast.' : 'Für dieses Bauteil wurde noch nichts an Claude übergeben. Das geht in Schritt 3.';
+    $('w4Err').hidden = S.uebergeben; $('tab4').classList.toggle('gesperrt', !S.uebergeben);
+    $('w4ErrT').textContent = warSchon ? 'Zeichnung, STEP oder Schwärzung wurden seit der letzten Übergabe geändert. Bitte den aktuellen Stand in Schritt 3 neu übergeben, sonst arbeitet Claude mit alten Dateien.' : 'PPT, GPS und CutView bauen auf der Excel auf, die Claude im Chat anlegt. Bitte zuerst in Schritt 3 die Dateien freigeben und an Claude übergeben.';
+    ['pptBtn', 'gpsBtn', 'cvBtn'].forEach(i => { $(i).disabled = !S.uebergeben; });
     kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
   }
   function kdLesen() {
@@ -1516,12 +1526,12 @@ Bitte:
     chatText = auftrag; const ok = await FS.kopieren(auftrag);
     $('chatFiles').textContent = namen.join(', ') || 'keine Datei gespeichert, bitte den Auftrag mit Strg+V einfügen';
     $('chatLink').href = FS.chatUrl(FS.chatStart(S, namen.length ? namen : ['der Auftrag als Text']));
-    S.uebergeben = true; listen(); $('chatDlg').hidden = false; $('chatLink').focus();
+    S.uebergeben = true; warSchon = true; listen(); $('chatDlg').hidden = false; $('chatLink').focus();
     if (!ok) FS.toast('Kopieren in die Zwischenablage hat nicht geklappt. Der Auftrag liegt als Auftrag_Claude.txt bei den Dateien.', 8000);
   }
 
   /* ================= Ereignisse ================= */
-  function schritt(n) { S.schritt = n; if (n === 2 && S.pdf) S.ansicht = 'pdf'; listen(); zeichne(); }
+  function schritt(n) { S.schritt = n; if (n === 2 && S.pdf) S.ansicht = 'pdf'; listen(); zeichne(); if (n === 4 && !S.uebergeben) FS.toast('Fehler: Es wurde noch nichts an Claude übergeben. Bitte zuerst Schritt 3 abschließen.', 6000); }
   document.querySelectorAll('.steps button').forEach(b => b.addEventListener('click', () => schritt(+b.dataset.step)));
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { schritt(+b.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   $('pick').onclick = () => $('file').click(); $('bsp').onclick = () => beispielLaden();
