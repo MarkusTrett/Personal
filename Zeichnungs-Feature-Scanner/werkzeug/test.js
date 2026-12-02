@@ -91,8 +91,8 @@ assert(GH.includes('ohne Rückfrage durch'));
 console.log('Herkunft-Tests bestanden');
 
 // Referenz: Kundendaten-Regel und geschwärzte Referenzdatei
-assert(GH.includes('KUNDENDATEN IN DER REFERENZ (verbindlich)') && GH.includes('Kundenzeichnungen, Kunden-STEPs'));
+assert(GH.includes('KUNDENNAMEN IN DER REFERENZ (verbindlich)') && GH.includes('Werkzeuge, Abläufe'));
 const SR = Object.assign({}, S, { pdf: { pages: [{}, { art: 'referenz' }, { art: 'referenz' }] }, herkunft: { aehnlich: 'gleiches Bohrbild' } });
 const GR = FS.gesamtAuftrag(SR);
-assert(FS.zeichnungSeiten(SR) === 1 && FS.referenzSeiten(SR) === 2 && GR.includes('Referenz_geschwaerzt.pdf, 2 Seiten') && GR.includes('Zeichnung_geschwaerzt.pdf, 1 Seite') && !GR.includes('KUNDENDATEN IN DER REFERENZ'));
+assert(FS.zeichnungSeiten(SR) === 1 && FS.referenzSeiten(SR) === 2 && GR.includes('Referenz_geschwaerzt.pdf, 2 Seiten') && GR.includes('Zeichnung_geschwaerzt.pdf, 1 Seite') && !GR.includes('KUNDENNAMEN IN DER REFERENZ'));
 console.log('Referenz-Tests bestanden');
