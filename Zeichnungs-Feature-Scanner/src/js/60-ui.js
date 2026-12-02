@@ -203,13 +203,19 @@
     else if (S.schritt === 2) h.textContent = 'Mit der Maus ein Rechteck aufziehen, um zu schwärzen. Klick auf einen Balken schaltet ihn aus und wieder ein. Alle Seiten liegen untereinander.';
     else h.textContent = 'Schwarze Balken zeigen, was beim Speichern und bei der Übergabe unkenntlich ist.';
     blaetterEl.classList.toggle('draw', S.schritt === 2);
+    const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    $('stift').hidden = !(touch && S.schritt === 2 && S.pdf && S.ansicht !== 'step');
+    blaetterEl.classList.toggle('stift', stiftAn);
+    if (touch && S.schritt === 2 && S.pdf && S.ansicht !== 'step') h.textContent = stiftAn ? 'Finger ziehen schwärzt. Tippen auf einen Balken schaltet ihn aus und ein. Zum Scrollen „Schwärzen mit Finger“ wieder ausschalten.' : 'Wischen scrollt durch alle Seiten. Zum Schwärzen oben „Schwärzen mit Finger“ einschalten.';
   }
+  let stiftAn = false;
+  $('stift').onclick = () => { stiftAn = !stiftAn; $('stift').setAttribute('aria-pressed', stiftAn); hint(); };
   // Rechtecke ziehen, auf jedem Blatt
   let drag = null;
   const pos = (e, ov, p) => { const r = ov.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * p.w, y: (e.clientY - r.top) / r.height * p.h }; };
   const rect = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
   blaetterEl.addEventListener('pointerdown', e => {
-    const ov = e.target.closest('.ov'); if (!ov || S.schritt !== 2 || !S.pdf) return; const i = +ov.dataset.i, p = S.pdf.pages[i];
+    const ov = e.target.closest('.ov'); if (!ov || S.schritt !== 2 || !S.pdf) return; if (e.pointerType === 'touch' && !stiftAn) return; const i = +ov.dataset.i, p = S.pdf.pages[i];
     if (S.page !== i) { S.page = i; seiteMelden(); }
     drag = { ov, i, p, a: pos(e, ov, p), moved: false }; ov.setPointerCapture(e.pointerId); e.preventDefault();
   });
@@ -247,11 +253,19 @@
   }
   let rdrag = null;
   c3.addEventListener('contextmenu', e => e.preventDefault());
-  c3.addEventListener('pointerdown', e => { rdrag = { x: e.clientX, y: e.clientY, pan: V3.modus === 'pan' || e.button === 2 || e.shiftKey }; c3.setPointerCapture(e.pointerId); c3.classList.add('zieht'); });
-  c3.addEventListener('pointermove', e => { if (!rdrag) return; const dx = e.clientX - rdrag.x, dy = e.clientY - rdrag.y;
+  const finger = new Map(); let pinch = null;
+  const abst = () => { const f = [...finger.values()]; return Math.hypot(f[0].x - f[1].x, f[0].y - f[1].y); };
+  c3.addEventListener('pointerdown', e => { finger.set(e.pointerId, { x: e.clientX, y: e.clientY }); c3.setPointerCapture(e.pointerId);
+    if (finger.size === 2) { rdrag = null; const f = [...finger.values()]; pinch = { d: abst(), z: V3.zoom, mx: (f[0].x + f[1].x) / 2, my: (f[0].y + f[1].y) / 2 }; return; }
+    rdrag = { x: e.clientX, y: e.clientY, pan: V3.modus === 'pan' || e.button === 2 || e.shiftKey }; c3.classList.add('zieht'); });
+  const fingerWeg = e => { finger.delete(e.pointerId); if (finger.size < 2) pinch = null; if (!finger.size) { rdrag = null; c3.classList.remove('zieht'); } };
+  c3.addEventListener('pointercancel', fingerWeg);
+  c3.addEventListener('pointermove', e => { if (finger.has(e.pointerId)) finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && finger.size === 2) { const f = [...finger.values()], mx = (f[0].x + f[1].x) / 2, my = (f[0].y + f[1].y) / 2; V3.zoom = Math.max(0.3, Math.min(8, pinch.z * abst() / pinch.d)); V3.px += mx - pinch.mx; V3.py += my - pinch.my; pinch.mx = mx; pinch.my = my; zeichne3d(); return; }
+    if (!rdrag) return; const dx = e.clientX - rdrag.x, dy = e.clientY - rdrag.y;
     if (rdrag.pan) { V3.px += dx; V3.py += dy; } else { S.rot.a += dx * 0.01; S.rot.b = Math.max(0.02, Math.min(3.12, S.rot.b + dy * 0.01)); }
     rdrag.x = e.clientX; rdrag.y = e.clientY; zeichne3d(); });
-  c3.addEventListener('pointerup', () => { rdrag = null; c3.classList.remove('zieht'); });
+  c3.addEventListener('pointerup', fingerWeg);
   c3.addEventListener('wheel', e => { e.preventDefault(); V3.zoom = Math.max(0.3, Math.min(8, V3.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); zeichne3d(); }, { passive: false });
   document.querySelectorAll('.vcube [data-v]').forEach(b => b.addEventListener('click', () => { const v = ANSICHT[b.dataset.v]; S.rot.a = v[0]; S.rot.b = v[1]; zeichne3d(); }));
   document.querySelectorAll('.hud [data-m]').forEach(b => b.addEventListener('click', () => { V3.modus = b.dataset.m; document.querySelectorAll('.hud [data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));

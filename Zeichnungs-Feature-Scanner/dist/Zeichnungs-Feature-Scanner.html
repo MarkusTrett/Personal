@@ -95,7 +95,7 @@ body[data-step="2"] .glow i { left: 25%; } body[data-step="3"] .glow i { left: 5
 .blatt { position: relative; background: #fff; border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); line-height: 0; flex: none; }
 .blatt canvas { display: block; border-radius: 6px; }
 .blatt .ov { position: absolute; inset: 0; }
-.blaetter.draw .ov { cursor: crosshair; touch-action: none; }
+.blaetter.draw .ov { cursor: crosshair; } .blaetter.draw.stift .ov { touch-action: none; }
 .blatt .pn { position: absolute; right: 10px; top: 10px; font: 600 11px/1 var(--font); background: rgba(0, 0, 0, .74); color: #fff; border-radius: 6px; padding: 5px 8px; pointer-events: none; backdrop-filter: blur(8px); }
 .hint { font-size: 12.5px; color: var(--ter); padding: 0 4px; }
 .leer { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
@@ -310,6 +310,65 @@ input.schalter:checked { background: var(--step); }
 input.schalter:checked::before { transform: translateX(18px); }
 input.schalter:disabled { opacity: .4; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { input.schalter, input.schalter::before { transition: none; } }
+/* ---- Geräte: iPad, iPhone hoch und quer, Touch ---- */
+@supports (height: 1dvh) { .stage, .v3d, .thumbs { height: min(76dvh, 860px); } .thumbs { height: auto; max-height: min(76dvh, 860px); } }
+.stift[aria-pressed="true"] { background: var(--step); color: var(--step-ink); }
+@media (pointer: coarse) {
+  .btn.sm { padding: 8px 12px; font-size: 13.5px; min-height: 36px; }
+  .x { width: 30px; height: 30px; font-size: 16px; }
+  .vcube button, .hud button { padding: 9px 13px; font-size: 13.5px; }
+  .seg button { padding: 8px 14px; }
+  input[type=checkbox]:not(.schalter) { width: 22px; height: 22px; }
+  .blist li { padding: 12px 14px; }
+  .blist li + li::before { left: 46px; }
+}
+@media (max-width: 980px) {
+  .panel { padding: 22px 18px; }
+}
+@media (max-width: 700px) {
+  .wrap { padding-block: max(10px, env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)); padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .top { gap: 8px 10px; padding-bottom: 10px; }
+  h1 { font-size: 20px; } .top .ver { display: none; } .chip { font-size: 11.5px; padding: 5px 10px; white-space: normal; }
+  .steps { width: 100%; order: 10; }
+  .steps button { flex: 1 1 0; justify-content: center; padding: 7px 6px; min-width: 0; }
+  .steps button:not([aria-selected="true"]) .nm { display: none; }
+  .steps button[aria-selected="true"] { flex: 3 1 0; }
+  .glow { margin-bottom: 12px; }
+  .work { gap: 14px; }
+  .viewer { padding: 10px; border-radius: 18px; gap: 10px; }
+  .vbar { gap: 6px; } .vbar .seg { width: 100%; } .vbar .seg button { flex: 1; } .vbar .sp { display: none; }
+  .stage, .v3d { height: 64dvh; min-height: 300px; border-radius: 12px; }
+  .panel { padding: 20px 16px; border-radius: 18px; gap: 16px; }
+  .pane { gap: 16px; }
+  h2 { font-size: 22px; }
+  .mit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } .mit li { padding: 12px; gap: 10px; }
+  .akt { grid-template-columns: auto 1fr auto; padding: 12px 14px; gap: 12px; } .akt .pf { display: none; }
+  .info3d { left: 10px; right: auto; top: 10px; bottom: auto; font-size: 11.5px; padding: 8px 10px; }
+  .vcube { right: 10px; top: 10px; } .hud { left: 10px; right: 10px; bottom: 10px; }
+  .modal { place-items: end center; padding: 0; }
+  .dlg { width: 100%; max-height: 92dvh; border-radius: 22px 22px 0 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .dlg .end { flex-direction: column-reverse; } .dlg .end .btn, .dlg .end a.btn { width: 100%; padding: 13px; }
+  .drop .row { width: 100%; } .drop .row .btn { flex: 1; }
+  #toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); }
+}
+@media (max-width: 380px) {
+  .mit { grid-template-columns: minmax(0, 1fr); }
+  .vbar .seg button { padding: 8px 6px; font-size: 12.5px; white-space: nowrap; }
+  .vgr > header { flex-wrap: wrap; row-gap: 4px; }
+  .bzeile { flex-direction: column; } .bzeile .btn { justify-content: center; }
+  .chip { font-size: 11.5px; }
+}
+/* iPhone quer: wenig Höhe, Ansicht so hoch wie der Bildschirm */
+@media (max-height: 520px) and (orientation: landscape) {
+  .stage, .v3d { height: calc(100dvh - 90px); min-height: 220px; }
+  .viewer { position: static; }
+  .wrap { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .steps button:not([aria-selected="true"]) .nm { display: none; }
+  .steps button small { display: none; }
+  header.top { flex-wrap: nowrap; margin-bottom: 4px; } header.top .steps { flex: 1 1 auto; width: auto; min-width: 0; order: 0; margin: 0; } .vbar .seg { width: auto; } .vbar .seg button { flex: 0 0 auto; } header.top .chip, header.top .ver { display: none; }
+  .glow { margin-bottom: 8px; }
+  .vbody.mitThumbs { grid-template-columns: minmax(0, 1fr); } .vbody .thumbs { display: none; }
+}
 </style>
 <div class="wrap">
   <header class="top">
@@ -336,6 +395,7 @@ input.schalter:disabled { opacity: .4; cursor: not-allowed; }
         </div>
         <span class="sp"></span>
         <span id="pgNav" class="row"><button class="btn sm" id="pgPrev" aria-label="Vorige Seite">‹</button><span class="pglbl" id="pgLbl">1/1</span><button class="btn sm" id="pgNext" aria-label="Nächste Seite">›</button></span>
+        <button class="btn sm stift" id="stift" aria-pressed="false" hidden>✎ Schwärzen mit Finger</button>
         <span id="zoomBar" class="row"><button class="btn sm" id="zOut" aria-label="Kleiner">−</button><button class="btn sm" id="zFit">Breite</button><button class="btn sm" id="zIn" aria-label="Größer">+</button></span>
         <span id="d3Bar" class="row" hidden><button class="btn sm" id="d3Draht" aria-pressed="true">Drahtgitter</button><button class="btn sm" id="d3Tiefe" aria-pressed="false">Mit Tiefe</button><button class="btn sm" id="d3Reset">⟲ Zurücksetzen</button></span>
       </div>
@@ -1834,13 +1894,19 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     else if (S.schritt === 2) h.textContent = 'Mit der Maus ein Rechteck aufziehen, um zu schwärzen. Klick auf einen Balken schaltet ihn aus und wieder ein. Alle Seiten liegen untereinander.';
     else h.textContent = 'Schwarze Balken zeigen, was beim Speichern und bei der Übergabe unkenntlich ist.';
     blaetterEl.classList.toggle('draw', S.schritt === 2);
+    const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    $('stift').hidden = !(touch && S.schritt === 2 && S.pdf && S.ansicht !== 'step');
+    blaetterEl.classList.toggle('stift', stiftAn);
+    if (touch && S.schritt === 2 && S.pdf && S.ansicht !== 'step') h.textContent = stiftAn ? 'Finger ziehen schwärzt. Tippen auf einen Balken schaltet ihn aus und ein. Zum Scrollen „Schwärzen mit Finger“ wieder ausschalten.' : 'Wischen scrollt durch alle Seiten. Zum Schwärzen oben „Schwärzen mit Finger“ einschalten.';
   }
+  let stiftAn = false;
+  $('stift').onclick = () => { stiftAn = !stiftAn; $('stift').setAttribute('aria-pressed', stiftAn); hint(); };
   // Rechtecke ziehen, auf jedem Blatt
   let drag = null;
   const pos = (e, ov, p) => { const r = ov.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * p.w, y: (e.clientY - r.top) / r.height * p.h }; };
   const rect = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
   blaetterEl.addEventListener('pointerdown', e => {
-    const ov = e.target.closest('.ov'); if (!ov || S.schritt !== 2 || !S.pdf) return; const i = +ov.dataset.i, p = S.pdf.pages[i];
+    const ov = e.target.closest('.ov'); if (!ov || S.schritt !== 2 || !S.pdf) return; if (e.pointerType === 'touch' && !stiftAn) return; const i = +ov.dataset.i, p = S.pdf.pages[i];
     if (S.page !== i) { S.page = i; seiteMelden(); }
     drag = { ov, i, p, a: pos(e, ov, p), moved: false }; ov.setPointerCapture(e.pointerId); e.preventDefault();
   });
@@ -1878,11 +1944,19 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   }
   let rdrag = null;
   c3.addEventListener('contextmenu', e => e.preventDefault());
-  c3.addEventListener('pointerdown', e => { rdrag = { x: e.clientX, y: e.clientY, pan: V3.modus === 'pan' || e.button === 2 || e.shiftKey }; c3.setPointerCapture(e.pointerId); c3.classList.add('zieht'); });
-  c3.addEventListener('pointermove', e => { if (!rdrag) return; const dx = e.clientX - rdrag.x, dy = e.clientY - rdrag.y;
+  const finger = new Map(); let pinch = null;
+  const abst = () => { const f = [...finger.values()]; return Math.hypot(f[0].x - f[1].x, f[0].y - f[1].y); };
+  c3.addEventListener('pointerdown', e => { finger.set(e.pointerId, { x: e.clientX, y: e.clientY }); c3.setPointerCapture(e.pointerId);
+    if (finger.size === 2) { rdrag = null; const f = [...finger.values()]; pinch = { d: abst(), z: V3.zoom, mx: (f[0].x + f[1].x) / 2, my: (f[0].y + f[1].y) / 2 }; return; }
+    rdrag = { x: e.clientX, y: e.clientY, pan: V3.modus === 'pan' || e.button === 2 || e.shiftKey }; c3.classList.add('zieht'); });
+  const fingerWeg = e => { finger.delete(e.pointerId); if (finger.size < 2) pinch = null; if (!finger.size) { rdrag = null; c3.classList.remove('zieht'); } };
+  c3.addEventListener('pointercancel', fingerWeg);
+  c3.addEventListener('pointermove', e => { if (finger.has(e.pointerId)) finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && finger.size === 2) { const f = [...finger.values()], mx = (f[0].x + f[1].x) / 2, my = (f[0].y + f[1].y) / 2; V3.zoom = Math.max(0.3, Math.min(8, pinch.z * abst() / pinch.d)); V3.px += mx - pinch.mx; V3.py += my - pinch.my; pinch.mx = mx; pinch.my = my; zeichne3d(); return; }
+    if (!rdrag) return; const dx = e.clientX - rdrag.x, dy = e.clientY - rdrag.y;
     if (rdrag.pan) { V3.px += dx; V3.py += dy; } else { S.rot.a += dx * 0.01; S.rot.b = Math.max(0.02, Math.min(3.12, S.rot.b + dy * 0.01)); }
     rdrag.x = e.clientX; rdrag.y = e.clientY; zeichne3d(); });
-  c3.addEventListener('pointerup', () => { rdrag = null; c3.classList.remove('zieht'); });
+  c3.addEventListener('pointerup', fingerWeg);
   c3.addEventListener('wheel', e => { e.preventDefault(); V3.zoom = Math.max(0.3, Math.min(8, V3.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); zeichne3d(); }, { passive: false });
   document.querySelectorAll('.vcube [data-v]').forEach(b => b.addEventListener('click', () => { const v = ANSICHT[b.dataset.v]; S.rot.a = v[0]; S.rot.b = v[1]; zeichne3d(); }));
   document.querySelectorAll('.hud [data-m]').forEach(b => b.addEventListener('click', () => { V3.modus = b.dataset.m; document.querySelectorAll('.hud [data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
