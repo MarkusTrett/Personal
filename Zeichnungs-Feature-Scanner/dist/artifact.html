@@ -1,6 +1,7 @@
 <title>SKORTOOL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
+[hidden] { display: none !important; }
 /* SKORTOOL im Apple-Stil, immer dunkel: tiefschwarzer Grund, graue Karten ohne Ränder, Systemschrift, viel Luft.
    Jeder Schritt hat genau eine Logofarbe (1 blau, 2 gelb, 3 rot, 4 grün). Sie steckt nur im aktiven Reiter, im Leuchtstreifen,
    im Hauptknopf, in Fortschrittsbalken und bei Fertigem. Alles andere bleibt schwarz, grau und weiß. */
@@ -202,7 +203,7 @@ ol.chk b, ul.chk b { color: var(--ink); font-weight: 600; }
 .mit .t { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .mit .t b { font-size: 14.5px; font-weight: 600; } .mit .t span { font-size: 13px; color: var(--muted); } .mit .t small { font-size: 12px; color: var(--ter); line-height: 1.35; }
 .mit li.vorg { grid-column: 1 / -1; grid-template-columns: 1fr; gap: 10px; }
-.mit li.vorg .t { grid-template-columns: 1fr auto; align-items: baseline; } .mit li.vorg .t b { font-size: 14px; }
+.mit li.vorg .t { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; } .mit li.vorg .t b { font-size: 14px; flex: 0 0 auto; white-space: nowrap; } .mit li.vorg .t span { flex: 1 1 14em; min-width: 0; }
 .mit .bar { height: 6px; border-radius: 999px; background: var(--c3); overflow: hidden; } .mit .bar i { display: block; height: 100%; background: var(--step); border-radius: inherit; transition: width .25s; }
 @media (prefers-reduced-motion: reduce) { .mit .bar i { transition: none; } }
 .skills { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 0; font-size: 12.5px; color: var(--ter); background: var(--c2); border-radius: var(--rs); overflow: hidden; }
@@ -284,8 +285,8 @@ input.falsch { box-shadow: inset 0 0 0 1.5px var(--bad); }
 @media (max-width: 700px) { .vbody.mitThumbs { grid-template-columns: minmax(0, 1fr); } .vbody .thumbs { display: none; } .stage, .v3d { height: 62vh; padding: 8px; } .blatt .pn { font-size: 10px; } }
 /* Kompakte Upload-Felder */
 .leer { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; align-content: start; }
-.up { min-height: 0; flex-direction: row; justify-content: flex-start; text-align: left; gap: 12px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; }
-.up .ext { grid-row: 1 / 3; margin: 0; min-width: 58px; text-align: center; }
+.up { min-height: 0; height: auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; gap: 4px; padding: 14px 16px; cursor: pointer; overflow-wrap: anywhere; }
+.up .ext { margin: 0 0 4px; }
 .up b { font-size: 14.5px; } .up > .muted:not(.fmt) { display: none; } .up .fmt { margin: 0; max-width: none; font-size: 12px; }
 .drop { padding: 14px 16px; gap: 8px; flex-direction: row; flex-wrap: wrap; justify-content: space-between; text-align: left; }
 .drop > b { font-size: 14px; flex: 1 1 200px; } .drop > .muted { display: none; }
@@ -364,6 +365,8 @@ input.schalter:disabled { opacity: .4; cursor: not-allowed; }
   .vbody.mitThumbs { grid-template-columns: minmax(0, 1fr); } .vbody .thumbs { display: none; }
 }
 .muted.fehler { color: var(--rot); }
+.f .lbl { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); } #hRegel { margin: 10px 14px; font-size: 13px; line-height: 1.45; }
+.up:focus-visible { outline: 2px solid var(--step); outline-offset: 2px; }
 </style>
 <div class="wrap">
   <header class="top">
@@ -398,9 +401,9 @@ input.schalter:disabled { opacity: .4; cursor: not-allowed; }
         <div class="thumbs" id="thumbs" aria-label="Seiten"></div>
         <div class="stage" id="stage"><div class="blaetter" id="blaetter"></div></div>
         <div class="leer" id="leer" hidden>
-          <button class="up" id="upPdf" type="button"><span class="ext">PDF</span><b>Zeichnung hier hochladen</b><span class="muted">PDF hineinziehen oder klicken</span><span class="muted fmt">Auch mehrseitig, mehrere PDFs oder Bilder (PNG, JPG).</span></button>
-          <button class="up" id="upStep" type="button"><span class="ext">STEP</span><b>STEP oder STP hier hochladen</b><span class="muted">3D-Modell hineinziehen oder klicken</span><span class="muted fmt">Nur STEP (.step, .stp). Andere CAD-Formate bitte als STEP exportieren.</span></button>
-          <button class="up" id="upAbl" type="button"><span class="ext">ABLAUF</span><b>Bestehenden Ablauf hochladen</b><span class="muted">Arbeitsplan oder Werkzeugliste</span><span class="muted fmt">PDF, Bild, Excel oder CSV. Wird wie die Zeichnung geschwärzt.</span></button>
+          <div class="up" id="upPdf" role="button" tabindex="0"><span class="ext">PDF</span><b>Zeichnung hier hochladen</b><span class="muted">PDF hineinziehen oder klicken</span><span class="muted fmt">Auch mehrseitig, mehrere PDFs oder Bilder (PNG, JPG).</span></div>
+          <div class="up" id="upStep" role="button" tabindex="0"><span class="ext">STEP</span><b>STEP oder STP hier hochladen</b><span class="muted">3D-Modell hineinziehen oder klicken</span><span class="muted fmt">Nur STEP (.step, .stp). Andere CAD-Formate bitte als STEP exportieren.</span></div>
+          <div class="up" id="upAbl" role="button" tabindex="0"><span class="ext">ABLAUF</span><b>Bestehenden Ablauf hochladen</b><span class="muted">Arbeitsplan oder Werkzeugliste</span><span class="muted fmt">PDF, Bild, Excel oder CSV. Wird wie die Zeichnung geschwärzt.</span></div>
           <input type="file" id="filePdf" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
           <input type="file" id="fileStep" accept=".step,.stp,.p21" hidden>
         </div>
@@ -509,7 +512,12 @@ input.schalter:disabled { opacity: .4; cursor: not-allowed; }
               <label class="f breit">Ähnliche Referenzdatei darin<input type="text" id="hDatei" placeholder="z. B. Flansch_Referenz.xlsx oder Unterordner" autocomplete="off" spellcheck="false"></label>
               <label class="f breit">Was daran ähnlich ist<textarea id="hAehnlich" rows="2" placeholder="z. B. gleiche Flanschform und Bohrbild, OP10 kann übernommen werden, Werkzeuge für die Passbohrungen passen"></textarea></label>
             </div>
-            <p class="muted">Claude öffnet den Ordner an deinem Windows-PC. Pfad und Dateiname gehen in den Auftrag, sie dürfen keine Kunden- oder Projektnamen enthalten.</p>
+            <div class="note" id="hRegel"><b>Kundendaten bleiben zu.</b> Claude öffnet im Referenzordner nur Dateien ohne Kundenbezug, also Walter-eigene Listen, PPTs und Berechnungen ohne Kunden- und Projektnamen, oder bereits geschwärzte Dateien. Kundenzeichnungen, Kunden-STEPs und alles mit Kunden- oder Projektnamen öffnet Claude nicht. Im Zweifel fragt Claude nach. Pfad und Dateiname gehen in den Auftrag, sie dürfen selbst keine Kunden- oder Projektnamen enthalten.</div>
+            <div class="f breit"><span class="lbl">Referenzdatei hier schwärzen und mitgeben</span>
+              <div class="bdatei"><button class="btn sm" id="hRefPick">Referenz wählen</button><span class="bst-t" id="hRefT">noch keine</span></div>
+              <small class="muted">PDF, Bild, Excel oder CSV. Sie wird in Schritt 2 wie die Zeichnung geschwärzt und geht als eigene Datei an Claude. Am sichersten für Referenzen mit Kundenbezug.</small>
+              <input type="file" id="fileRef" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xlsm,.csv,.txt,application/pdf,image/*" multiple hidden>
+            </div>
             <div class="note warn" id="hWarn" hidden></div>
           </section>
         </div>
@@ -1400,24 +1408,28 @@ Sonderwerkzeuge: Bei „nein“ nur Katalogwerkzeuge einplanen und Features, die
   FS.NAECHSTE = `A) PPT erstellen: Walter-Übersichts-PPT aus der Excel (Skills walter-werkzeugplan-ppt, walter-ppt-schnittdaten, walter-ppt-praesentationsreif).
 B) GPS-Schnittdaten holen und in die Excel eintragen (Skill walter-gps-schnittdaten).
 C) Ablauf in CutView 5 eintragen: Werkzeuge, Arbeitsplan, Zeitberechnung (Skill cutview-ablauf).`;
-  FS.zeichnungSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf').length : 0;
+  FS.zeichnungSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf' && p.art !== 'referenz').length : 0;
   FS.ablaufSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf').length : 0;
+  FS.referenzSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'referenz').length : 0;
   /* ---- Ausgangspunkt: bestehende Chats, aus denen das Projekt entstanden ist, und Referenz am PC des Anwenders ---- */
   FS.herkunft = function (S) {
     const h = S.herkunft || {}, roh = String(h.chats || '').split(/[\s,;]+/).filter(Boolean);
     const chats = [...new Set(roh.map(FS.chatLinkPruefen).filter(Boolean))];
     return { chats, falsch: roh.filter(x => !FS.chatLinkPruefen(x)), ordner: String(h.ordner || '').trim(), datei: String(h.datei || '').trim(), aehnlich: String(h.aehnlich || '').trim().replace(/\s*\n\s*/g, ' / ') };
   };
-  FS.herkunftDa = S => { const h = FS.herkunft(S); return !!(h.chats.length || h.ordner || h.datei || h.aehnlich); };
+  FS.herkunftDa = S => { const h = FS.herkunft(S); return !!(h.chats.length || h.ordner || h.datei || h.aehnlich || FS.referenzSeiten(S)); };
   FS.herkunftText = function (S) {
     const h = FS.herkunft(S); if (!FS.herkunftDa(S)) return '';
     const t = ['AUSGANGSPUNKT UND REFERENZ'];
     if (h.chats.length) t.push(`Dieses Projekt ist aus ${h.chats.length === 1 ? 'diesem Chat' : 'diesen Chats'} entstanden:
 ${h.chats.map(c => '- ' + c).join('\n')}
 Lies ${h.chats.length === 1 ? 'ihn' : 'sie'} zuerst über die Suche in früheren Chats und übernimm, was dort schon geklärt ist: Entscheidungen, Werkzeuge, Annahmen und offene Punkte. Was dort entschieden wurde, gilt, außer es widerspricht den Angaben oben. Kannst du einen Chat nicht öffnen, bitte mich einmal, die wichtigen Teile hier einzufügen.`);
+    const nr = FS.referenzSeiten(S);
+    if (nr) t.push(`Angehängt ist eine ähnliche Referenz, geschwärzt (Referenz_geschwaerzt.pdf, ${nr} ${nr === 1 ? 'Seite' : 'Seiten'})${h.aehnlich && !h.datei ? '. Ähnlich ist: ' + h.aehnlich : ''}. Kundendaten darin sind absichtlich entfernt, rate sie nicht.`);
     if (h.ordner || h.datei) t.push(`Referenz an meinem Windows-PC${h.ordner ? ': Ordner ' + h.ordner : ''}.${h.ordner ? ' Dort liegen frühere, ähnliche Projekte (Excel, PPT, CutView). Sieh nach, wenn ein Bauteil oder eine Bearbeitung ähnlich ist.' : ''}${h.datei ? ` Besonders ähnlich ist ${h.datei}${h.ordner ? ' in diesem Ordner' : ''}${h.aehnlich ? ': ' + h.aehnlich : ''}.` : ''}`);
-    else if (h.aehnlich) t.push('Ähnliches früheres Projekt: ' + h.aehnlich + '. Frag mich einmal, wo die Dateien dazu liegen.');
-    if (h.ordner || h.datei || h.aehnlich) t.push('Nimm die Referenz als Vorlage für Aufbau, Strategie und Werkzeugwahl. Übernimm Maße, Anzahlen, Werkzeuge und Schnittdaten nur, wo sie zu diesem Bauteil passen, und prüfe Übernommenes wie alles andere (SAP auf walter-tools.com, Schnittdaten aus GPS). Kunden- und Projektdaten aus der Referenz nicht in die neuen Dateien übernehmen. Nenne in den Annahmen, was du aus der Referenz übernommen hast. Ändere an der Referenz nichts.');
+    else if (h.aehnlich && !nr) t.push('Ähnliches früheres Projekt: ' + h.aehnlich + '. Frag mich einmal, wo die Dateien dazu liegen.');
+    if (h.ordner || h.datei) t.push('KUNDENDATEN IN DER REFERENZ (verbindlich): Öffne im Referenzordner nur Dateien ohne Kundenbezug, also Walter-eigene Werkzeuglisten, Projekt-Excels, PPTs und CutView-Berechnungen ohne Kunden- und Projektnamen, oder Dateien, die bereits geschwärzt sind (z. B. „_geschwaerzt“ oder „_anonym“ im Namen). Kundenzeichnungen, Kunden-STEPs, Kundenabläufe und Dateien oder Ordner mit Kunden- oder Projektnamen öffnest du nicht und liest sie auch nicht aus. Merkst du beim Öffnen, dass doch Kundendaten darin stehen, schließ die Datei, übernimm nichts daraus und sag es mir. Im Zweifel frag mich vorher. Das gilt auch für die angegebene Referenzdatei.');
+    if (h.ordner || h.datei || h.aehnlich || nr) t.push('Nimm die Referenz als Vorlage für Aufbau, Strategie und Werkzeugwahl. Übernimm Maße, Anzahlen, Werkzeuge und Schnittdaten nur, wo sie zu diesem Bauteil passen, und prüfe Übernommenes wie alles andere (SAP auf walter-tools.com, Schnittdaten aus GPS). Kunden- und Projektdaten aus der Referenz nicht in die neuen Dateien übernehmen. Nenne in den Annahmen, was du aus der Referenz übernommen hast. Ändere an der Referenz nichts.');
     return '\n\n' + t.join('\n');
   };
 
@@ -1431,7 +1443,7 @@ Das wird viel Arbeit und braucht viele Tokens. Arbeite trotzdem selbstständig u
 - Schreibe ich nach einem Abbruch „weiter“, machst du beim letzten STAND weiter, nicht von vorn. Muss ich in einen neuen Chat wechseln, reichen dort der letzte STAND-Block und die Zwischendateien.`;
   FS.gesamtAuftrag = function (S) {
     const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S), inv = FS.stepInventar(S.step); const nurAblauf = !n && !S.stepAnon && na > 0;
-    const anbei = [n ? `die geschwärzte Zeichnung als PDF (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, nur Bilder, kein Text)` : '', S.stepAnon ? 'das STEP-Modell ohne Kundendaten (Bauteil_anonym.step)' : '', na ? `der bestehende Ablauf des Kunden, ebenfalls geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'})` : ''].filter(Boolean);
+    const nref = FS.referenzSeiten(S); const anbei = [n ? `die geschwärzte Zeichnung als PDF (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, nur Bilder, kein Text)` : '', S.stepAnon ? 'das STEP-Modell ohne Kundendaten (Bauteil_anonym.step)' : '', na ? `der bestehende Ablauf des Kunden, ebenfalls geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'})` : '', nref ? `eine ähnliche Referenz, geschwärzt (Referenz_geschwaerzt.pdf, ${nref} ${nref === 1 ? 'Seite' : 'Seiten'})` : ''].filter(Boolean);
     return `Starte den Gesamtablauf für dieses Bauteil. Dieser Chat gehört nur zu diesem Bauteil.
 
 Anbei: ${anbei.join(' und ') || 'keine Datei'}.
@@ -1648,7 +1660,7 @@ Bitte:
     if (b.excel) l.push(`die Projekt-Excel (hänge ich an${b.excel.pos ? ', ' + b.excel.pos + ' Pos.' : ''})`); else if (S.uebergeben || FS.chatVerbunden(S)) l.push('die Projekt-Excel aus diesem Chat');
     if (b.ppt) l.push(`die PPT (hänge ich an${b.ppt.folien ? ', ' + b.ppt.folien + ' Folien' : ''})`);
     if (FS.cvNummer(S)) l.push(`die CutView-Berechnung Datei-Nr. ${FS.cvNummer(S)} (lokal an meinem PC)`);
-    if (mitNeu) { const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S); if (na) l.push(`der bestehende Ablauf, geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'}, hänge ich an)`); if (n) l.push(`die geschwärzte Zeichnung im aktuellen Stand (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, hänge ich neu an)`); if (S.stepAnon) l.push('das STEP ohne Kundendaten im aktuellen Stand (Bauteil_anonym.step, hänge ich neu an)'); }
+    if (mitNeu) { const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S); if (na) l.push(`der bestehende Ablauf, geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'}, hänge ich an)`); if (n) l.push(`die geschwärzte Zeichnung im aktuellen Stand (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, hänge ich neu an)`); if (S.stepAnon) l.push('das STEP ohne Kundendaten im aktuellen Stand (Bauteil_anonym.step, hänge ich neu an)'); const nr = FS.referenzSeiten(S); if (nr) l.push(`die Referenz, geschwärzt (Referenz_geschwaerzt.pdf, ${nr} ${nr === 1 ? 'Seite' : 'Seiten'}, hänge ich an)`); }
     return l;
   };
 
@@ -1751,7 +1763,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   let warSchon = false;                                       // es gab schon eine Übergabe, der Stand wurde danach geändert
   function neuerStand() { S.uebergeben = false; S.gpsBenutzt = false; }
   function seitenAnhaengen(pages, name, art) {                // mehrere PDFs und Bilder werden hintereinander gehängt; ein bestehender Ablauf ebenso, aber als eigene Datei
-    if (!S.pdf) S.pdf = { pages: [] }; art = art === 'ablauf' ? 'ablauf' : 'zeichnung';
+    if (!S.pdf) S.pdf = { pages: [] }; art = art === 'ablauf' || art === 'referenz' ? art : 'zeichnung';
     const d = { id: S.did++, name, n: pages.length, art }; S.dateien.push(d);
     pages.forEach(p => { p.nr = S.pdf.pages.length + 1; p.datei = d.id; p.art = art; p.phrasen.forEach(ph => { ph.page = p.nr; }); S.pdf.pages.push(p); FS.zeichnungLesen(p.phrasen); });   // setzt „istMass“, damit Maße nicht als Kundendaten gelten
     autoBoxen(pages); neuerStand();
@@ -1766,26 +1778,27 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     S.dateien = S.dateien.filter(d => d.id !== id); S.pdf = neu.length ? { pages: neu } : null; S.page = Math.min(S.page, Math.max(0, neu.length - 1)); S.fit = true; neuerStand();
     if (!S.pdf && S.step) S.ansicht = 'step';
   }
-  const zSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf') : [], aSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf') : [];
-  const seitenName = p => (p.art === 'ablauf' ? 'Ablauf, ' : '') + 'Seite ' + p.nr;
-  async function ladeAblauf(f) {                              // bestehender Ablauf des Kunden: PDF, Bild, Excel oder CSV
+  const zSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf' && p.art !== 'referenz') : [], aSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf') : [], rSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art === 'referenz') : [];
+  const seitenName = p => (p.art === 'ablauf' ? 'Ablauf, ' : p.art === 'referenz' ? 'Referenz, ' : '') + 'Seite ' + p.nr;
+  async function ladeAblauf(f, art) {                         // bestehender Ablauf des Kunden oder Referenz: PDF, Bild, Excel oder CSV
     let r;
     if (istPdf(f)) r = await FS.pdfLaden(await f.arrayBuffer());
     else if (istBild(f)) r = await FS.bildLaden(f);
     else if (istXlsx(f)) r = FS.tabellenSeiten(await FS.xlsxTabellen(await f.arrayBuffer()));
     else if (/\.(csv|txt)$/i.test(f.name)) r = FS.tabellenSeiten(FS.csvTabelle(await f.text()));
     else throw new Error('Format geht nicht. Bitte PDF, Bild, Excel (.xlsx) oder CSV.');
-    seitenAnhaengen(r.pages, f.name, 'ablauf');
+    seitenAnhaengen(r.pages, f.name, art || 'ablauf');
   }
-  async function ablaufDateien(list) {
+  async function ablaufDateien(list, art) {
     const fs = [...list]; if (!fs.length) return;
     if (S.beispiel) { leeren(); setMat('', '', ''); }
-    FS.toast('Lese Ablauf …', 60000); await new Promise(r => setTimeout(r, 30));
+    const ref = art === 'referenz'; FS.toast(ref ? 'Lese Referenz …' : 'Lese Ablauf …', 60000); await new Promise(r => setTimeout(r, 30));
     const fehler = [], vorher = S.pdf ? S.pdf.pages.length : 0;
-    for (const f of fs) { try { await ladeAblauf(f); } catch (e) { console.error(e); fehler.push(f.name + ': ' + (e.message || e)); } }
+    for (const f of fs) { try { await ladeAblauf(f, art); } catch (e) { console.error(e); fehler.push(f.name + ': ' + (e.message || e)); } }
     if (S.pdf && S.pdf.pages.length > vorher) { S.ansicht = 'pdf'; S.page = vorher; S.fit = true; S.scrollZu = true; }
     await alles(); $('toast').hidden = true;
     if (fehler.length) FS.toast('Nicht gelesen: ' + fehler.join(' · '), 9000);
+    else if (ref) { S.schritt = 2; listen(); FS.toast('Referenz angehängt. Jetzt hier schwärzen: Kunde, Projekt- und Zeichnungsnummer, Namen.', 8000); }
     else FS.toast('Ablauf angehängt. In Schritt 2 wird er wie die Zeichnung geschwärzt.', 6000);
   }
   function infoLesen() {                                      // nur der Werkstoff-Vorschlag aus dem Zeichnungstext; Features erkennt Claude
@@ -1875,12 +1888,12 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     bauSchluessel = key; const lauf = ++renderLauf, dpr = Math.min(window.devicePixelRatio || 1, 2);
     blaetterEl.innerHTML = ''; thumbsEl.innerHTML = ''; let gruppe = '';
     S.pdf.pages.forEach((p, i) => {
-      const art = p.art === 'ablauf' ? 'Ablauf' : 'Zeichnung';
+      const art = p.art === 'ablauf' ? 'Ablauf' : p.art === 'referenz' ? 'Referenz' : 'Zeichnung';
       if (art !== gruppe) { gruppe = art; thumbsEl.insertAdjacentHTML('beforeend', `<div class="tgrp">${art}</div>`); }
-      const k = seitenSkala(p), b = document.createElement('div'); b.className = 'blatt' + (p.art === 'ablauf' ? ' abl' : ''); b.dataset.i = i;
+      const k = seitenSkala(p), b = document.createElement('div'); b.className = 'blatt' + (p.art === 'ablauf' || p.art === 'referenz' ? ' abl' : ''); b.dataset.i = i;
       b.style.width = Math.round(p.w * k) + 'px'; b.style.height = Math.round(p.h * k) + 'px';
       b.innerHTML = `<canvas class="cv"></canvas><canvas class="ov" data-i="${i}"></canvas><span class="pn"></span>`; blaetterEl.appendChild(b);
-      thumbsEl.insertAdjacentHTML('beforeend', `<button class="tb${p.art === 'ablauf' ? ' abl' : ''}" data-p="${i}" aria-label="${seitenName(p)}"><canvas></canvas><span>${p.art === 'ablauf' ? 'A' : ''}${p.nr}</span><b></b></button>`);
+      thumbsEl.insertAdjacentHTML('beforeend', `<button class="tb${p.art === 'ablauf' ? ' abl' : ''}" data-p="${i}" aria-label="${seitenName(p)}"><canvas></canvas><span>${p.art === 'ablauf' ? 'A' : p.art === 'referenz' ? 'R' : ''}${p.nr}</span><b></b></button>`);
     });
     alleOverlays(true);
     for (let i = 0; i < S.pdf.pages.length; i++) {                 // nacheinander rendern, sichtbare Seite zuerst wäre schöner, so bleibt es einfach
@@ -1917,7 +1930,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   }
   function seiteMelden() {                                     // welche Seite gerade im Blick ist: Beschriftung, Vorschau, Reiter
     if (!S.pdf) return; const p = S.pdf.pages[S.page]; if (!p) return;
-    $('pgLbl').textContent = (p.art === 'ablauf' ? 'Ablauf · ' : 'Blatt ') + (S.page + 1) + ' von ' + S.pdf.pages.length;
+    $('pgLbl').textContent = (p.art === 'ablauf' ? 'Ablauf · ' : p.art === 'referenz' ? 'Referenz · ' : 'Blatt ') + (S.page + 1) + ' von ' + S.pdf.pages.length;
     thumbsEl.querySelectorAll('.tb').forEach(t => t.classList.toggle('on', +t.dataset.p === S.page));
     const on = thumbsEl.querySelector('.tb.on'); if (on && thumbsEl.scrollHeight > thumbsEl.clientHeight) { const r = on.offsetTop - thumbsEl.scrollTop; if (r < 0 || r > thumbsEl.clientHeight - 60) thumbsEl.scrollTop = on.offsetTop - 40; }
     tabsZeigen();
@@ -2018,7 +2031,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     [1, 2, 3, 4].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('tab' + i).classList.toggle('done', S.schritt !== i && ((i < 3 && !!(S.pdf || S.step) && i < S.schritt) || (i === 3 && S.uebergeben))); $('pane' + i).hidden = S.schritt !== i; });
     // 1
     $('tab1s').textContent = np || na || S.step ? [np ? 'Zeichnung ' + seiten(np) : '', S.step ? 'STEP' : '', na ? 'Ablauf' : ''].filter(Boolean).join(' + ') : 'Zeichnung und STEP';
-    $('files').innerHTML = S.dateien.map(d => `<li><span class="t${d.art === 'ablauf' ? ' abl' : ''}">${d.art === 'ablauf' ? 'ABLAUF' : /\.pdf$/i.test(d.name) ? 'PDF' : 'BILD'}</span><span class="n">${esc(d.name)}</span><span class="muted">${seiten(d.n)}</span><button class="x" data-z="${d.id}" aria-label="${esc(d.name)} entfernen" title="entfernen">×</button></li>`).join('')
+    $('files').innerHTML = S.dateien.map(d => `<li><span class="t${d.art === 'ablauf' || d.art === 'referenz' ? ' abl' : ''}">${d.art === 'ablauf' ? 'ABLAUF' : d.art === 'referenz' ? 'REFERENZ' : /\.pdf$/i.test(d.name) ? 'PDF' : 'BILD'}</span><span class="n">${esc(d.name)}</span><span class="muted">${seiten(d.n)}</span><button class="x" data-z="${d.id}" aria-label="${esc(d.name)} entfernen" title="entfernen">×</button></li>`).join('')
       + (S.step ? `<li><span class="t">STEP</span><span class="n">${esc(S.stepName)}</span><span class="muted">${S.step.nFlaechen} Flächen</span><button class="x" data-s="1" aria-label="STEP entfernen" title="entfernen">×</button></li>` : '');
     // 2
     $('tab2s').textContent = S.pdf ? stellen(akt) + ' geschwärzt' : 'Kundendaten entfernen';
@@ -2035,6 +2048,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     const gz = zSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0), ga = aSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0), fertig = fr.length - nf;
     const kacheln = [                                          // [Zustand, Titel, Zeile, Zusatz]
       np ? [ohne.length ? 'warn' : 'ok', 'Zeichnung', `${seiten(np)} · ${stellen(gz)} geschwärzt`, ohne.length ? `Nichts geschwärzt auf Seite ${ohne.join(', ')}` : 'als Bild-PDF, ohne Text'] : ['fehlt', 'Zeichnung', 'nicht geladen', na ? 'Excel entsteht aus dem Ablauf' : ''],
+      ...(rSeiten().length ? [[rSeiten().some(p => !aktivAuf(p.nr)) ? 'warn' : 'ok', 'Referenz', `${seiten(rSeiten().length)} · ${stellen(rSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0))} geschwärzt`, 'ähnliches Projekt als Vorlage']] : []),
       ...(na ? [[aSeiten().some(p => !aktivAuf(p.nr)) ? 'warn' : 'ok', 'Bestehender Ablauf', `${seiten(na)} · ${stellen(ga)} geschwärzt`, 'geht als eigene Datei mit']] : []),
       S.stepAnon ? ['ok', 'STEP-Modell', 'ohne Kundendaten', `${S.stepAnon.gefunden.length} Kopfeinträge, ${S.stepAnon.namenEntfernt} Namen entfernt`] : ['fehlt', 'STEP-Modell', 'nicht geladen', ''],
       [S.werkstoff ? 'ok' : 'warn', 'Werkstoff', S.werkstoff ? esc(S.werkstoff) : 'noch offen', S.werkstoff ? (S.iso ? 'ISO-Gruppe ' + S.iso : '') : 'bestimmt Sorte und Schnittdaten'],
@@ -2051,7 +2065,8 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     { const h = FS.herkunft(S); $('hChatsN').textContent = h.chats.length ? (h.chats.length === 1 ? '1 Chat' : h.chats.length + ' Chats') : '';
       $('hChatsHint').textContent = h.falsch.length ? 'Kein Claude-Link: ' + h.falsch.join(', ') + '. Bitte die Adresse oben im Chat kopieren.' : 'Claude liest diese Chats über die Suche in früheren Chats und übernimmt Entscheidungen und offene Punkte.';
       $('hChatsHint').classList.toggle('fehler', !!h.falsch.length);
-      $('hRefN').textContent = h.datei ? 'mit Referenzdatei' : h.ordner ? 'Ordner angegeben' : '';
+      const nr = rSeiten().length; $('hRefN').textContent = nr ? 'Referenz geschwärzt dabei' : h.datei ? 'mit Referenzdatei' : h.ordner ? 'Ordner angegeben' : '';
+      $('hRefT').textContent = nr ? seiten(nr) + ' · ' + stellen(rSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0)) + ' geschwärzt, geht als Referenz_geschwaerzt.pdf mit' : 'noch keine';
       const tr = FS.trefferIn([h.ordner, h.datei, h.aehnlich].join(' '), kundenBegriffe()); $('hWarn').hidden = !tr.length; $('hWarn').textContent = tr.length ? 'Hier steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '. Bitte entfernen oder den Ordner umbenennen.' : ''; }
     // 4
     $('gpsTag').textContent = S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; $('gpsTag').classList.toggle('da', S.gpsBenutzt);
@@ -2134,6 +2149,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     const n = [];
     if (zSeiten().length) { FS.toast('Erzeuge geschwärztes PDF …', 60000); if (await FS.speichern('Zeichnung_geschwaerzt.pdf', await pdfBlob(zSeiten()))) n.push('Zeichnung_geschwaerzt.pdf'); $('toast').hidden = true; }
     if (aSeiten().length) { FS.toast('Erzeuge geschwärzten Ablauf …', 60000); if (await FS.speichern('Ablauf_geschwaerzt.pdf', await pdfBlob(aSeiten()))) n.push('Ablauf_geschwaerzt.pdf'); $('toast').hidden = true; }
+    if (rSeiten().length) { FS.toast('Erzeuge geschwärzte Referenz …', 60000); if (await FS.speichern('Referenz_geschwaerzt.pdf', await pdfBlob(rSeiten()))) n.push('Referenz_geschwaerzt.pdf'); $('toast').hidden = true; }
     if (!ohneStep && S.stepAnon && await FS.speichern(stepName(), stepBlob())) n.push(stepName());
     return n;
   }
@@ -2293,8 +2309,10 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
 
   /* ================= Start ================= */
   $('begriffe').value = store.get('begriffe');
+  ['upPdf', 'upStep', 'upAbl'].forEach(i => { $(i).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(i).click(); } }); });
   [['hChats', 'chats'], ['hOrdner', 'ordner'], ['hDatei', 'datei'], ['hAehnlich', 'aehnlich']].forEach(([id, k]) => { $(id).oninput = () => { S.herkunft[k] = $(id).value; if (k === 'ordner') store.set('refOrdner', $(id).value.trim()); listen(); }; });
   $('hOrdner').value = S.herkunft.ordner = store.get('refOrdner');
+  $('hRefPick').onclick = () => $('fileRef').click(); $('fileRef').onchange = e => { const fl = [...e.target.files]; e.target.value = ''; ablaufDateien(fl, 'referenz'); };
   $('ver').textContent = lokal ? 'lokale Datei' : '';
   if (!lokal) FS.capBereit = window.claude.use('downloads').then(d => { FS.cap.downloads = d; }).catch(() => {});
   alles();

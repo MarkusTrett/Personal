@@ -108,7 +108,7 @@
     if (b.excel) l.push(`die Projekt-Excel (hänge ich an${b.excel.pos ? ', ' + b.excel.pos + ' Pos.' : ''})`); else if (S.uebergeben || FS.chatVerbunden(S)) l.push('die Projekt-Excel aus diesem Chat');
     if (b.ppt) l.push(`die PPT (hänge ich an${b.ppt.folien ? ', ' + b.ppt.folien + ' Folien' : ''})`);
     if (FS.cvNummer(S)) l.push(`die CutView-Berechnung Datei-Nr. ${FS.cvNummer(S)} (lokal an meinem PC)`);
-    if (mitNeu) { const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S); if (na) l.push(`der bestehende Ablauf, geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'}, hänge ich an)`); if (n) l.push(`die geschwärzte Zeichnung im aktuellen Stand (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, hänge ich neu an)`); if (S.stepAnon) l.push('das STEP ohne Kundendaten im aktuellen Stand (Bauteil_anonym.step, hänge ich neu an)'); }
+    if (mitNeu) { const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S); if (na) l.push(`der bestehende Ablauf, geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'}, hänge ich an)`); if (n) l.push(`die geschwärzte Zeichnung im aktuellen Stand (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, hänge ich neu an)`); if (S.stepAnon) l.push('das STEP ohne Kundendaten im aktuellen Stand (Bauteil_anonym.step, hänge ich neu an)'); const nr = FS.referenzSeiten(S); if (nr) l.push(`die Referenz, geschwärzt (Referenz_geschwaerzt.pdf, ${nr} ${nr === 1 ? 'Seite' : 'Seiten'}, hänge ich an)`); }
     return l;
   };
 

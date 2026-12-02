@@ -31,9 +31,9 @@
         <div class="thumbs" id="thumbs" aria-label="Seiten"></div>
         <div class="stage" id="stage"><div class="blaetter" id="blaetter"></div></div>
         <div class="leer" id="leer" hidden>
-          <button class="up" id="upPdf" type="button"><span class="ext">PDF</span><b>Zeichnung hier hochladen</b><span class="muted">PDF hineinziehen oder klicken</span><span class="muted fmt">Auch mehrseitig, mehrere PDFs oder Bilder (PNG, JPG).</span></button>
-          <button class="up" id="upStep" type="button"><span class="ext">STEP</span><b>STEP oder STP hier hochladen</b><span class="muted">3D-Modell hineinziehen oder klicken</span><span class="muted fmt">Nur STEP (.step, .stp). Andere CAD-Formate bitte als STEP exportieren.</span></button>
-          <button class="up" id="upAbl" type="button"><span class="ext">ABLAUF</span><b>Bestehenden Ablauf hochladen</b><span class="muted">Arbeitsplan oder Werkzeugliste</span><span class="muted fmt">PDF, Bild, Excel oder CSV. Wird wie die Zeichnung geschwärzt.</span></button>
+          <div class="up" id="upPdf" role="button" tabindex="0"><span class="ext">PDF</span><b>Zeichnung hier hochladen</b><span class="muted">PDF hineinziehen oder klicken</span><span class="muted fmt">Auch mehrseitig, mehrere PDFs oder Bilder (PNG, JPG).</span></div>
+          <div class="up" id="upStep" role="button" tabindex="0"><span class="ext">STEP</span><b>STEP oder STP hier hochladen</b><span class="muted">3D-Modell hineinziehen oder klicken</span><span class="muted fmt">Nur STEP (.step, .stp). Andere CAD-Formate bitte als STEP exportieren.</span></div>
+          <div class="up" id="upAbl" role="button" tabindex="0"><span class="ext">ABLAUF</span><b>Bestehenden Ablauf hochladen</b><span class="muted">Arbeitsplan oder Werkzeugliste</span><span class="muted fmt">PDF, Bild, Excel oder CSV. Wird wie die Zeichnung geschwärzt.</span></div>
           <input type="file" id="filePdf" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
           <input type="file" id="fileStep" accept=".step,.stp,.p21" hidden>
         </div>
@@ -142,7 +142,12 @@
               <label class="f breit">Ähnliche Referenzdatei darin<input type="text" id="hDatei" placeholder="z. B. Flansch_Referenz.xlsx oder Unterordner" autocomplete="off" spellcheck="false"></label>
               <label class="f breit">Was daran ähnlich ist<textarea id="hAehnlich" rows="2" placeholder="z. B. gleiche Flanschform und Bohrbild, OP10 kann übernommen werden, Werkzeuge für die Passbohrungen passen"></textarea></label>
             </div>
-            <p class="muted">Claude öffnet den Ordner an deinem Windows-PC. Pfad und Dateiname gehen in den Auftrag, sie dürfen keine Kunden- oder Projektnamen enthalten.</p>
+            <div class="note" id="hRegel"><b>Kundendaten bleiben zu.</b> Claude öffnet im Referenzordner nur Dateien ohne Kundenbezug, also Walter-eigene Listen, PPTs und Berechnungen ohne Kunden- und Projektnamen, oder bereits geschwärzte Dateien. Kundenzeichnungen, Kunden-STEPs und alles mit Kunden- oder Projektnamen öffnet Claude nicht. Im Zweifel fragt Claude nach. Pfad und Dateiname gehen in den Auftrag, sie dürfen selbst keine Kunden- oder Projektnamen enthalten.</div>
+            <div class="f breit"><span class="lbl">Referenzdatei hier schwärzen und mitgeben</span>
+              <div class="bdatei"><button class="btn sm" id="hRefPick">Referenz wählen</button><span class="bst-t" id="hRefT">noch keine</span></div>
+              <small class="muted">PDF, Bild, Excel oder CSV. Sie wird in Schritt 2 wie die Zeichnung geschwärzt und geht als eigene Datei an Claude. Am sichersten für Referenzen mit Kundenbezug.</small>
+              <input type="file" id="fileRef" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xlsm,.csv,.txt,application/pdf,image/*" multiple hidden>
+            </div>
             <div class="note warn" id="hWarn" hidden></div>
           </section>
         </div>

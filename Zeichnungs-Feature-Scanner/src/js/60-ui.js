@@ -18,7 +18,7 @@
   let warSchon = false;                                       // es gab schon eine Übergabe, der Stand wurde danach geändert
   function neuerStand() { S.uebergeben = false; S.gpsBenutzt = false; }
   function seitenAnhaengen(pages, name, art) {                // mehrere PDFs und Bilder werden hintereinander gehängt; ein bestehender Ablauf ebenso, aber als eigene Datei
-    if (!S.pdf) S.pdf = { pages: [] }; art = art === 'ablauf' ? 'ablauf' : 'zeichnung';
+    if (!S.pdf) S.pdf = { pages: [] }; art = art === 'ablauf' || art === 'referenz' ? art : 'zeichnung';
     const d = { id: S.did++, name, n: pages.length, art }; S.dateien.push(d);
     pages.forEach(p => { p.nr = S.pdf.pages.length + 1; p.datei = d.id; p.art = art; p.phrasen.forEach(ph => { ph.page = p.nr; }); S.pdf.pages.push(p); FS.zeichnungLesen(p.phrasen); });   // setzt „istMass“, damit Maße nicht als Kundendaten gelten
     autoBoxen(pages); neuerStand();
@@ -33,26 +33,27 @@
     S.dateien = S.dateien.filter(d => d.id !== id); S.pdf = neu.length ? { pages: neu } : null; S.page = Math.min(S.page, Math.max(0, neu.length - 1)); S.fit = true; neuerStand();
     if (!S.pdf && S.step) S.ansicht = 'step';
   }
-  const zSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf') : [], aSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf') : [];
-  const seitenName = p => (p.art === 'ablauf' ? 'Ablauf, ' : '') + 'Seite ' + p.nr;
-  async function ladeAblauf(f) {                              // bestehender Ablauf des Kunden: PDF, Bild, Excel oder CSV
+  const zSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf' && p.art !== 'referenz') : [], aSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf') : [], rSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art === 'referenz') : [];
+  const seitenName = p => (p.art === 'ablauf' ? 'Ablauf, ' : p.art === 'referenz' ? 'Referenz, ' : '') + 'Seite ' + p.nr;
+  async function ladeAblauf(f, art) {                         // bestehender Ablauf des Kunden oder Referenz: PDF, Bild, Excel oder CSV
     let r;
     if (istPdf(f)) r = await FS.pdfLaden(await f.arrayBuffer());
     else if (istBild(f)) r = await FS.bildLaden(f);
     else if (istXlsx(f)) r = FS.tabellenSeiten(await FS.xlsxTabellen(await f.arrayBuffer()));
     else if (/\.(csv|txt)$/i.test(f.name)) r = FS.tabellenSeiten(FS.csvTabelle(await f.text()));
     else throw new Error('Format geht nicht. Bitte PDF, Bild, Excel (.xlsx) oder CSV.');
-    seitenAnhaengen(r.pages, f.name, 'ablauf');
+    seitenAnhaengen(r.pages, f.name, art || 'ablauf');
   }
-  async function ablaufDateien(list) {
+  async function ablaufDateien(list, art) {
     const fs = [...list]; if (!fs.length) return;
     if (S.beispiel) { leeren(); setMat('', '', ''); }
-    FS.toast('Lese Ablauf …', 60000); await new Promise(r => setTimeout(r, 30));
+    const ref = art === 'referenz'; FS.toast(ref ? 'Lese Referenz …' : 'Lese Ablauf …', 60000); await new Promise(r => setTimeout(r, 30));
     const fehler = [], vorher = S.pdf ? S.pdf.pages.length : 0;
-    for (const f of fs) { try { await ladeAblauf(f); } catch (e) { console.error(e); fehler.push(f.name + ': ' + (e.message || e)); } }
+    for (const f of fs) { try { await ladeAblauf(f, art); } catch (e) { console.error(e); fehler.push(f.name + ': ' + (e.message || e)); } }
     if (S.pdf && S.pdf.pages.length > vorher) { S.ansicht = 'pdf'; S.page = vorher; S.fit = true; S.scrollZu = true; }
     await alles(); $('toast').hidden = true;
     if (fehler.length) FS.toast('Nicht gelesen: ' + fehler.join(' · '), 9000);
+    else if (ref) { S.schritt = 2; listen(); FS.toast('Referenz angehängt. Jetzt hier schwärzen: Kunde, Projekt- und Zeichnungsnummer, Namen.', 8000); }
     else FS.toast('Ablauf angehängt. In Schritt 2 wird er wie die Zeichnung geschwärzt.', 6000);
   }
   function infoLesen() {                                      // nur der Werkstoff-Vorschlag aus dem Zeichnungstext; Features erkennt Claude
@@ -142,12 +143,12 @@
     bauSchluessel = key; const lauf = ++renderLauf, dpr = Math.min(window.devicePixelRatio || 1, 2);
     blaetterEl.innerHTML = ''; thumbsEl.innerHTML = ''; let gruppe = '';
     S.pdf.pages.forEach((p, i) => {
-      const art = p.art === 'ablauf' ? 'Ablauf' : 'Zeichnung';
+      const art = p.art === 'ablauf' ? 'Ablauf' : p.art === 'referenz' ? 'Referenz' : 'Zeichnung';
       if (art !== gruppe) { gruppe = art; thumbsEl.insertAdjacentHTML('beforeend', `<div class="tgrp">${art}</div>`); }
-      const k = seitenSkala(p), b = document.createElement('div'); b.className = 'blatt' + (p.art === 'ablauf' ? ' abl' : ''); b.dataset.i = i;
+      const k = seitenSkala(p), b = document.createElement('div'); b.className = 'blatt' + (p.art === 'ablauf' || p.art === 'referenz' ? ' abl' : ''); b.dataset.i = i;
       b.style.width = Math.round(p.w * k) + 'px'; b.style.height = Math.round(p.h * k) + 'px';
       b.innerHTML = `<canvas class="cv"></canvas><canvas class="ov" data-i="${i}"></canvas><span class="pn"></span>`; blaetterEl.appendChild(b);
-      thumbsEl.insertAdjacentHTML('beforeend', `<button class="tb${p.art === 'ablauf' ? ' abl' : ''}" data-p="${i}" aria-label="${seitenName(p)}"><canvas></canvas><span>${p.art === 'ablauf' ? 'A' : ''}${p.nr}</span><b></b></button>`);
+      thumbsEl.insertAdjacentHTML('beforeend', `<button class="tb${p.art === 'ablauf' ? ' abl' : ''}" data-p="${i}" aria-label="${seitenName(p)}"><canvas></canvas><span>${p.art === 'ablauf' ? 'A' : p.art === 'referenz' ? 'R' : ''}${p.nr}</span><b></b></button>`);
     });
     alleOverlays(true);
     for (let i = 0; i < S.pdf.pages.length; i++) {                 // nacheinander rendern, sichtbare Seite zuerst wäre schöner, so bleibt es einfach
@@ -184,7 +185,7 @@
   }
   function seiteMelden() {                                     // welche Seite gerade im Blick ist: Beschriftung, Vorschau, Reiter
     if (!S.pdf) return; const p = S.pdf.pages[S.page]; if (!p) return;
-    $('pgLbl').textContent = (p.art === 'ablauf' ? 'Ablauf · ' : 'Blatt ') + (S.page + 1) + ' von ' + S.pdf.pages.length;
+    $('pgLbl').textContent = (p.art === 'ablauf' ? 'Ablauf · ' : p.art === 'referenz' ? 'Referenz · ' : 'Blatt ') + (S.page + 1) + ' von ' + S.pdf.pages.length;
     thumbsEl.querySelectorAll('.tb').forEach(t => t.classList.toggle('on', +t.dataset.p === S.page));
     const on = thumbsEl.querySelector('.tb.on'); if (on && thumbsEl.scrollHeight > thumbsEl.clientHeight) { const r = on.offsetTop - thumbsEl.scrollTop; if (r < 0 || r > thumbsEl.clientHeight - 60) thumbsEl.scrollTop = on.offsetTop - 40; }
     tabsZeigen();
@@ -285,7 +286,7 @@
     [1, 2, 3, 4].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('tab' + i).classList.toggle('done', S.schritt !== i && ((i < 3 && !!(S.pdf || S.step) && i < S.schritt) || (i === 3 && S.uebergeben))); $('pane' + i).hidden = S.schritt !== i; });
     // 1
     $('tab1s').textContent = np || na || S.step ? [np ? 'Zeichnung ' + seiten(np) : '', S.step ? 'STEP' : '', na ? 'Ablauf' : ''].filter(Boolean).join(' + ') : 'Zeichnung und STEP';
-    $('files').innerHTML = S.dateien.map(d => `<li><span class="t${d.art === 'ablauf' ? ' abl' : ''}">${d.art === 'ablauf' ? 'ABLAUF' : /\.pdf$/i.test(d.name) ? 'PDF' : 'BILD'}</span><span class="n">${esc(d.name)}</span><span class="muted">${seiten(d.n)}</span><button class="x" data-z="${d.id}" aria-label="${esc(d.name)} entfernen" title="entfernen">×</button></li>`).join('')
+    $('files').innerHTML = S.dateien.map(d => `<li><span class="t${d.art === 'ablauf' || d.art === 'referenz' ? ' abl' : ''}">${d.art === 'ablauf' ? 'ABLAUF' : d.art === 'referenz' ? 'REFERENZ' : /\.pdf$/i.test(d.name) ? 'PDF' : 'BILD'}</span><span class="n">${esc(d.name)}</span><span class="muted">${seiten(d.n)}</span><button class="x" data-z="${d.id}" aria-label="${esc(d.name)} entfernen" title="entfernen">×</button></li>`).join('')
       + (S.step ? `<li><span class="t">STEP</span><span class="n">${esc(S.stepName)}</span><span class="muted">${S.step.nFlaechen} Flächen</span><button class="x" data-s="1" aria-label="STEP entfernen" title="entfernen">×</button></li>` : '');
     // 2
     $('tab2s').textContent = S.pdf ? stellen(akt) + ' geschwärzt' : 'Kundendaten entfernen';
@@ -302,6 +303,7 @@
     const gz = zSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0), ga = aSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0), fertig = fr.length - nf;
     const kacheln = [                                          // [Zustand, Titel, Zeile, Zusatz]
       np ? [ohne.length ? 'warn' : 'ok', 'Zeichnung', `${seiten(np)} · ${stellen(gz)} geschwärzt`, ohne.length ? `Nichts geschwärzt auf Seite ${ohne.join(', ')}` : 'als Bild-PDF, ohne Text'] : ['fehlt', 'Zeichnung', 'nicht geladen', na ? 'Excel entsteht aus dem Ablauf' : ''],
+      ...(rSeiten().length ? [[rSeiten().some(p => !aktivAuf(p.nr)) ? 'warn' : 'ok', 'Referenz', `${seiten(rSeiten().length)} · ${stellen(rSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0))} geschwärzt`, 'ähnliches Projekt als Vorlage']] : []),
       ...(na ? [[aSeiten().some(p => !aktivAuf(p.nr)) ? 'warn' : 'ok', 'Bestehender Ablauf', `${seiten(na)} · ${stellen(ga)} geschwärzt`, 'geht als eigene Datei mit']] : []),
       S.stepAnon ? ['ok', 'STEP-Modell', 'ohne Kundendaten', `${S.stepAnon.gefunden.length} Kopfeinträge, ${S.stepAnon.namenEntfernt} Namen entfernt`] : ['fehlt', 'STEP-Modell', 'nicht geladen', ''],
       [S.werkstoff ? 'ok' : 'warn', 'Werkstoff', S.werkstoff ? esc(S.werkstoff) : 'noch offen', S.werkstoff ? (S.iso ? 'ISO-Gruppe ' + S.iso : '') : 'bestimmt Sorte und Schnittdaten'],
@@ -318,7 +320,8 @@
     { const h = FS.herkunft(S); $('hChatsN').textContent = h.chats.length ? (h.chats.length === 1 ? '1 Chat' : h.chats.length + ' Chats') : '';
       $('hChatsHint').textContent = h.falsch.length ? 'Kein Claude-Link: ' + h.falsch.join(', ') + '. Bitte die Adresse oben im Chat kopieren.' : 'Claude liest diese Chats über die Suche in früheren Chats und übernimmt Entscheidungen und offene Punkte.';
       $('hChatsHint').classList.toggle('fehler', !!h.falsch.length);
-      $('hRefN').textContent = h.datei ? 'mit Referenzdatei' : h.ordner ? 'Ordner angegeben' : '';
+      const nr = rSeiten().length; $('hRefN').textContent = nr ? 'Referenz geschwärzt dabei' : h.datei ? 'mit Referenzdatei' : h.ordner ? 'Ordner angegeben' : '';
+      $('hRefT').textContent = nr ? seiten(nr) + ' · ' + stellen(rSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0)) + ' geschwärzt, geht als Referenz_geschwaerzt.pdf mit' : 'noch keine';
       const tr = FS.trefferIn([h.ordner, h.datei, h.aehnlich].join(' '), kundenBegriffe()); $('hWarn').hidden = !tr.length; $('hWarn').textContent = tr.length ? 'Hier steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '. Bitte entfernen oder den Ordner umbenennen.' : ''; }
     // 4
     $('gpsTag').textContent = S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; $('gpsTag').classList.toggle('da', S.gpsBenutzt);
@@ -401,6 +404,7 @@
     const n = [];
     if (zSeiten().length) { FS.toast('Erzeuge geschwärztes PDF …', 60000); if (await FS.speichern('Zeichnung_geschwaerzt.pdf', await pdfBlob(zSeiten()))) n.push('Zeichnung_geschwaerzt.pdf'); $('toast').hidden = true; }
     if (aSeiten().length) { FS.toast('Erzeuge geschwärzten Ablauf …', 60000); if (await FS.speichern('Ablauf_geschwaerzt.pdf', await pdfBlob(aSeiten()))) n.push('Ablauf_geschwaerzt.pdf'); $('toast').hidden = true; }
+    if (rSeiten().length) { FS.toast('Erzeuge geschwärzte Referenz …', 60000); if (await FS.speichern('Referenz_geschwaerzt.pdf', await pdfBlob(rSeiten()))) n.push('Referenz_geschwaerzt.pdf'); $('toast').hidden = true; }
     if (!ohneStep && S.stepAnon && await FS.speichern(stepName(), stepBlob())) n.push(stepName());
     return n;
   }
@@ -560,8 +564,10 @@
 
   /* ================= Start ================= */
   $('begriffe').value = store.get('begriffe');
+  ['upPdf', 'upStep', 'upAbl'].forEach(i => { $(i).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(i).click(); } }); });
   [['hChats', 'chats'], ['hOrdner', 'ordner'], ['hDatei', 'datei'], ['hAehnlich', 'aehnlich']].forEach(([id, k]) => { $(id).oninput = () => { S.herkunft[k] = $(id).value; if (k === 'ordner') store.set('refOrdner', $(id).value.trim()); listen(); }; });
   $('hOrdner').value = S.herkunft.ordner = store.get('refOrdner');
+  $('hRefPick').onclick = () => $('fileRef').click(); $('fileRef').onchange = e => { const fl = [...e.target.files]; e.target.value = ''; ablaufDateien(fl, 'referenz'); };
   $('ver').textContent = lokal ? 'lokale Datei' : '';
   if (!lokal) FS.capBereit = window.claude.use('downloads').then(d => { FS.cap.downloads = d; }).catch(() => {});
   alles();

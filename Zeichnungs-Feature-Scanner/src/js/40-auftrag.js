@@ -48,24 +48,28 @@ Sonderwerkzeuge: Bei „nein“ nur Katalogwerkzeuge einplanen und Features, die
   FS.NAECHSTE = `A) PPT erstellen: Walter-Übersichts-PPT aus der Excel (Skills walter-werkzeugplan-ppt, walter-ppt-schnittdaten, walter-ppt-praesentationsreif).
 B) GPS-Schnittdaten holen und in die Excel eintragen (Skill walter-gps-schnittdaten).
 C) Ablauf in CutView 5 eintragen: Werkzeuge, Arbeitsplan, Zeitberechnung (Skill cutview-ablauf).`;
-  FS.zeichnungSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf').length : 0;
+  FS.zeichnungSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf' && p.art !== 'referenz').length : 0;
   FS.ablaufSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf').length : 0;
+  FS.referenzSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'referenz').length : 0;
   /* ---- Ausgangspunkt: bestehende Chats, aus denen das Projekt entstanden ist, und Referenz am PC des Anwenders ---- */
   FS.herkunft = function (S) {
     const h = S.herkunft || {}, roh = String(h.chats || '').split(/[\s,;]+/).filter(Boolean);
     const chats = [...new Set(roh.map(FS.chatLinkPruefen).filter(Boolean))];
     return { chats, falsch: roh.filter(x => !FS.chatLinkPruefen(x)), ordner: String(h.ordner || '').trim(), datei: String(h.datei || '').trim(), aehnlich: String(h.aehnlich || '').trim().replace(/\s*\n\s*/g, ' / ') };
   };
-  FS.herkunftDa = S => { const h = FS.herkunft(S); return !!(h.chats.length || h.ordner || h.datei || h.aehnlich); };
+  FS.herkunftDa = S => { const h = FS.herkunft(S); return !!(h.chats.length || h.ordner || h.datei || h.aehnlich || FS.referenzSeiten(S)); };
   FS.herkunftText = function (S) {
     const h = FS.herkunft(S); if (!FS.herkunftDa(S)) return '';
     const t = ['AUSGANGSPUNKT UND REFERENZ'];
     if (h.chats.length) t.push(`Dieses Projekt ist aus ${h.chats.length === 1 ? 'diesem Chat' : 'diesen Chats'} entstanden:
 ${h.chats.map(c => '- ' + c).join('\n')}
 Lies ${h.chats.length === 1 ? 'ihn' : 'sie'} zuerst über die Suche in früheren Chats und übernimm, was dort schon geklärt ist: Entscheidungen, Werkzeuge, Annahmen und offene Punkte. Was dort entschieden wurde, gilt, außer es widerspricht den Angaben oben. Kannst du einen Chat nicht öffnen, bitte mich einmal, die wichtigen Teile hier einzufügen.`);
+    const nr = FS.referenzSeiten(S);
+    if (nr) t.push(`Angehängt ist eine ähnliche Referenz, geschwärzt (Referenz_geschwaerzt.pdf, ${nr} ${nr === 1 ? 'Seite' : 'Seiten'})${h.aehnlich && !h.datei ? '. Ähnlich ist: ' + h.aehnlich : ''}. Kundendaten darin sind absichtlich entfernt, rate sie nicht.`);
     if (h.ordner || h.datei) t.push(`Referenz an meinem Windows-PC${h.ordner ? ': Ordner ' + h.ordner : ''}.${h.ordner ? ' Dort liegen frühere, ähnliche Projekte (Excel, PPT, CutView). Sieh nach, wenn ein Bauteil oder eine Bearbeitung ähnlich ist.' : ''}${h.datei ? ` Besonders ähnlich ist ${h.datei}${h.ordner ? ' in diesem Ordner' : ''}${h.aehnlich ? ': ' + h.aehnlich : ''}.` : ''}`);
-    else if (h.aehnlich) t.push('Ähnliches früheres Projekt: ' + h.aehnlich + '. Frag mich einmal, wo die Dateien dazu liegen.');
-    if (h.ordner || h.datei || h.aehnlich) t.push('Nimm die Referenz als Vorlage für Aufbau, Strategie und Werkzeugwahl. Übernimm Maße, Anzahlen, Werkzeuge und Schnittdaten nur, wo sie zu diesem Bauteil passen, und prüfe Übernommenes wie alles andere (SAP auf walter-tools.com, Schnittdaten aus GPS). Kunden- und Projektdaten aus der Referenz nicht in die neuen Dateien übernehmen. Nenne in den Annahmen, was du aus der Referenz übernommen hast. Ändere an der Referenz nichts.');
+    else if (h.aehnlich && !nr) t.push('Ähnliches früheres Projekt: ' + h.aehnlich + '. Frag mich einmal, wo die Dateien dazu liegen.');
+    if (h.ordner || h.datei) t.push('KUNDENDATEN IN DER REFERENZ (verbindlich): Öffne im Referenzordner nur Dateien ohne Kundenbezug, also Walter-eigene Werkzeuglisten, Projekt-Excels, PPTs und CutView-Berechnungen ohne Kunden- und Projektnamen, oder Dateien, die bereits geschwärzt sind (z. B. „_geschwaerzt“ oder „_anonym“ im Namen). Kundenzeichnungen, Kunden-STEPs, Kundenabläufe und Dateien oder Ordner mit Kunden- oder Projektnamen öffnest du nicht und liest sie auch nicht aus. Merkst du beim Öffnen, dass doch Kundendaten darin stehen, schließ die Datei, übernimm nichts daraus und sag es mir. Im Zweifel frag mich vorher. Das gilt auch für die angegebene Referenzdatei.');
+    if (h.ordner || h.datei || h.aehnlich || nr) t.push('Nimm die Referenz als Vorlage für Aufbau, Strategie und Werkzeugwahl. Übernimm Maße, Anzahlen, Werkzeuge und Schnittdaten nur, wo sie zu diesem Bauteil passen, und prüfe Übernommenes wie alles andere (SAP auf walter-tools.com, Schnittdaten aus GPS). Kunden- und Projektdaten aus der Referenz nicht in die neuen Dateien übernehmen. Nenne in den Annahmen, was du aus der Referenz übernommen hast. Ändere an der Referenz nichts.');
     return '\n\n' + t.join('\n');
   };
 
@@ -79,7 +83,7 @@ Das wird viel Arbeit und braucht viele Tokens. Arbeite trotzdem selbstständig u
 - Schreibe ich nach einem Abbruch „weiter“, machst du beim letzten STAND weiter, nicht von vorn. Muss ich in einen neuen Chat wechseln, reichen dort der letzte STAND-Block und die Zwischendateien.`;
   FS.gesamtAuftrag = function (S) {
     const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S), inv = FS.stepInventar(S.step); const nurAblauf = !n && !S.stepAnon && na > 0;
-    const anbei = [n ? `die geschwärzte Zeichnung als PDF (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, nur Bilder, kein Text)` : '', S.stepAnon ? 'das STEP-Modell ohne Kundendaten (Bauteil_anonym.step)' : '', na ? `der bestehende Ablauf des Kunden, ebenfalls geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'})` : ''].filter(Boolean);
+    const nref = FS.referenzSeiten(S); const anbei = [n ? `die geschwärzte Zeichnung als PDF (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, nur Bilder, kein Text)` : '', S.stepAnon ? 'das STEP-Modell ohne Kundendaten (Bauteil_anonym.step)' : '', na ? `der bestehende Ablauf des Kunden, ebenfalls geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'})` : '', nref ? `eine ähnliche Referenz, geschwärzt (Referenz_geschwaerzt.pdf, ${nref} ${nref === 1 ? 'Seite' : 'Seiten'})` : ''].filter(Boolean);
     return `Starte den Gesamtablauf für dieses Bauteil. Dieser Chat gehört nur zu diesem Bauteil.
 
 Anbei: ${anbei.join(' und ') || 'keine Datei'}.

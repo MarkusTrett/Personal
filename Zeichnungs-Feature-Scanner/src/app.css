@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 /* SKORTOOL im Apple-Stil, immer dunkel: tiefschwarzer Grund, graue Karten ohne Ränder, Systemschrift, viel Luft.
    Jeder Schritt hat genau eine Logofarbe (1 blau, 2 gelb, 3 rot, 4 grün). Sie steckt nur im aktiven Reiter, im Leuchtstreifen,
    im Hauptknopf, in Fortschrittsbalken und bei Fertigem. Alles andere bleibt schwarz, grau und weiß. */
@@ -199,7 +200,7 @@ ol.chk b, ul.chk b { color: var(--ink); font-weight: 600; }
 .mit .t { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .mit .t b { font-size: 14.5px; font-weight: 600; } .mit .t span { font-size: 13px; color: var(--muted); } .mit .t small { font-size: 12px; color: var(--ter); line-height: 1.35; }
 .mit li.vorg { grid-column: 1 / -1; grid-template-columns: 1fr; gap: 10px; }
-.mit li.vorg .t { grid-template-columns: 1fr auto; align-items: baseline; } .mit li.vorg .t b { font-size: 14px; }
+.mit li.vorg .t { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; } .mit li.vorg .t b { font-size: 14px; flex: 0 0 auto; white-space: nowrap; } .mit li.vorg .t span { flex: 1 1 14em; min-width: 0; }
 .mit .bar { height: 6px; border-radius: 999px; background: var(--c3); overflow: hidden; } .mit .bar i { display: block; height: 100%; background: var(--step); border-radius: inherit; transition: width .25s; }
 @media (prefers-reduced-motion: reduce) { .mit .bar i { transition: none; } }
 .skills { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 0; font-size: 12.5px; color: var(--ter); background: var(--c2); border-radius: var(--rs); overflow: hidden; }
@@ -281,8 +282,8 @@ input.falsch { box-shadow: inset 0 0 0 1.5px var(--bad); }
 @media (max-width: 700px) { .vbody.mitThumbs { grid-template-columns: minmax(0, 1fr); } .vbody .thumbs { display: none; } .stage, .v3d { height: 62vh; padding: 8px; } .blatt .pn { font-size: 10px; } }
 /* Kompakte Upload-Felder */
 .leer { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; align-content: start; }
-.up { min-height: 0; flex-direction: row; justify-content: flex-start; text-align: left; gap: 12px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; }
-.up .ext { grid-row: 1 / 3; margin: 0; min-width: 58px; text-align: center; }
+.up { min-height: 0; height: auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; gap: 4px; padding: 14px 16px; cursor: pointer; overflow-wrap: anywhere; }
+.up .ext { margin: 0 0 4px; }
 .up b { font-size: 14.5px; } .up > .muted:not(.fmt) { display: none; } .up .fmt { margin: 0; max-width: none; font-size: 12px; }
 .drop { padding: 14px 16px; gap: 8px; flex-direction: row; flex-wrap: wrap; justify-content: space-between; text-align: left; }
 .drop > b { font-size: 14px; flex: 1 1 200px; } .drop > .muted { display: none; }
@@ -361,3 +362,5 @@ input.schalter:disabled { opacity: .4; cursor: not-allowed; }
   .vbody.mitThumbs { grid-template-columns: minmax(0, 1fr); } .vbody .thumbs { display: none; }
 }
 .muted.fehler { color: var(--rot); }
+.f .lbl { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); } #hRegel { margin: 10px 14px; font-size: 13px; line-height: 1.45; }
+.up:focus-visible { outline: 2px solid var(--step); outline-offset: 2px; }
