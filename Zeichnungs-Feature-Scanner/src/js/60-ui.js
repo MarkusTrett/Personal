@@ -2,6 +2,19 @@
 'use strict';
 (function () {
   const $ = id => document.getElementById(id), esc = FS.esc;
+  /* ---- Lange Hinweise: erster Satz sichtbar, Rest hinter „Mehr“ ---- */
+  const kurzOffen = new Set();
+  function kurzBauen(el, kopfHtml, restHtml) {
+    const k = el.id || el.dataset.kurzId; const offen = kurzOffen.has(k);
+    if (!restHtml.trim()) { el.innerHTML = kopfHtml; return; }
+    el.innerHTML = kopfHtml + ' <span class="kr"' + (offen ? '' : ' hidden') + '>' + restHtml + '</span><button type="button" class="mehrbtn">' + (offen ? 'Weniger' : 'Mehr') + '</button>';
+    el.querySelector('.mehrbtn').onclick = e => { e.preventDefault(); e.stopPropagation(); const r = el.querySelector('.kr'); r.hidden = !r.hidden; e.target.textContent = r.hidden ? 'Mehr' : 'Weniger'; if (r.hidden) kurzOffen.delete(k); else kurzOffen.add(k); };
+  }
+  function teilen(html) {                                     // fette Kopfzeile oder erster Satz
+    const b = /^\s*(<b>[\s\S]*?<\/b>)([\s\S]*)$/.exec(html); if (b) return [b[1], b[2]];
+    const m = /^([\s\S]*?[.!?])\s+([\s\S]+)$/.exec(html); return m ? [m[1], m[2]] : [html, ''];
+  }
+  function kurzSetzen(el, text) { const [k, r] = teilen(esc(text)); kurzBauen(el, k, r); }
   const S = FS.S = { pdf: null, dateien: [], stepName: '', page: 0, zoom: 1, fit: true, boxes: [], bid: 1, did: 1, step: null, stepAnon: null, zinfo: {},
     werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', excel: null, ppt: null, cv: '' }, herkunft: { chats: '', ordner: '', datei: '', aehnlich: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, rot: { a: -0.6, b: 1.05 } };
   const lokal = !(window.claude && typeof window.claude.use === 'function');
@@ -327,7 +340,7 @@
     $('gpsTag').textContent = S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; $('gpsTag').classList.toggle('da', S.gpsBenutzt);
     const frei = FS.weiterFrei(S);
     $('w4Err').hidden = frei; $('tab4').classList.toggle('gesperrt', !frei);
-    $('w4ErrT').textContent = (warSchon ? 'Zeichnung, STEP oder Schwärzung wurden seit der letzten Übergabe geändert. Bitte den aktuellen Stand in Schritt 3 neu übergeben, sonst arbeitet Claude mit alten Dateien.' : 'PPT, GPS und CutView bauen auf der Excel auf, die Claude im Chat anlegt. Bitte zuerst in Schritt 3 die Dateien freigeben und an Claude übergeben.') + ' Gibt es schon einen Chat oder eine fertige Excel zu diesem Bauteil, verbinde ihn unten.';
+    kurzSetzen($('w4ErrT'), (warSchon ? 'Zeichnung, STEP oder Schwärzung wurden seit der letzten Übergabe geändert. Bitte den aktuellen Stand in Schritt 3 neu übergeben, sonst arbeitet Claude mit alten Dateien.' : 'PPT, GPS und CutView bauen auf der Excel auf, die Claude im Chat anlegt. Bitte zuerst in Schritt 3 die Dateien freigeben und an Claude übergeben.') + ' Gibt es schon einen Chat oder eine fertige Excel zu diesem Bauteil, verbinde ihn unten.');
     ['pptBtn', 'gpsBtn', 'cvBtn'].forEach(i => { $(i).disabled = !frei; });
     $('tab4s').textContent = !S.uebergeben && frei ? 'mit bestehendem Chat' : 'PPT, GPS, CutView, Umarbeiten';
     bestandZeigen();
@@ -379,7 +392,7 @@
     Object.keys(da).forEach(k => { const el = $('dZ' + k); if (!dZBeruehrt[k]) el.checked = !!da[k]; $('dZ' + k + 'S').textContent = da[k] || 'noch nicht erstellt'; $('dZ' + k).closest('.izeile').classList.toggle('fehlt', !da[k]); });
     S.dD = { text: $('dText').value, ziele: { excel: $('dZexcel').checked, ppt: $('dZppt').checked, cv: $('dZcv').checked }, neu: $('dNeu').checked };
     const g = FS.vorhandenListe(S, S.dD.neu);
-    $('dGrund').textContent = 'Grundlage: ' + (g.length ? g.join(', ') : 'was im Chat vorliegt') + '. ' + (S.dD.neu ? 'Beim Klick siehst du zuerst alle geschwärzten Seiten zur Kontrolle. Danach ist der Auftrag kopiert und du fügst ihn im Chat ein.' : 'Beim Klick ist der Auftrag kopiert. Du fügst ihn im Chat zu diesem Bauteil ein.');
+    kurzSetzen($('dGrund'), 'Grundlage: ' + (g.length ? g.join(', ') : 'was im Chat vorliegt') + '. ' + (S.dD.neu ? 'Beim Klick siehst du zuerst alle geschwärzten Seiten zur Kontrolle. Danach ist der Auftrag kopiert und du fügst ihn im Chat ein.' : 'Beim Klick ist der Auftrag kopiert. Du fügst ihn im Chat zu diesem Bauteil ein.'));
     $('dBtn').disabled = !frei; $('dBox').classList.toggle('aus', !frei);
     $('dBtn').textContent = S.dD.neu ? 'Dateien prüfen und Auftrag kopieren' : 'Auftrag für Claude kopieren';
     $('dTxt').textContent = FS.umarbeitenAuftrag(S, S.dD);
@@ -432,7 +445,7 @@
       c.textContent = da === fs.length ? '✓ ' + (sec.dataset.g === 'frei' ? 'ausgefüllt' : 'vollständig') : sec.dataset.g === 'frei' ? 'optional' : da + ' / ' + fs.length; c.classList.toggle('da', da === fs.length); sec.classList.toggle('voll', da === fs.length);
     });
     ['mat', 'matZ'].forEach(i => $(i).classList.toggle('da', !!$(i).value.trim())); $('iso').classList.toggle('da', !!$('iso').value);
-    $('vgInfo').textContent = (n ? 'Bei der Übergabe frage ich einmal nach dem, was fehlt. Den Rest entscheidet Claude.' : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.';
+    kurzSetzen($('vgInfo'), (n ? 'Bei der Übergabe frage ich einmal nach dem, was fehlt. Den Rest entscheidet Claude.' : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.');
   }
   function claudeStart() {
     if (!S.pdf && !S.stepAnon) { FS.toast('Bitte zuerst eine Zeichnung, ein STEP oder einen bestehenden Ablauf hochladen.'); schritt(1); return; }
@@ -563,6 +576,7 @@
   });
 
   /* ================= Start ================= */
+  document.querySelectorAll('[data-kurz]').forEach((el, i) => { el.dataset.kurzId = 'k' + i; const [k, r] = teilen(el.innerHTML.trim()); kurzBauen(el, k, r); });
   $('begriffe').value = store.get('begriffe');
   ['upPdf', 'upStep', 'upAbl'].forEach(i => { $(i).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(i).click(); } }); });
   [['hChats', 'chats'], ['hOrdner', 'ordner'], ['hDatei', 'datei'], ['hAehnlich', 'aehnlich']].forEach(([id, k]) => { $(id).oninput = () => { S.herkunft[k] = $(id).value; if (k === 'ordner') store.set('refOrdner', $(id).value.trim()); listen(); }; });

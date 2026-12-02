@@ -369,3 +369,6 @@ details.kurz > summary::-webkit-details-marker { display: none; }
 details.kurz > summary::before { content: none; }
 details.kurz .mehr { color: var(--blau); margin-left: 4px; } details.kurz[open] .mehr { display: none; }
 details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.mehrbtn { appearance: none; border: 0; background: none; padding: 0 0 0 4px; font: inherit; color: var(--blau); cursor: pointer; white-space: nowrap; }
+.mehrbtn:hover { text-decoration: underline; }
+.hRefUp { padding: 0 14px 14px; } .vgr .cnt:empty { display: none; }
