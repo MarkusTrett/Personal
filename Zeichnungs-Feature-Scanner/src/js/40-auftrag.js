@@ -50,13 +50,32 @@ B) GPS-Schnittdaten holen und in die Excel eintragen (Skill walter-gps-schnittda
 C) Ablauf in CutView 5 eintragen: Werkzeuge, Arbeitsplan, Zeitberechnung (Skill cutview-ablauf).`;
   FS.zeichnungSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf').length : 0;
   FS.ablaufSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf').length : 0;
+  /* ---- Ausgangspunkt: bestehende Chats, aus denen das Projekt entstanden ist, und Referenz am PC des Anwenders ---- */
+  FS.herkunft = function (S) {
+    const h = S.herkunft || {}, roh = String(h.chats || '').split(/[\s,;]+/).filter(Boolean);
+    const chats = [...new Set(roh.map(FS.chatLinkPruefen).filter(Boolean))];
+    return { chats, falsch: roh.filter(x => !FS.chatLinkPruefen(x)), ordner: String(h.ordner || '').trim(), datei: String(h.datei || '').trim(), aehnlich: String(h.aehnlich || '').trim().replace(/\s*\n\s*/g, ' / ') };
+  };
+  FS.herkunftDa = S => { const h = FS.herkunft(S); return !!(h.chats.length || h.ordner || h.datei || h.aehnlich); };
+  FS.herkunftText = function (S) {
+    const h = FS.herkunft(S); if (!FS.herkunftDa(S)) return '';
+    const t = ['AUSGANGSPUNKT UND REFERENZ'];
+    if (h.chats.length) t.push(`Dieses Projekt ist aus ${h.chats.length === 1 ? 'diesem Chat' : 'diesen Chats'} entstanden:
+${h.chats.map(c => '- ' + c).join('\n')}
+Lies ${h.chats.length === 1 ? 'ihn' : 'sie'} zuerst über die Suche in früheren Chats und übernimm, was dort schon geklärt ist: Entscheidungen, Werkzeuge, Annahmen und offene Punkte. Was dort entschieden wurde, gilt, außer es widerspricht den Angaben oben. Kannst du einen Chat nicht öffnen, bitte mich einmal, die wichtigen Teile hier einzufügen.`);
+    if (h.ordner || h.datei) t.push(`Referenz an meinem Windows-PC${h.ordner ? ': Ordner ' + h.ordner : ''}.${h.ordner ? ' Dort liegen frühere, ähnliche Projekte (Excel, PPT, CutView). Sieh nach, wenn ein Bauteil oder eine Bearbeitung ähnlich ist.' : ''}${h.datei ? ` Besonders ähnlich ist ${h.datei}${h.ordner ? ' in diesem Ordner' : ''}${h.aehnlich ? ': ' + h.aehnlich : ''}.` : ''}`);
+    else if (h.aehnlich) t.push('Ähnliches früheres Projekt: ' + h.aehnlich + '. Frag mich einmal, wo die Dateien dazu liegen.');
+    if (h.ordner || h.datei || h.aehnlich) t.push('Nimm die Referenz als Vorlage für Aufbau, Strategie und Werkzeugwahl. Übernimm Maße, Anzahlen, Werkzeuge und Schnittdaten nur, wo sie zu diesem Bauteil passen, und prüfe Übernommenes wie alles andere (SAP auf walter-tools.com, Schnittdaten aus GPS). Kunden- und Projektdaten aus der Referenz nicht in die neuen Dateien übernehmen. Nenne in den Annahmen, was du aus der Referenz übernommen hast. Ändere an der Referenz nichts.');
+    return '\n\n' + t.join('\n');
+  };
+
   /* ---- Arbeiten in Etappen: Kontingent und Kontext reichen oft nicht für alles auf einmal ---- */
   FS.etappen = (was) => `
 
 IN ETAPPEN ARBEITEN (Kontingent und Kontext)
-Das wird viel Arbeit und braucht viele Tokens. Halte dich deshalb daran:
-- Gliedere die Arbeit in Zwischenschritte${was ? ' (' + was + ')' : ''}. Prüfe vor jedem Zwischenschritt, ob dein Kontingent und der Platz in diesem Chat dafür noch reichen. Wird es knapp, schließ den laufenden Zwischenschritt sauber ab, statt mittendrin aufzuhören, und sag es mir.
-- Sichere nach jedem Zwischenschritt den Stand: geänderte Dateien als Zwischenstand speichern und im Chat einen kurzen Block „STAND – hier geht es weiter“ schreiben (erledigt, gespeicherte Dateien, nächster Schritt, offene Punkte).
+Das wird viel Arbeit und braucht viele Tokens. Arbeite trotzdem selbstständig und ohne Rückfrage durch, bis alles fertig ist. Halte dich dabei daran:
+- Gliedere die Arbeit in Zwischenschritte${was ? ' (' + was + ')' : ''}. Nach jedem Zwischenschritt sicherst du den Stand: geänderte Dateien als Zwischenstand speichern und im Chat einen kurzen Block „STAND – hier geht es weiter“ schreiben (erledigt, gespeicherte Dateien, nächster Schritt, offene Punkte). Danach machst du sofort mit dem nächsten Zwischenschritt weiter, ohne auf mich zu warten.
+- Prüfe vor jedem Zwischenschritt, ob dein Kontingent und der Platz in diesem Chat dafür noch reichen. Halte nur an, wenn es wirklich knapp wird oder eine Angabe zwingend fehlt. Dann schließt du den laufenden Zwischenschritt sauber ab, statt mittendrin aufzuhören, und sagst es mir.
 - Schreibe ich nach einem Abbruch „weiter“, machst du beim letzten STAND weiter, nicht von vorn. Muss ich in einen neuen Chat wechseln, reichen dort der letzte STAND-Block und die Zwischendateien.`;
   FS.gesamtAuftrag = function (S) {
     const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S), inv = FS.stepInventar(S.step); const nurAblauf = !n && !S.stepAnon && na > 0;
@@ -67,7 +86,7 @@ Anbei: ${anbei.join(' und ') || 'keine Datei'}.
 ${n && S.stepAnon ? '' : nurAblauf ? 'Es gibt weder Zeichnung noch STEP. Die Excel-Ausarbeitung entsteht nur aus dem bestehenden Ablauf.\n' : (n ? 'Es gibt kein STEP-Modell. Anzahlen und Tiefen kommen nur aus der Zeichnung, was dort nicht eindeutig ist, bleibt offen.\n' : 'Es gibt keine Zeichnung. Passungen, Gewinde, Toleranzen und Oberflächen sind nicht bekannt und bleiben offen.\n')}${na ? `BESTEHENDER ABLAUF: Der angehängte Ablauf (Arbeitsplan, Werkzeugliste oder Zeitstudie des Kunden) ist der Ausgangsstand. Lies ihn ${nurAblauf ? 'ganz' : 'vor Schritt 1 ganz'}: Aufspannungen, Reihenfolge, Werkzeuge mit Schnittdaten und Zeiten. Übernimm, was gut ist, und begründe jede Abweichung. Für Fremdwerkzeuge darin den passenden Walter-Ersatz suchen (Skills walter-werkzeugvergleich und walter-werkzeuge-optimieren). Lege in der Excel ein Blatt „Vergleich Ablauf“ an (Pos. alt, Werkzeug alt, Walter neu, Änderung, Begründung). Was im Ablauf fehlt oder nicht zur Zeichnung passt, kommt auf die Liste der offenen Punkte.
 ` : ''}Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt: ${nurAblauf ? 'im Ablauf geschwärzt.' : `in der Zeichnung${na ? ' und im Ablauf' : ''} geschwärzt, im STEP geleert.`} Frag nicht danach, suche nicht danach und versuche nicht, Geschwärztes zu erraten.
 
-${FS.vorgabenText(S)}
+${FS.vorgabenText(S)}${FS.herkunftText(S)}
 
 ${nurAblauf ? `TEIL 1: EXCEL-AUSARBEITUNG NUR AUS DEM BESTEHENDEN ABLAUF
 Es gibt keine Zeichnung und kein STEP. Grundlage ist allein der angehängte Ablauf. Arbeite ohne Zwischenfragen bis zur fertigen Excel durch. Rate nichts.
@@ -96,7 +115,7 @@ Starte keinen dieser Schritte ohne meine Antwort. Nach jedem erledigten Schritt 
 - PPT: Kundendaten kennst du nicht. Setze die Platzhalter [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], [PROJEKTNR], ich ersetze sie selbst in PowerPoint. Zeichnungsausschnitte nur aus der geschwärzten Zeichnung.
 - GPS: Werte in Spalte I der Gruppenzeile und in ein Blatt Schnittdaten schreiben. Gibt es schon eine PPT, die Werte mit walter-ppt-schnittdaten auch dort eintragen.
 - CutView: braucht Schnittdaten. Fehlen die GPS-Werte noch, frag mich, ob zuerst GPS laufen soll.
-${FS.etappen(nurAblauf ? 'Ablauf gelesen, Walter-Ersatz gefunden, Werkzeuge geprüft, Excel fertig' : 'Features erkannt, Plan mit Aufspannungen, Werkzeuge geprüft, Gegenprüfung, Excel fertig')}
+${FS.etappen((FS.herkunftDa(S) ? 'Chats und Referenz gelesen, ' : '') + (nurAblauf ? 'Ablauf gelesen, Walter-Ersatz gefunden, Werkzeuge geprüft, Excel fertig' : 'Features erkannt, Plan mit Aufspannungen, Werkzeuge geprüft, Gegenprüfung, Excel fertig'))}
 ${inv ? `
 ANHANG: ZÄHLHILFE AUS DEM STEP
 Vom Scanner lokal aus der Geometrie gelesen, ungeprüft, nur Zahlen. Nimm sie zum Gegenzählen. Maßgeblich sind Zeichnung und STEP selbst.
@@ -106,13 +125,13 @@ ${JSON.stringify(inv)}` : ''}`;
   /* ---- Neuer Claude-Chat: kurzer Starttext für claude.ai/new?q=…, der lange Auftrag reist als Datei und in der Zwischenablage mit ---- */
   FS.chatStart = function (S, dateien) {
     return `Feature-Scanner: neues Bauteil${S.werkstoff ? ', Werkstoff ' + S.werkstoff : ''}. Dieser Chat ist die Sammelstelle für dieses Bauteil.
-Dieser Chat soll mit Opus und Denkaufwand „Hoch“ laufen. Bist du ein anderes Modell, sag mir das in der ersten Zeile, damit ich umstelle.
+${FS.herkunft(S).chats.length ? 'Das Projekt ist aus ' + (FS.herkunft(S).chats.length === 1 ? 'einem früheren Chat' : FS.herkunft(S).chats.length + ' früheren Chats') + ' entstanden, die Links stehen im Auftrag.\n' : ''}Dieser Chat soll mit Opus und Denkaufwand „Hoch“ laufen. Bist du ein anderes Modell, sag mir das in der ersten Zeile, damit ich umstelle.
 
 Bevor du anfängst: Bitte mich hier im Chat, dir diese Dateien anzuhängen, und warte, bis sie da sind:
 ${dateien.map(d => '- ' + d).join('\n')}
 ${FS.zeichnungSeiten(S) || S.stepAnon ? 'Die Zeichnung ist geschwärzt, im STEP-Modell sind die Kundendaten entfernt.' : 'Der Ablauf ist geschwärzt. Es gibt keine Zeichnung und kein STEP, die Excel entsteht nur aus dem Ablauf.'} Fehlt danach noch eine Datei, frag gezielt nach genau dieser. Sind alle schon an dieser Nachricht angehängt, frag nicht noch einmal.
 Der vollständige Auftrag steht in Auftrag_Claude.txt. Lies ihn ganz, sag mir kurz, welche Dateien angekommen sind, und arbeite ihn dann ab: ${FS.zeichnungSeiten(S) || S.stepAnon ? 'Features selbst erkennen, Ablauf und Werkzeuge festlegen, Excel anlegen.' : 'Ablauf lesen, Walter-Werkzeuge festlegen, Excel anlegen.'}
-Arbeite in Zwischenschritten und schreib nach jedem einen kurzen Block „STAND – hier geht es weiter“, damit wir nach einem Abbruch dort weitermachen können.
+Arbeite selbstständig bis zum Ende durch. Schreib nach jedem Zwischenschritt einen kurzen Block „STAND – hier geht es weiter“ und mach ohne Rückfrage weiter, damit wir nach einem Abbruch dort weitermachen können.
 Sobald die Excel mit dem Ablauf steht, fragst du mich, ob es mit PPT, GPS-Schnittdaten oder CutView weitergeht. Kundendaten sind absichtlich entfernt, frag nicht danach.`;
   };
   FS.chatUrl = text => 'https://claude.ai/new?q=' + encodeURIComponent(text);
@@ -133,7 +152,7 @@ ${kopf}
 ${FS.pptVorhanden(S) ? FS.pptVorhanden(S) + ' Fehlende Positionen mit dem Skill walter-ppt-positionen-nachtragen ergänzen, vorhandene Folien nur anpassen, wo sich etwas geändert hat.\n' : ''}${FS.gpsDa(S) ? 'Der GPS-Lauf ist gemacht. Die Werte stehen in der Excel (Tabelle1 Spalte I und Blatt Schnittdaten). Trage sie mit dem Skill walter-ppt-schnittdaten in die Schnittdaten-Tabellen aller T-Folien ein.' : 'Stehen in der Excel schon GPS-Werte (Spalte I, Blatt Schnittdaten), dann mit dem Skill walter-ppt-schnittdaten eintragen. Sonst die Schnittdaten-Tabellen leer lassen, nichts schätzen. Sie werden nach dem GPS-Lauf gefüllt.'}
 
 Bitte:
-1. ${FS.bestand(S).ppt ? 'Die angehängte PPT als Ausgangsstand nehmen' : 'Als Vorlage meine letzte Projekt-PPT nehmen (frag mich nach dem Ordner, falls unklar)'} und als neue Version speichern, nichts überschreiben.
+1. ${FS.bestand(S).ppt ? 'Die angehängte PPT als Ausgangsstand nehmen' : (FS.herkunft(S).ordner ? 'Als Vorlage eine passende Projekt-PPT aus dem Referenzordner ' + FS.herkunft(S).ordner + ' nehmen' : 'Als Vorlage meine letzte Projekt-PPT nehmen (frag mich nach dem Ordner, falls unklar)')} und als neue Version speichern, nichts überschreiben.
 2. Je Pos. eine Folie „Pos xx / Kurztitel“ im Layout aus dem Skill: Produktbilder von walter-tools.com, Stückliste, Schnittdaten-Tabelle (Param./Wert: Dc, Z, vc, fz bzw. fn) mit den gerundeten Werten, Kasten Bearbeitung/Aufspannung/Hinweis. GPS-Originale nur in die Notizen.
 3. Zeichnungsausschnitt je Werkzeug aus der geschwärzten Zeichnung.
 4. Werkzeugübersicht (Pos | Bearbeitung | Aufsp. | Werkzeug) und am Ende den Fehlercheck aus walter-ppt-praesentationsreif.

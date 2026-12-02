@@ -79,3 +79,13 @@ for (const t of [FS.gesamtAuftrag(S), NA, FS.pptAuftrag(S), FS.gpsAuftrag(S), FS
   assert(t.includes('IN ETAPPEN ARBEITEN') && t.includes('STAND – hier geht es weiter') && t.includes('Kontingent'));
 assert(FS.chatStart(S, ['a']).includes('STAND – hier geht es weiter'));
 console.log('Etappen-Tests bestanden');
+
+// Ausgangspunkt und Referenz
+const SH = Object.assign({}, S, { herkunft: { chats: 'https://claude.ai/chat/abc12345\nkaputt\nclaude.ai/chat/abc12345', ordner: 'D:\\Ref', datei: 'Flansch.xlsx', aehnlich: 'gleiches Bohrbild' } });
+const HH = FS.herkunft(SH); assert(HH.chats.length === 1 && HH.falsch.length === 1);
+const GH = FS.gesamtAuftrag(SH);
+assert(GH.includes('AUSGANGSPUNKT UND REFERENZ') && GH.includes('https://claude.ai/chat/abc12345') && GH.includes('Ordner D:\\Ref') && GH.includes('Flansch.xlsx in diesem Ordner: gleiches Bohrbild') && GH.includes('Chats und Referenz gelesen'));
+assert(!FS.gesamtAuftrag(S).includes('AUSGANGSPUNKT') && FS.pptAuftrag(SH).includes('Referenzordner D:\\Ref') && FS.chatStart(SH, ['a']).includes('früheren Chat'));
+assert(FS.umarbeitenAuftrag(SH, { text: 'x', ziele: {} }).includes('AUSGANGSPUNKT UND REFERENZ'));
+assert(GH.includes('ohne Rückfrage durch'));
+console.log('Herkunft-Tests bestanden');

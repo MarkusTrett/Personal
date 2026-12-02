@@ -120,7 +120,7 @@
 ${FS.rahmenKurz(S)}
 Grundlage:
 ${grund.length ? grund.map(x => '- ' + x).join('\n') : '- was in diesem Chat zu diesem Bauteil vorliegt'}
-${D.neu ? 'Zeichnung und/oder STEP haben sich geändert. Vergleiche den neuen Stand mit dem bisherigen und nenne mir die Unterschiede (neue, weggefallene oder geänderte Features, Maße, Anzahlen), bevor du etwas umbaust.\n' : ''}
+${FS.herkunftText(S) ? FS.herkunftText(S).trim() + '\n' : ''}${D.neu ? 'Zeichnung und/oder STEP haben sich geändert. Vergleiche den neuen Stand mit dem bisherigen und nenne mir die Unterschiede (neue, weggefallene oder geänderte Features, Maße, Anzahlen), bevor du etwas umbaust.\n' : ''}
 MEINE ANWEISUNGEN:
 ${anw || '(keine)'}
 

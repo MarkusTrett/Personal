@@ -360,3 +360,4 @@ input.schalter:disabled { opacity: .4; cursor: not-allowed; }
   .glow { margin-bottom: 8px; }
   .vbody.mitThumbs { grid-template-columns: minmax(0, 1fr); } .vbody .thumbs { display: none; }
 }
+.muted.fehler { color: var(--rot); }

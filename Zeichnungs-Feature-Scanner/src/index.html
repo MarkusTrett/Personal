@@ -128,6 +128,24 @@
           <datalist id="matList"><option value="C45 (1.0503)"><option value="42CrMo4 (1.7225)"><option value="16MnCr5 (1.7131)"><option value="S355J2 (1.0577)"><option value="1.1730 (C45U)"><option value="1.2312 (40CrMnMoS8-6)"><option value="X5CrNi18-10 (1.4301)"><option value="X2CrNiMo17-12-2 (1.4404)"><option value="EN-GJL-250"><option value="EN-GJS-400-15"><option value="AlZnMgCu1.5 (3.4365, 7075)"><option value="AlMgSi1 (3.2315, 6082)"><option value="TiAl6V4 (3.7165)"><option value="Inconel 718 (2.4668)"></datalist>
           <p class="muted" id="vgInfo"></p>
         </div>
+        <div class="grp" id="hBox">
+          <h3>Ausgangspunkt und Referenz <span class="muted">(optional)</span></h3>
+          <section class="vgr"><header><span class="no">↺</span><b>Bestehende Chats</b><span class="cnt" id="hChatsN"></span></header>
+            <div class="vg">
+              <label class="f breit">Ist das Projekt aus einem oder mehreren Chats entstanden? Ein Link pro Zeile.<textarea id="hChats" rows="2" placeholder="https://claude.ai/chat/…" spellcheck="false"></textarea></label>
+            </div>
+            <p class="muted" id="hChatsHint">Claude liest diese Chats über die Suche in früheren Chats und übernimmt Entscheidungen und offene Punkte.</p>
+          </section>
+          <section class="vgr"><header><span class="no">▤</span><b>Referenz am PC</b><span class="cnt" id="hRefN"></span></header>
+            <div class="vg">
+              <label class="f breit">Referenzordner<input type="text" id="hOrdner" placeholder="z. B. D:\Walter\Referenzprojekte" autocomplete="off" spellcheck="false"></label>
+              <label class="f breit">Ähnliche Referenzdatei darin<input type="text" id="hDatei" placeholder="z. B. Flansch_Referenz.xlsx oder Unterordner" autocomplete="off" spellcheck="false"></label>
+              <label class="f breit">Was daran ähnlich ist<textarea id="hAehnlich" rows="2" placeholder="z. B. gleiche Flanschform und Bohrbild, OP10 kann übernommen werden, Werkzeuge für die Passbohrungen passen"></textarea></label>
+            </div>
+            <p class="muted">Claude öffnet den Ordner an deinem Windows-PC. Pfad und Dateiname gehen in den Auftrag, sie dürfen keine Kunden- oder Projektnamen enthalten.</p>
+            <div class="note warn" id="hWarn" hidden></div>
+          </section>
+        </div>
         <button class="btn pri big" id="claudeBtn">Prüfen und an Claude übergeben</button>
         <button class="btn big" id="dlAkt">Zeichnung (PDF) und STEP herunterladen</button>
         <p class="muted" id="claudeMode"></p>
