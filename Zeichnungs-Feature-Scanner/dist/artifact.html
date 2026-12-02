@@ -160,10 +160,22 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 .akt .tag { font: 600 11px var(--mono); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .akt .tag.da { border-color: var(--ok); color: var(--ok); }
 @media (prefers-reduced-motion: reduce) { .akt { transition: none; } .akt:hover:not(:disabled) { transform: none; } }
-.vg { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 10px; }
+/* Angaben für Claude: nummerierte Gruppen in der Reihenfolge der Planung */
+.vgr { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); overflow: hidden; }
+.vgr > header { display: flex; align-items: center; gap: 9px; padding: 8px 11px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--step) 7%, var(--surface-2)); }
+.vgr > header .no { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--step); color: var(--ink); font: 600 12px var(--mono); flex: none; }
+.vgr.voll > header .no { background: var(--step); color: var(--step-ink); }
+.vgr > header b { font-size: 13.5px; font-weight: 650; flex: 1; min-width: 0; }
+.vgr > header .cnt { font: 600 11px var(--mono); color: var(--muted); white-space: nowrap; }
+.vgr > header .cnt.da { color: var(--ok); }
+.vgr > .vg { padding: 10px 11px 12px; }
+.vgr > p { padding: 0 11px 10px; font-size: 12.5px; }
+.vg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; align-items: end; }
+@media (max-width: 420px) { .vg { grid-template-columns: minmax(0, 1fr); } }
 .vg .breit { grid-column: 1 / -1; }
-.vg textarea { font: inherit; min-height: 70px; }
-.vg .da { border-color: var(--step, var(--accent)); }
+.vg textarea { font: inherit; min-height: 78px; }
+.vg .da { border-color: color-mix(in srgb, var(--step, var(--accent)) 70%, var(--line)); }
+#vorFelder { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 #relVor { white-space: pre-wrap; margin-top: 6px; }
 a.btn { text-decoration: none; display: inline-block; }
 /* Seiten einer mehrseitigen Zeichnung: Zahl der geschwärzten Stellen je Seite */
@@ -186,6 +198,7 @@ a.btn { text-decoration: none; display: inline-block; }
 /* Schritt 4 ohne Übergabe: Fehler */
 .note.err { background: color-mix(in srgb, var(--bad) 16%, var(--surface)); border: 1px solid var(--bad); display: grid; gap: 6px; }
 .steps button.gesperrt small::after { content: " · erst übergeben"; color: var(--bad); }
+.vgr[data-g="frei"] label.f { font-size: 0; gap: 0; } .vgr[data-g="frei"] textarea { font-size: 14px; }
 </style>
 <div class="wrap">
   <header class="top">
@@ -283,19 +296,22 @@ a.btn { text-decoration: none; display: inline-block; }
           <p>Claude bekommt die geschwärzte Zeichnung, das STEP ohne Kundendaten und deine Angaben. Die Features erkennt Claude selbst und arbeitet in einem eigenen Chat bis zur Excel mit dem Ablauf.</p>
           <ul class="mit" id="mitList"></ul>
         </div>
-        <div class="grp">
-          <h3>Werkstoff</h3>
-          <div class="row">
-            <label class="f">Werkstoff<input type="text" id="mat" list="matList" placeholder="z. B. 42CrMo4 oder 1.7225" autocomplete="off"></label>
-            <label class="f">Zustand / Härte<input type="text" id="matZ" placeholder="z. B. vergütet, 311 HB" autocomplete="off"></label>
-            <label class="f" style="flex:0 1 110px">ISO-Gruppe<select id="iso"><option value="">offen</option><option>P</option><option>M</option><option>K</option><option>N</option><option>S</option><option>H</option></select></label>
-          </div>
-          <datalist id="matList"><option value="C45 (1.0503)"><option value="42CrMo4 (1.7225)"><option value="16MnCr5 (1.7131)"><option value="S355J2 (1.0577)"><option value="1.1730 (C45U)"><option value="1.2312 (40CrMnMoS8-6)"><option value="X5CrNi18-10 (1.4301)"><option value="X2CrNiMo17-12-2 (1.4404)"><option value="EN-GJL-250"><option value="EN-GJS-400-15"><option value="AlZnMgCu1.5 (3.4365, 7075)"><option value="AlMgSi1 (3.2315, 6082)"><option value="TiAl6V4 (3.7165)"><option value="Inconel 718 (2.4668)"></datalist>
-          <p class="muted" id="matHint"></p>
-        </div>
-        <div class="grp">
+        <div class="grp" id="vgFelder">
           <h3>Zusätzliche Angaben für Claude</h3>
-          <div class="vg" id="vgFelder"></div>
+          <section class="vgr" data-g="teil"><header><span class="no">1</span><b>Werkstoff und Rohteil</b><span class="cnt"></span></header>
+            <div class="vg">
+              <label class="f">Werkstoff<input type="text" id="mat" list="matList" placeholder="z. B. 42CrMo4 oder 1.7225" autocomplete="off"></label>
+              <label class="f">Zustand / Härte<input type="text" id="matZ" placeholder="z. B. vergütet, 311 HB" autocomplete="off"></label>
+              <label class="f">ISO-Gruppe<select id="iso"><option value="">offen</option><option>P</option><option>M</option><option>K</option><option>N</option><option>S</option><option>H</option></select></label>
+            </div>
+            <p class="muted" id="matHint"></p>
+          </section>
+          <section class="vgr" data-g="masch"><header><span class="no">2</span><b>Maschine und Kühlung</b><span class="cnt"></span></header><div class="vg"></div></section>
+          <section class="vgr" data-g="spann"><header><span class="no">3</span><b>Aufspannung</b><span class="cnt"></span></header><div class="vg"></div></section>
+          <section class="vgr" data-g="wkz"><header><span class="no">4</span><b>Werkzeuge und Strategie</b><span class="cnt"></span></header><div class="vg"></div></section>
+          <section class="vgr" data-g="qual"><header><span class="no">5</span><b>Stückzahl und Qualität</b><span class="cnt"></span></header><div class="vg"></div></section>
+          <section class="vgr" data-g="frei"><header><span class="no">6</span><b>Weitere Anmerkungen</b><span class="cnt"></span></header><div class="vg"></div></section>
+          <datalist id="matList"><option value="C45 (1.0503)"><option value="42CrMo4 (1.7225)"><option value="16MnCr5 (1.7131)"><option value="S355J2 (1.0577)"><option value="1.1730 (C45U)"><option value="1.2312 (40CrMnMoS8-6)"><option value="X5CrNi18-10 (1.4301)"><option value="X2CrNiMo17-12-2 (1.4404)"><option value="EN-GJL-250"><option value="EN-GJS-400-15"><option value="AlZnMgCu1.5 (3.4365, 7075)"><option value="AlMgSi1 (3.2315, 6082)"><option value="TiAl6V4 (3.7165)"><option value="Inconel 718 (2.4668)"></datalist>
           <p class="muted" id="vgInfo"></p>
         </div>
         <button class="btn pri big" id="claudeBtn">Prüfen und an Claude übergeben</button>
@@ -1091,20 +1107,22 @@ FS.kopieren = async text => {
 (function () {
   /* ---- Angaben des Anwenders für Claude: Felder, fehlende Angaben, Text für den Auftrag ---- */
   FS.OFFEN = 'nicht angegeben – Claude entscheidet';
+  /* Gruppen in der Reihenfolge, in der man ein Bauteil plant: was liegt vor, worauf wird gefertigt, wie wird gespannt, womit, worauf kommt es an */
+  FS.GRUPPEN = [['teil', 'Werkstoff und Rohteil'], ['masch', 'Maschine und Kühlung'], ['spann', 'Aufspannung'], ['wkz', 'Werkzeuge und Strategie'], ['qual', 'Stückzahl und Qualität'], ['frei', 'Weitere Anmerkungen']];
   FS.VORGABEN = [
-    { k: 'rohteil', l: 'Rohteil', o: ['Stange / Vollmaterial', 'Sägeabschnitt', 'Schmiedeteil', 'Gussteil', 'Brennteil / Platte', 'vorbearbeitet'], frag: 1 },
-    { k: 'rohmass', l: 'Rohmaß / Aufmaß', ph: 'z. B. Ø125 x 25, 3 mm Aufmaß je Seite' },
-    { k: 'spannAnz', l: 'Anzahl Spannungen', o: ['1', '2', '3', '4 oder mehr'], frag: 1 },
-    { k: 'spannmittel', l: 'Spannmittel', ph: 'z. B. Dreibackenfutter, Schraubstock' },
-    { k: 'spannAuf', l: 'Aufteilung der Spannungen', ph: 'z. B. OP10 Außenkontur und Vorderseite, OP20 Rückseite und Bohrbild', frag: 1, breit: 1 },
-    { k: 'sonder', l: 'Sonderwerkzeuge', o: ['nein, nur Katalogwerkzeuge', 'nur wenn absolut nötig', 'ja, wenn es Zeit oder Werkzeuge spart'], frag: 1 },
-    { k: 'maschine', l: 'Maschine / Aufnahme', ph: 'z. B. Mazak Integrex, HSK-A100', frag: 1 },
-    { k: 'stueck', l: 'Stückzahl / Losgröße', ph: 'z. B. 500 Stk. im Jahr, Lose zu 50', frag: 1 },
-    { k: 'ziel', l: 'Ziel der Auslegung', o: ['kürzeste Bearbeitungszeit', 'niedrige Werkzeugkosten', 'höchste Prozesssicherheit', 'möglichst wenige Werkzeuge'], frag: 1 },
-    { k: 'kuehlung', l: 'Kühlung', o: ['Emulsion mit Innenkühlung', 'Emulsion nur außen', 'MMS', 'trocken'], frag: 1 },
-    { k: 'gewinde', l: 'Gewinde herstellen', o: ['fräsen', 'bohren', 'formen'], frag: 1 },
-    { k: 'schwerpunkt', l: 'Schwerpunkte bei Toleranz und Oberfläche', ph: 'z. B. Ø30 H7 und Ra 0,8 sind kritisch', breit: 1 },
-    { k: 'frei', l: 'Weitere Anmerkungen', lang: 1, breit: 1, ph: 'Alles, was Claude sonst wissen soll. Bitte keine Kundendaten.' },
+    { g: 'teil', k: 'rohteil', l: 'Rohteil', o: ['Stange / Vollmaterial', 'Sägeabschnitt', 'Schmiedeteil', 'Gussteil', 'Brennteil / Platte', 'vorbearbeitet'], frag: 1 },
+    { g: 'teil', k: 'rohmass', l: 'Rohmaß / Aufmaß', ph: 'z. B. Ø125 x 25, 3 mm Aufmaß je Seite', breit: 1 },
+    { g: 'masch', k: 'maschine', l: 'Maschine / Aufnahme', ph: 'z. B. Mazak Integrex, HSK-A100', frag: 1 },
+    { g: 'masch', k: 'kuehlung', l: 'Kühlung', o: ['Emulsion mit Innenkühlung', 'Emulsion nur außen', 'MMS', 'trocken'], frag: 1 },
+    { g: 'spann', k: 'spannAnz', l: 'Anzahl Spannungen', o: ['1', '2', '3', '4 oder mehr'], frag: 1 },
+    { g: 'spann', k: 'spannmittel', l: 'Spannmittel', ph: 'z. B. Dreibackenfutter' },
+    { g: 'spann', k: 'spannAuf', l: 'Aufteilung der Spannungen', ph: 'z. B. OP10 Außenkontur und Vorderseite, OP20 Rückseite und Bohrbild', frag: 1, breit: 1 },
+    { g: 'wkz', k: 'sonder', l: 'Sonderwerkzeuge', o: ['nein, nur Katalogwerkzeuge', 'nur wenn absolut nötig', 'ja, wenn es Zeit oder Werkzeuge spart'], frag: 1 },
+    { g: 'wkz', k: 'gewinde', l: 'Gewinde herstellen', o: ['fräsen', 'bohren', 'formen'], frag: 1 },
+    { g: 'wkz', k: 'ziel', l: 'Ziel der Auslegung', o: ['kürzeste Bearbeitungszeit', 'niedrige Werkzeugkosten', 'höchste Prozesssicherheit', 'möglichst wenige Werkzeuge'], frag: 1, breit: 1 },
+    { g: 'qual', k: 'stueck', l: 'Stückzahl / Losgröße', ph: 'z. B. 500 Stk. im Jahr, Lose zu 50', frag: 1, breit: 1 },
+    { g: 'qual', k: 'schwerpunkt', l: 'Schwerpunkte bei Toleranz und Oberfläche', ph: 'z. B. Ø30 H7 und Ra 0,8 sind kritisch', breit: 1 },
+    { g: 'frei', k: 'frei', l: 'Weitere Anmerkungen', lang: 1, breit: 1, ph: 'Alles, was Claude sonst wissen soll. Bitte keine Kundendaten.' },
   ];
   FS.vorgabeWert = (S, k) => String((S.vorgaben || {})[k] || '').trim();
   FS.vorgabenFehlt = S => FS.VORGABEN.filter(f => f.frag && !FS.vorgabeWert(S, f.k));
@@ -1479,6 +1497,11 @@ Bitte:
   function vgZeigen() {                                       // Werte in die Felder schreiben, ohne das Feld mit dem Cursor anzufassen
     FS.VORGABEN.forEach(f => { const el = $('vg_' + f.k), v = FS.vorgabeWert(S, f.k); if (el !== document.activeElement && el.value.trim() !== v) el.value = v; el.classList.toggle('da', !!v); });
     const n = FS.vorgabenFehlt(S).length;
+    document.querySelectorAll('#vgFelder .vgr').forEach(sec => {                    // je Gruppe: wie viele Felder sind ausgefüllt
+      const fs = [...sec.querySelectorAll('input,select,textarea')].filter(el => el.id !== 'iso'), da = fs.filter(el => el.value.trim()).length, c = sec.querySelector('.cnt');
+      c.textContent = da === fs.length ? 'vollständig' : sec.dataset.g === 'frei' ? 'optional' : da + ' von ' + fs.length; c.classList.toggle('da', da === fs.length); sec.classList.toggle('voll', da === fs.length);
+    });
+    ['mat', 'matZ'].forEach(i => $(i).classList.toggle('da', !!$(i).value.trim())); $('iso').classList.toggle('da', !!$('iso').value);
     $('vgInfo').textContent = (n ? 'Bei der Übergabe frage ich einmal nach dem, was fehlt. Den Rest entscheidet Claude.' : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.';
   }
   function claudeStart() {
@@ -1487,7 +1510,7 @@ Bitte:
     $('vorFelder').innerHTML = fehlt.map(f => feld(f, 'vd_')).join(''); $('vorDlg').hidden = false;
     const erst = $('vorFelder').querySelector('select,input'); if (erst) erst.focus();
   }
-  $('vgFelder').innerHTML = FS.VORGABEN.map(f => feld(f, 'vg_')).join('');
+  document.querySelectorAll('#vgFelder .vgr').forEach(sec => { sec.querySelector('.vg').insertAdjacentHTML('beforeend', FS.VORGABEN.filter(f => f.g === sec.dataset.g).map(f => feld(f, 'vg_')).join('')); });
   $('vgFelder').addEventListener('input', e => { const k = e.target.dataset.k; if (k) { vSetzen(k, e.target.value); listen(); } });
   $('vorOk').onclick = () => { $('vorFelder').querySelectorAll('[data-k]').forEach(el => { if (el.value.trim()) vSetzen(el.dataset.k, el.value); }); $('vorDlg').hidden = true; listen(); freigabeOeffnen(); };
   $('vorSkip').onclick = () => { $('vorDlg').hidden = true; freigabeOeffnen(); };

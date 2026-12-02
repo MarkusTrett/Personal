@@ -94,19 +94,22 @@
           <p>Claude bekommt die geschwärzte Zeichnung, das STEP ohne Kundendaten und deine Angaben. Die Features erkennt Claude selbst und arbeitet in einem eigenen Chat bis zur Excel mit dem Ablauf.</p>
           <ul class="mit" id="mitList"></ul>
         </div>
-        <div class="grp">
-          <h3>Werkstoff</h3>
-          <div class="row">
-            <label class="f">Werkstoff<input type="text" id="mat" list="matList" placeholder="z. B. 42CrMo4 oder 1.7225" autocomplete="off"></label>
-            <label class="f">Zustand / Härte<input type="text" id="matZ" placeholder="z. B. vergütet, 311 HB" autocomplete="off"></label>
-            <label class="f" style="flex:0 1 110px">ISO-Gruppe<select id="iso"><option value="">offen</option><option>P</option><option>M</option><option>K</option><option>N</option><option>S</option><option>H</option></select></label>
-          </div>
-          <datalist id="matList"><option value="C45 (1.0503)"><option value="42CrMo4 (1.7225)"><option value="16MnCr5 (1.7131)"><option value="S355J2 (1.0577)"><option value="1.1730 (C45U)"><option value="1.2312 (40CrMnMoS8-6)"><option value="X5CrNi18-10 (1.4301)"><option value="X2CrNiMo17-12-2 (1.4404)"><option value="EN-GJL-250"><option value="EN-GJS-400-15"><option value="AlZnMgCu1.5 (3.4365, 7075)"><option value="AlMgSi1 (3.2315, 6082)"><option value="TiAl6V4 (3.7165)"><option value="Inconel 718 (2.4668)"></datalist>
-          <p class="muted" id="matHint"></p>
-        </div>
-        <div class="grp">
+        <div class="grp" id="vgFelder">
           <h3>Zusätzliche Angaben für Claude</h3>
-          <div class="vg" id="vgFelder"></div>
+          <section class="vgr" data-g="teil"><header><span class="no">1</span><b>Werkstoff und Rohteil</b><span class="cnt"></span></header>
+            <div class="vg">
+              <label class="f">Werkstoff<input type="text" id="mat" list="matList" placeholder="z. B. 42CrMo4 oder 1.7225" autocomplete="off"></label>
+              <label class="f">Zustand / Härte<input type="text" id="matZ" placeholder="z. B. vergütet, 311 HB" autocomplete="off"></label>
+              <label class="f">ISO-Gruppe<select id="iso"><option value="">offen</option><option>P</option><option>M</option><option>K</option><option>N</option><option>S</option><option>H</option></select></label>
+            </div>
+            <p class="muted" id="matHint"></p>
+          </section>
+          <section class="vgr" data-g="masch"><header><span class="no">2</span><b>Maschine und Kühlung</b><span class="cnt"></span></header><div class="vg"></div></section>
+          <section class="vgr" data-g="spann"><header><span class="no">3</span><b>Aufspannung</b><span class="cnt"></span></header><div class="vg"></div></section>
+          <section class="vgr" data-g="wkz"><header><span class="no">4</span><b>Werkzeuge und Strategie</b><span class="cnt"></span></header><div class="vg"></div></section>
+          <section class="vgr" data-g="qual"><header><span class="no">5</span><b>Stückzahl und Qualität</b><span class="cnt"></span></header><div class="vg"></div></section>
+          <section class="vgr" data-g="frei"><header><span class="no">6</span><b>Weitere Anmerkungen</b><span class="cnt"></span></header><div class="vg"></div></section>
+          <datalist id="matList"><option value="C45 (1.0503)"><option value="42CrMo4 (1.7225)"><option value="16MnCr5 (1.7131)"><option value="S355J2 (1.0577)"><option value="1.1730 (C45U)"><option value="1.2312 (40CrMnMoS8-6)"><option value="X5CrNi18-10 (1.4301)"><option value="X2CrNiMo17-12-2 (1.4404)"><option value="EN-GJL-250"><option value="EN-GJS-400-15"><option value="AlZnMgCu1.5 (3.4365, 7075)"><option value="AlMgSi1 (3.2315, 6082)"><option value="TiAl6V4 (3.7165)"><option value="Inconel 718 (2.4668)"></datalist>
           <p class="muted" id="vgInfo"></p>
         </div>
         <button class="btn pri big" id="claudeBtn">Prüfen und an Claude übergeben</button>

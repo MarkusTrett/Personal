@@ -157,10 +157,22 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 .akt .tag { font: 600 11px var(--mono); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .akt .tag.da { border-color: var(--ok); color: var(--ok); }
 @media (prefers-reduced-motion: reduce) { .akt { transition: none; } .akt:hover:not(:disabled) { transform: none; } }
-.vg { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 10px; }
+/* Angaben für Claude: nummerierte Gruppen in der Reihenfolge der Planung */
+.vgr { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); overflow: hidden; }
+.vgr > header { display: flex; align-items: center; gap: 9px; padding: 8px 11px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--step) 7%, var(--surface-2)); }
+.vgr > header .no { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--step); color: var(--ink); font: 600 12px var(--mono); flex: none; }
+.vgr.voll > header .no { background: var(--step); color: var(--step-ink); }
+.vgr > header b { font-size: 13.5px; font-weight: 650; flex: 1; min-width: 0; }
+.vgr > header .cnt { font: 600 11px var(--mono); color: var(--muted); white-space: nowrap; }
+.vgr > header .cnt.da { color: var(--ok); }
+.vgr > .vg { padding: 10px 11px 12px; }
+.vgr > p { padding: 0 11px 10px; font-size: 12.5px; }
+.vg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; align-items: end; }
+@media (max-width: 420px) { .vg { grid-template-columns: minmax(0, 1fr); } }
 .vg .breit { grid-column: 1 / -1; }
-.vg textarea { font: inherit; min-height: 70px; }
-.vg .da { border-color: var(--step, var(--accent)); }
+.vg textarea { font: inherit; min-height: 78px; }
+.vg .da { border-color: color-mix(in srgb, var(--step, var(--accent)) 70%, var(--line)); }
+#vorFelder { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 #relVor { white-space: pre-wrap; margin-top: 6px; }
 a.btn { text-decoration: none; display: inline-block; }
 /* Seiten einer mehrseitigen Zeichnung: Zahl der geschwärzten Stellen je Seite */
@@ -183,3 +195,4 @@ a.btn { text-decoration: none; display: inline-block; }
 /* Schritt 4 ohne Übergabe: Fehler */
 .note.err { background: color-mix(in srgb, var(--bad) 16%, var(--surface)); border: 1px solid var(--bad); display: grid; gap: 6px; }
 .steps button.gesperrt small::after { content: " · erst übergeben"; color: var(--bad); }
+.vgr[data-g="frei"] label.f { font-size: 0; gap: 0; } .vgr[data-g="frei"] textarea { font-size: 14px; }

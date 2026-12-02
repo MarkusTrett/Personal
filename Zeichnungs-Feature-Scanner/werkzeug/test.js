@@ -24,7 +24,7 @@ assert.strictEqual(b(6.6).n, 6); assert.strictEqual(b(6.8).gewinde, 'M8'); asser
 
 // Angaben für Claude: Angegebenes steht im Auftrag, Fehlendes als „Claude entscheidet“
 const S = { pdf: { pages: [{}, {}, {}] }, step: g, stepAnon: an, werkstoff: 'C45 (1.0503)', zustand: 'normalgeglüht', iso: 'P', vorgaben: { rohteil: 'Schmiedeteil', sonder: 'nur wenn absolut nötig', frei: 'Futter hat weiche Backen' } };
-assert.deepStrictEqual(FS.vorgabenFehlt(S).map(f => f.k), ['spannAnz', 'spannAuf', 'maschine', 'stueck', 'ziel', 'kuehlung', 'gewinde']);
+assert.deepStrictEqual(FS.vorgabenFehlt(S).map(f => f.k), ['maschine', 'kuehlung', 'spannAnz', 'spannAuf', 'gewinde', 'ziel', 'stueck']);
 const A = FS.gesamtAuftrag(S);
 assert(A.includes('- Werkstoff: C45 (1.0503) (normalgeglüht), ISO-Gruppe P') && A.includes('- Rohteil: Schmiedeteil') && A.includes('- Weitere Anmerkungen: Futter hat weiche Backen'));
 assert(A.includes('- Maschine / Aufnahme: ' + FS.OFFEN) && A.includes('3 Seiten') && A.includes('alle 3 Seiten'));

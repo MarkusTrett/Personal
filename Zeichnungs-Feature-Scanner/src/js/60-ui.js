@@ -247,6 +247,11 @@
   function vgZeigen() {                                       // Werte in die Felder schreiben, ohne das Feld mit dem Cursor anzufassen
     FS.VORGABEN.forEach(f => { const el = $('vg_' + f.k), v = FS.vorgabeWert(S, f.k); if (el !== document.activeElement && el.value.trim() !== v) el.value = v; el.classList.toggle('da', !!v); });
     const n = FS.vorgabenFehlt(S).length;
+    document.querySelectorAll('#vgFelder .vgr').forEach(sec => {                    // je Gruppe: wie viele Felder sind ausgefüllt
+      const fs = [...sec.querySelectorAll('input,select,textarea')].filter(el => el.id !== 'iso'), da = fs.filter(el => el.value.trim()).length, c = sec.querySelector('.cnt');
+      c.textContent = da === fs.length ? 'vollständig' : sec.dataset.g === 'frei' ? 'optional' : da + ' von ' + fs.length; c.classList.toggle('da', da === fs.length); sec.classList.toggle('voll', da === fs.length);
+    });
+    ['mat', 'matZ'].forEach(i => $(i).classList.toggle('da', !!$(i).value.trim())); $('iso').classList.toggle('da', !!$('iso').value);
     $('vgInfo').textContent = (n ? 'Bei der Übergabe frage ich einmal nach dem, was fehlt. Den Rest entscheidet Claude.' : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.';
   }
   function claudeStart() {
@@ -255,7 +260,7 @@
     $('vorFelder').innerHTML = fehlt.map(f => feld(f, 'vd_')).join(''); $('vorDlg').hidden = false;
     const erst = $('vorFelder').querySelector('select,input'); if (erst) erst.focus();
   }
-  $('vgFelder').innerHTML = FS.VORGABEN.map(f => feld(f, 'vg_')).join('');
+  document.querySelectorAll('#vgFelder .vgr').forEach(sec => { sec.querySelector('.vg').insertAdjacentHTML('beforeend', FS.VORGABEN.filter(f => f.g === sec.dataset.g).map(f => feld(f, 'vg_')).join('')); });
   $('vgFelder').addEventListener('input', e => { const k = e.target.dataset.k; if (k) { vSetzen(k, e.target.value); listen(); } });
   $('vorOk').onclick = () => { $('vorFelder').querySelectorAll('[data-k]').forEach(el => { if (el.value.trim()) vSetzen(el.dataset.k, el.value); }); $('vorDlg').hidden = true; listen(); freigabeOeffnen(); };
   $('vorSkip').onclick = () => { $('vorDlg').hidden = true; freigabeOeffnen(); };
