@@ -108,7 +108,7 @@
     if (b.excel) l.push(`die Projekt-Excel (hänge ich an${b.excel.pos ? ', ' + b.excel.pos + ' Pos.' : ''})`); else if (S.uebergeben || FS.chatVerbunden(S)) l.push('die Projekt-Excel aus diesem Chat');
     if (b.ppt) l.push(`die PPT (hänge ich an${b.ppt.folien ? ', ' + b.ppt.folien + ' Folien' : ''})`);
     if (FS.cvNummer(S)) l.push(`die CutView-Berechnung Datei-Nr. ${FS.cvNummer(S)} (lokal an meinem PC)`);
-    if (mitNeu) { const n = S.pdf ? S.pdf.pages.length : 0; if (n) l.push(`die geschwärzte Zeichnung im aktuellen Stand (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, hänge ich neu an)`); if (S.stepAnon) l.push('das STEP ohne Kundendaten im aktuellen Stand (Bauteil_anonym.step, hänge ich neu an)'); }
+    if (mitNeu) { const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S); if (na) l.push(`der bestehende Ablauf, geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'}, hänge ich an)`); if (n) l.push(`die geschwärzte Zeichnung im aktuellen Stand (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, hänge ich neu an)`); if (S.stepAnon) l.push('das STEP ohne Kundendaten im aktuellen Stand (Bauteil_anonym.step, hänge ich neu an)'); }
     return l;
   };
 
@@ -130,5 +130,63 @@ Bitte:
 3. Neue oder geänderte Werkzeuge mit walter-werkzeug-pruefen bestätigen, SAP-Nummern nie raten. Geänderte Werkzeuge brauchen neue GPS-Werte (walter-gps-schnittdaten), alte Werte nicht stehen lassen.${ziele.includes('PPT') ? ' In der PPT fehlende Positionen mit walter-ppt-positionen-nachtragen ergänzen.' : ''}${ziele.includes('CutView') ? ' In CutView mit cutview-nachbearbeiten ändern und neu rechnen.' : ''}
 4. Zum Schluss eine kurze Liste: was geändert wurde, wo (Datei, Blatt, Folie, Pos.) und was offen bleibt. Danach anbieten, was noch fehlt.
 ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhanden(S) : ''}${FS.bestand(S).ppt && ziele.includes('PPT') ? '\n' + FS.pptVorhanden(S) : ''}`.replace(/\n{3,}/g, '\n\n');
+  };
+})();
+
+/* ---- Bestehender Ablauf des Kunden als Tabelle (Excel, CSV): jede Zelle wird zu Text mit Lage auf einer Seite.
+   So läuft der Ablauf durch dasselbe Schwärzen wie die Zeichnung und geht als Bild-PDF an Claude. ---- */
+(function () {
+  const ent = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, d) => String.fromCharCode(+d)).replace(/&amp;/g, '&');
+  const attr = (tag, a) => { const m = new RegExp('\\s' + a + '="([^"]*)"').exec(tag); return m ? ent(m[1]) : ''; };
+  const spNr = ref => { const c = (/^[A-Z]+/.exec(ref) || ['A'])[0]; let n = 0; for (const ch of c) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  /* alle Blätter einer xlsx als Zeilen mit Zellen-Text */
+  FS.xlsxTabellen = async function (buf) {
+    const z = await FS.zipLesen(buf);
+    if (!z.namen.includes('xl/workbook.xml')) throw new Error('keine Excel-Arbeitsmappe');
+    const wb = await z.text('xl/workbook.xml'), rels = await z.text('xl/_rels/workbook.xml.rels'), ziel = {};
+    (rels.match(/<Relationship\b[^>]*>/g) || []).forEach(r => { ziel[attr(r, 'Id')] = attr(r, 'Target'); });
+    const sst = []; (( await z.text('xl/sharedStrings.xml')).match(/<si>[\s\S]*?<\/si>/g) || []).forEach(si => sst.push(ent((si.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join(''))));
+    const out = [];
+    for (const t of (wb.match(/<sheet\b[^>]*>/g) || [])) {
+      if (/state="(hidden|veryHidden)"/.test(t)) continue;
+      const f = 'xl/' + (ziel[attr(t, 'r:id')] || '').replace(/^\/?xl\//, '').replace(/^\//, ''), xml = await z.text(f), zeilen = [];
+      (xml.match(/<row\b[\s\S]*?<\/row>/g) || []).forEach(row => {
+        const r = []; (row.match(/<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g) || []).forEach(c => {
+          const typ = attr(c, 't'); let v = (/<v>([\s\S]*?)<\/v>/.exec(c) || [])[1];
+          if (v == null) { const is = /<is>([\s\S]*?)<\/is>/.exec(c); v = is ? is[1].replace(/<[^>]+>/g, '') : ''; }
+          v = typ === 's' ? (sst[+v] || '') : ent(String(v)); if (typ !== 's' && typ !== 'str' && typ !== 'inlineStr' && /^-?\d+\.\d{5,}$/.test(v)) v = String(+(+v).toFixed(4));
+          r[spNr(attr(c, 'r'))] = String(v).replace(/\s+/g, ' ').trim();
+        });
+        zeilen.push(Array.from(r, x => x || ''));
+      });
+      while (zeilen.length && !zeilen[zeilen.length - 1].some(Boolean)) zeilen.pop();
+      if (zeilen.length) out.push({ name: attr(t, 'name'), zeilen });
+    }
+    return out;
+  };
+  FS.csvTabelle = function (text) {
+    const zl = String(text).replace(/^﻿/, '').split(/\r?\n/), tr = (zl[0].match(/;/g) || []).length >= (zl[0].match(/,/g) || []).length ? ';' : (zl[0].includes('\t') ? '\t' : ',');
+    const zeilen = zl.map(l => { const o = []; let cur = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (q) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; } else if (ch === '"') q = true; else if (ch === tr) { o.push(cur.trim()); cur = ''; } else cur += ch; } o.push(cur.trim()); return o; });
+    while (zeilen.length && !zeilen[zeilen.length - 1].some(Boolean)) zeilen.pop();
+    return [{ name: 'CSV', zeilen }];
+  };
+  /* Tabellen in Seiten (Punkt-Maße wie ein PDF). Jede Zelle ist eine Phrase, damit die Schwärz-Vorschläge greifen. */
+  FS.tabellenSeiten = function (tabellen, opt) {
+    opt = opt || {}; const fs = 7.5, zh = 12, rand = 24, kopf = 20, proSeite = opt.proSeite || 45, cw = fs * 0.52, seiten = [];
+    tabellen.forEach(tb => {
+      const nsp = Math.max(0, ...tb.zeilen.map(z => z.length)); if (!nsp) return;
+      const breiten = []; for (let s = 0; s < nsp; s++) breiten[s] = Math.min(240, Math.max(22, ...tb.zeilen.map(z => (z[s] || '').length * cw + 8)));
+      const leer = breiten.map((b, s) => !tb.zeilen.some(z => z[s])); const sp = breiten.map((b, s) => leer[s] ? 6 : b);
+      const xs = []; let x = rand; sp.forEach((b, s) => { xs[s] = x; x += b; });
+      const w = Math.max(560, x + rand);
+      for (let a = 0; a < tb.zeilen.length; a += proSeite) {
+        const teil = tb.zeilen.slice(a, a + proSeite), h = Math.max(280, rand * 2 + kopf + teil.length * zh), phr = [], zellen = [];
+        teil.forEach((z, i) => z.forEach((v, s) => { if (!v) return; const y = rand + kopf + i * zh, tw = Math.min(sp[s] - 4, v.length * cw);
+          zellen.push({ x: xs[s] + 3, y: y + zh - 3.5, v, max: sp[s] - 6 }); phr.push({ text: v, page: 0, ang: 0, h: fs, x: xs[s] + 2, y: y + 1.5, w: tw + 2, hgt: zh - 2 }); }));
+        seiten.push({ tab: { titel: (opt.titel || 'Ablauf') + (tb.name ? ' · ' + tb.name : '') + (tb.zeilen.length > proSeite ? ` · Zeilen ${a + 1}–${a + teil.length}` : ''), zellen, xs, sp, n: teil.length, zh, kopf, rand, fs }, w, h, items: [], phrasen: phr, bilder: [], gescannt: false });
+      }
+    });
+    if (!seiten.length) throw new Error('die Tabelle ist leer');
+    return { pages: seiten };
   };
 })();

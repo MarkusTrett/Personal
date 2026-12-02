@@ -47,6 +47,11 @@
           <input type="file" id="file" accept=".pdf,.step,.stp,.p21,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
         </div>
         <ul class="files" id="files"></ul>
+        <div class="ablauf">
+          <div class="tx"><b>Bestehender Ablauf (optional)</b><span class="muted">Arbeitsplan, Werkzeugliste oder Zeitstudie des Kunden als PDF, Bild, Excel oder CSV. Er wird in Schritt 2 wie die Zeichnung geschwärzt und geht als eigene Datei an Claude.</span></div>
+          <button class="btn" id="ablPick">Ablauf hinzufügen</button>
+          <input type="file" id="fileAbl" accept=".pdf,.xlsx,.xlsm,.csv,.txt,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
+        </div>
         <p class="muted">Zeichnungen dürfen mehrere Seiten haben. Mehrere PDFs oder Bilder (PNG, JPG) werden hintereinander gehängt. Jede Seite wird einzeln geschwärzt.</p>
         <details id="fmt">
           <summary>Welche 3D-Formate gehen?</summary>

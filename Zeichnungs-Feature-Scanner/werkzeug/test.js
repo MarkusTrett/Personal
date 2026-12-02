@@ -56,3 +56,13 @@ assert(!FS.umarbeitenAuftrag(Object.assign({ uebergeben: true }, S), { text: 'x'
 assert(FS.umarbeitenAuftrag(Object.assign({}, S, { uebergeben: true }), { text: 'x', neu: true }).includes('Zeichnung_geschwaerzt.pdf, 3 Seiten'));
 assert.deepStrictEqual(FS.trefferIn('Fräser Musterbau GmbH', ['musterbau', 'ab', 'Kunde X']), ['musterbau']);
 console.log('Schritt-4-Tests bestanden');
+
+// Bestehender Ablauf: eigene Datei, eigener Abschnitt im Auftrag, Tabellen werden zu Seiten mit Phrasen
+const SA = Object.assign({}, S, { pdf: { pages: [{}, {}, { art: 'ablauf' }] } });
+const AA = FS.gesamtAuftrag(SA);
+assert(AA.includes('Zeichnung_geschwaerzt.pdf, 2 Seiten') && AA.includes('Ablauf_geschwaerzt.pdf, 1 Seite') && AA.includes('BESTEHENDER ABLAUF') && AA.includes('Vergleich Ablauf'));
+assert(!FS.gesamtAuftrag(S).includes('BESTEHENDER ABLAUF'));
+const TS = FS.tabellenSeiten(FS.csvTabelle('OP;Werkzeug;vc\n10;"Bohrer Ø8; Musterbau";120\n20;Fräser;250')).pages;
+assert(TS.length === 1 && TS[0].phrasen.some(p => p.text === 'Bohrer Ø8; Musterbau') && TS[0].phrasen.length === 9);
+assert.strictEqual(FS.tabellenSeiten([{ name: 'x', zeilen: Array.from({ length: 100 }, (_, i) => ['Zeile ' + i]) }]).pages.length, 3);
+console.log('Ablauf-Tests bestanden');

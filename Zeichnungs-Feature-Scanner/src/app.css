@@ -223,3 +223,8 @@ input.falsch { border-color: var(--bad); }
 .dziele { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 13px; }
 .dpanel .btn.pri { background: var(--gruen); border-color: var(--gruen); color: var(--auf-farbe); }
 .bdatei .btn { white-space: nowrap; flex: none; }
+/* Schritt 1: bestehender Ablauf des Kunden */
+.ablauf { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border: 1px dashed var(--line); border-left: 4px solid var(--step, var(--accent)); border-radius: var(--r); background: var(--surface-2); }
+.ablauf .tx { display: grid; gap: 3px; flex: 1 1 220px; min-width: 0; } .ablauf .tx b { font-size: 13.5px; font-weight: 650; } .ablauf .tx .muted { font-size: 12.5px; line-height: 1.4; }
+.ablauf .btn { white-space: nowrap; }
+.files .t.abl { border-color: var(--gelb); color: var(--gelb); }

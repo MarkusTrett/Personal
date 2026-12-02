@@ -42,6 +42,18 @@
   };
 
   FS.seiteRendern = async function (p, scale, canvas) {
+    if (p.tab) {                                              // Tabelle (Ablauf aus Excel/CSV): Gitter und Zellentext selbst zeichnen
+      const t = p.tab; canvas.width = Math.round(p.w * scale); canvas.height = Math.round(p.h * scale);
+      const c = canvas.getContext('2d'); c.setTransform(scale, 0, 0, scale, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, p.w, p.h);
+      const y0 = t.rand + t.kopf, x1 = t.xs[t.xs.length - 1] + t.sp[t.sp.length - 1];
+      c.fillStyle = '#000'; c.font = `600 ${t.fs + 2}px sans-serif`; c.fillText(t.titel, t.rand, t.rand + t.fs);
+      c.strokeStyle = '#999'; c.lineWidth = 0.4; c.beginPath();
+      for (let i = 0; i <= t.n; i++) { c.moveTo(t.rand, y0 + i * t.zh); c.lineTo(x1, y0 + i * t.zh); }
+      t.xs.concat([x1]).forEach(x => { c.moveTo(x, y0); c.lineTo(x, y0 + t.n * t.zh); }); c.stroke();
+      c.font = `${t.fs}px sans-serif`; c.fillStyle = '#000';
+      t.zellen.forEach(z => { c.save(); c.beginPath(); c.rect(z.x - 1, z.y - t.zh, z.max + 2, t.zh + 2); c.clip(); c.fillText(z.v, z.x, z.y); c.restore(); });
+      c.setTransform(1, 0, 0, 1, 0, 0); return canvas;
+    }
     if (p.img) {
       canvas.width = Math.round(p.w * scale); canvas.height = Math.round(p.h * scale);
       const c = canvas.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, canvas.height); c.imageSmoothingQuality = 'high';

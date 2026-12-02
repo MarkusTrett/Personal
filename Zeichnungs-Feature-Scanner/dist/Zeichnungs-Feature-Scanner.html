@@ -232,6 +232,11 @@ input.falsch { border-color: var(--bad); }
 .dziele { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 13px; }
 .dpanel .btn.pri { background: var(--gruen); border-color: var(--gruen); color: var(--auf-farbe); }
 .bdatei .btn { white-space: nowrap; flex: none; }
+/* Schritt 1: bestehender Ablauf des Kunden */
+.ablauf { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border: 1px dashed var(--line); border-left: 4px solid var(--step, var(--accent)); border-radius: var(--r); background: var(--surface-2); }
+.ablauf .tx { display: grid; gap: 3px; flex: 1 1 220px; min-width: 0; } .ablauf .tx b { font-size: 13.5px; font-weight: 650; } .ablauf .tx .muted { font-size: 12.5px; line-height: 1.4; }
+.ablauf .btn { white-space: nowrap; }
+.files .t.abl { border-color: var(--gelb); color: var(--gelb); }
 </style>
 <div class="wrap">
   <header class="top">
@@ -282,6 +287,11 @@ input.falsch { border-color: var(--bad); }
           <input type="file" id="file" accept=".pdf,.step,.stp,.p21,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
         </div>
         <ul class="files" id="files"></ul>
+        <div class="ablauf">
+          <div class="tx"><b>Bestehender Ablauf (optional)</b><span class="muted">Arbeitsplan, Werkzeugliste oder Zeitstudie des Kunden als PDF, Bild, Excel oder CSV. Er wird in Schritt 2 wie die Zeichnung geschwärzt und geht als eigene Datei an Claude.</span></div>
+          <button class="btn" id="ablPick">Ablauf hinzufügen</button>
+          <input type="file" id="fileAbl" accept=".pdf,.xlsx,.xlsm,.csv,.txt,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
+        </div>
         <p class="muted">Zeichnungen dürfen mehrere Seiten haben. Mehrere PDFs oder Bilder (PNG, JPG) werden hintereinander gehängt. Jede Seite wird einzeln geschwärzt.</p>
         <details id="fmt">
           <summary>Welche 3D-Formate gehen?</summary>
@@ -658,6 +668,18 @@ FS.kopieren = async text => {
   };
 
   FS.seiteRendern = async function (p, scale, canvas) {
+    if (p.tab) {                                              // Tabelle (Ablauf aus Excel/CSV): Gitter und Zellentext selbst zeichnen
+      const t = p.tab; canvas.width = Math.round(p.w * scale); canvas.height = Math.round(p.h * scale);
+      const c = canvas.getContext('2d'); c.setTransform(scale, 0, 0, scale, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, p.w, p.h);
+      const y0 = t.rand + t.kopf, x1 = t.xs[t.xs.length - 1] + t.sp[t.sp.length - 1];
+      c.fillStyle = '#000'; c.font = `600 ${t.fs + 2}px sans-serif`; c.fillText(t.titel, t.rand, t.rand + t.fs);
+      c.strokeStyle = '#999'; c.lineWidth = 0.4; c.beginPath();
+      for (let i = 0; i <= t.n; i++) { c.moveTo(t.rand, y0 + i * t.zh); c.lineTo(x1, y0 + i * t.zh); }
+      t.xs.concat([x1]).forEach(x => { c.moveTo(x, y0); c.lineTo(x, y0 + t.n * t.zh); }); c.stroke();
+      c.font = `${t.fs}px sans-serif`; c.fillStyle = '#000';
+      t.zellen.forEach(z => { c.save(); c.beginPath(); c.rect(z.x - 1, z.y - t.zh, z.max + 2, t.zh + 2); c.clip(); c.fillText(z.v, z.x, z.y); c.restore(); });
+      c.setTransform(1, 0, 0, 1, 0, 0); return canvas;
+    }
     if (p.img) {
       canvas.width = Math.round(p.w * scale); canvas.height = Math.round(p.h * scale);
       const c = canvas.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, canvas.height); c.imageSmoothingQuality = 'high';
@@ -1217,13 +1239,16 @@ Sonderwerkzeuge: Bei „nein“ nur Katalogwerkzeuge einplanen und Features, die
   FS.NAECHSTE = `A) PPT erstellen: Walter-Übersichts-PPT aus der Excel (Skills walter-werkzeugplan-ppt, walter-ppt-schnittdaten, walter-ppt-praesentationsreif).
 B) GPS-Schnittdaten holen und in die Excel eintragen (Skill walter-gps-schnittdaten).
 C) Ablauf in CutView 5 eintragen: Werkzeuge, Arbeitsplan, Zeitberechnung (Skill cutview-ablauf).`;
+  FS.zeichnungSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf').length : 0;
+  FS.ablaufSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf').length : 0;
   FS.gesamtAuftrag = function (S) {
-    const n = S.pdf ? S.pdf.pages.length : 0, inv = FS.stepInventar(S.step);
-    const anbei = [n ? `die geschwärzte Zeichnung als PDF (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, nur Bilder, kein Text)` : '', S.stepAnon ? 'das STEP-Modell ohne Kundendaten (Bauteil_anonym.step)' : ''].filter(Boolean);
+    const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S), inv = FS.stepInventar(S.step);
+    const anbei = [n ? `die geschwärzte Zeichnung als PDF (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, nur Bilder, kein Text)` : '', S.stepAnon ? 'das STEP-Modell ohne Kundendaten (Bauteil_anonym.step)' : '', na ? `der bestehende Ablauf des Kunden, ebenfalls geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'})` : ''].filter(Boolean);
     return `Starte den Gesamtablauf für dieses Bauteil. Dieser Chat gehört nur zu diesem Bauteil.
 
 Anbei: ${anbei.join(' und ') || 'keine Datei'}.
-${n && S.stepAnon ? '' : (n ? 'Es gibt kein STEP-Modell. Anzahlen und Tiefen kommen nur aus der Zeichnung, was dort nicht eindeutig ist, bleibt offen.\n' : 'Es gibt keine Zeichnung. Passungen, Gewinde, Toleranzen und Oberflächen sind nicht bekannt und bleiben offen.\n')}Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt: in der Zeichnung geschwärzt, im STEP geleert. Frag nicht danach, suche nicht danach und versuche nicht, Geschwärztes zu erraten.
+${n && S.stepAnon ? '' : (n ? 'Es gibt kein STEP-Modell. Anzahlen und Tiefen kommen nur aus der Zeichnung, was dort nicht eindeutig ist, bleibt offen.\n' : 'Es gibt keine Zeichnung. Passungen, Gewinde, Toleranzen und Oberflächen sind nicht bekannt und bleiben offen.\n')}${na ? `BESTEHENDER ABLAUF: Der angehängte Ablauf (Arbeitsplan, Werkzeugliste oder Zeitstudie des Kunden) ist der Ausgangsstand. Lies ihn vor Schritt 1 ganz: Aufspannungen, Reihenfolge, Werkzeuge mit Schnittdaten und Zeiten. Übernimm, was gut ist, und begründe jede Abweichung. Für Fremdwerkzeuge darin den passenden Walter-Ersatz suchen (Skills walter-werkzeugvergleich und walter-werkzeuge-optimieren). Lege in der Excel ein Blatt „Vergleich Ablauf“ an (Pos. alt, Werkzeug alt, Walter neu, Änderung, Begründung). Was im Ablauf fehlt oder nicht zur Zeichnung passt, kommt auf die Liste der offenen Punkte.
+` : ''}Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt: in der Zeichnung${na ? ' und im Ablauf' : ''} geschwärzt, im STEP geleert. Frag nicht danach, suche nicht danach und versuche nicht, Geschwärztes zu erraten.
 
 ${FS.vorgabenText(S)}
 
@@ -1426,7 +1451,7 @@ Bitte:
     if (b.excel) l.push(`die Projekt-Excel (hänge ich an${b.excel.pos ? ', ' + b.excel.pos + ' Pos.' : ''})`); else if (S.uebergeben || FS.chatVerbunden(S)) l.push('die Projekt-Excel aus diesem Chat');
     if (b.ppt) l.push(`die PPT (hänge ich an${b.ppt.folien ? ', ' + b.ppt.folien + ' Folien' : ''})`);
     if (FS.cvNummer(S)) l.push(`die CutView-Berechnung Datei-Nr. ${FS.cvNummer(S)} (lokal an meinem PC)`);
-    if (mitNeu) { const n = S.pdf ? S.pdf.pages.length : 0; if (n) l.push(`die geschwärzte Zeichnung im aktuellen Stand (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, hänge ich neu an)`); if (S.stepAnon) l.push('das STEP ohne Kundendaten im aktuellen Stand (Bauteil_anonym.step, hänge ich neu an)'); }
+    if (mitNeu) { const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S); if (na) l.push(`der bestehende Ablauf, geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'}, hänge ich an)`); if (n) l.push(`die geschwärzte Zeichnung im aktuellen Stand (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, hänge ich neu an)`); if (S.stepAnon) l.push('das STEP ohne Kundendaten im aktuellen Stand (Bauteil_anonym.step, hänge ich neu an)'); }
     return l;
   };
 
@@ -1451,6 +1476,64 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   };
 })();
 
+/* ---- Bestehender Ablauf des Kunden als Tabelle (Excel, CSV): jede Zelle wird zu Text mit Lage auf einer Seite.
+   So läuft der Ablauf durch dasselbe Schwärzen wie die Zeichnung und geht als Bild-PDF an Claude. ---- */
+(function () {
+  const ent = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, d) => String.fromCharCode(+d)).replace(/&amp;/g, '&');
+  const attr = (tag, a) => { const m = new RegExp('\\s' + a + '="([^"]*)"').exec(tag); return m ? ent(m[1]) : ''; };
+  const spNr = ref => { const c = (/^[A-Z]+/.exec(ref) || ['A'])[0]; let n = 0; for (const ch of c) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  /* alle Blätter einer xlsx als Zeilen mit Zellen-Text */
+  FS.xlsxTabellen = async function (buf) {
+    const z = await FS.zipLesen(buf);
+    if (!z.namen.includes('xl/workbook.xml')) throw new Error('keine Excel-Arbeitsmappe');
+    const wb = await z.text('xl/workbook.xml'), rels = await z.text('xl/_rels/workbook.xml.rels'), ziel = {};
+    (rels.match(/<Relationship\b[^>]*>/g) || []).forEach(r => { ziel[attr(r, 'Id')] = attr(r, 'Target'); });
+    const sst = []; (( await z.text('xl/sharedStrings.xml')).match(/<si>[\s\S]*?<\/si>/g) || []).forEach(si => sst.push(ent((si.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join(''))));
+    const out = [];
+    for (const t of (wb.match(/<sheet\b[^>]*>/g) || [])) {
+      if (/state="(hidden|veryHidden)"/.test(t)) continue;
+      const f = 'xl/' + (ziel[attr(t, 'r:id')] || '').replace(/^\/?xl\//, '').replace(/^\//, ''), xml = await z.text(f), zeilen = [];
+      (xml.match(/<row\b[\s\S]*?<\/row>/g) || []).forEach(row => {
+        const r = []; (row.match(/<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g) || []).forEach(c => {
+          const typ = attr(c, 't'); let v = (/<v>([\s\S]*?)<\/v>/.exec(c) || [])[1];
+          if (v == null) { const is = /<is>([\s\S]*?)<\/is>/.exec(c); v = is ? is[1].replace(/<[^>]+>/g, '') : ''; }
+          v = typ === 's' ? (sst[+v] || '') : ent(String(v)); if (typ !== 's' && typ !== 'str' && typ !== 'inlineStr' && /^-?\d+\.\d{5,}$/.test(v)) v = String(+(+v).toFixed(4));
+          r[spNr(attr(c, 'r'))] = String(v).replace(/\s+/g, ' ').trim();
+        });
+        zeilen.push(Array.from(r, x => x || ''));
+      });
+      while (zeilen.length && !zeilen[zeilen.length - 1].some(Boolean)) zeilen.pop();
+      if (zeilen.length) out.push({ name: attr(t, 'name'), zeilen });
+    }
+    return out;
+  };
+  FS.csvTabelle = function (text) {
+    const zl = String(text).replace(/^﻿/, '').split(/\r?\n/), tr = (zl[0].match(/;/g) || []).length >= (zl[0].match(/,/g) || []).length ? ';' : (zl[0].includes('\t') ? '\t' : ',');
+    const zeilen = zl.map(l => { const o = []; let cur = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (q) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; } else if (ch === '"') q = true; else if (ch === tr) { o.push(cur.trim()); cur = ''; } else cur += ch; } o.push(cur.trim()); return o; });
+    while (zeilen.length && !zeilen[zeilen.length - 1].some(Boolean)) zeilen.pop();
+    return [{ name: 'CSV', zeilen }];
+  };
+  /* Tabellen in Seiten (Punkt-Maße wie ein PDF). Jede Zelle ist eine Phrase, damit die Schwärz-Vorschläge greifen. */
+  FS.tabellenSeiten = function (tabellen, opt) {
+    opt = opt || {}; const fs = 7.5, zh = 12, rand = 24, kopf = 20, proSeite = opt.proSeite || 45, cw = fs * 0.52, seiten = [];
+    tabellen.forEach(tb => {
+      const nsp = Math.max(0, ...tb.zeilen.map(z => z.length)); if (!nsp) return;
+      const breiten = []; for (let s = 0; s < nsp; s++) breiten[s] = Math.min(240, Math.max(22, ...tb.zeilen.map(z => (z[s] || '').length * cw + 8)));
+      const leer = breiten.map((b, s) => !tb.zeilen.some(z => z[s])); const sp = breiten.map((b, s) => leer[s] ? 6 : b);
+      const xs = []; let x = rand; sp.forEach((b, s) => { xs[s] = x; x += b; });
+      const w = Math.max(560, x + rand);
+      for (let a = 0; a < tb.zeilen.length; a += proSeite) {
+        const teil = tb.zeilen.slice(a, a + proSeite), h = Math.max(280, rand * 2 + kopf + teil.length * zh), phr = [], zellen = [];
+        teil.forEach((z, i) => z.forEach((v, s) => { if (!v) return; const y = rand + kopf + i * zh, tw = Math.min(sp[s] - 4, v.length * cw);
+          zellen.push({ x: xs[s] + 3, y: y + zh - 3.5, v, max: sp[s] - 6 }); phr.push({ text: v, page: 0, ang: 0, h: fs, x: xs[s] + 2, y: y + 1.5, w: tw + 2, hgt: zh - 2 }); }));
+        seiten.push({ tab: { titel: (opt.titel || 'Ablauf') + (tb.name ? ' · ' + tb.name : '') + (tb.zeilen.length > proSeite ? ` · Zeilen ${a + 1}–${a + teil.length}` : ''), zellen, xs, sp, n: teil.length, zh, kopf, rand, fs }, w, h, items: [], phrasen: phr, bilder: [], gescannt: false });
+      }
+    });
+    if (!seiten.length) throw new Error('die Tabelle ist leer');
+    return { pages: seiten };
+  };
+})();
+
 /* Oberfläche: Hochladen, Schwärzen mit der Maus, Angaben für Claude, Freigabe und Übergabe in einen eigenen Chat, Folgeaufträge */
 'use strict';
 (function () {
@@ -1470,10 +1553,10 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   /* ================= Hochladen ================= */
   let warSchon = false;                                       // es gab schon eine Übergabe, der Stand wurde danach geändert
   function neuerStand() { S.uebergeben = false; S.gpsBenutzt = false; }
-  function seitenAnhaengen(pages, name) {                     // mehrere PDFs und Bilder werden hintereinander gehängt
-    if (!S.pdf) S.pdf = { pages: [] };
-    const d = { id: S.did++, name, n: pages.length }; S.dateien.push(d);
-    pages.forEach(p => { p.nr = S.pdf.pages.length + 1; p.datei = d.id; p.phrasen.forEach(ph => { ph.page = p.nr; }); S.pdf.pages.push(p); FS.zeichnungLesen(p.phrasen); });   // setzt „istMass“, damit Maße nicht als Kundendaten gelten
+  function seitenAnhaengen(pages, name, art) {                // mehrere PDFs und Bilder werden hintereinander gehängt; ein bestehender Ablauf ebenso, aber als eigene Datei
+    if (!S.pdf) S.pdf = { pages: [] }; art = art === 'ablauf' ? 'ablauf' : 'zeichnung';
+    const d = { id: S.did++, name, n: pages.length, art }; S.dateien.push(d);
+    pages.forEach(p => { p.nr = S.pdf.pages.length + 1; p.datei = d.id; p.art = art; p.phrasen.forEach(ph => { ph.page = p.nr; }); S.pdf.pages.push(p); FS.zeichnungLesen(p.phrasen); });   // setzt „istMass“, damit Maße nicht als Kundendaten gelten
     autoBoxen(pages); neuerStand();
   }
   async function ladeZeichnung(f) { seitenAnhaengen((istPdf(f) ? await FS.pdfLaden(await f.arrayBuffer()) : await FS.bildLaden(f)).pages, f.name); }
@@ -1486,9 +1569,31 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     S.dateien = S.dateien.filter(d => d.id !== id); S.pdf = neu.length ? { pages: neu } : null; S.page = Math.min(S.page, Math.max(0, neu.length - 1)); S.fit = true; neuerStand();
     if (!S.pdf && S.step) S.ansicht = 'step';
   }
+  const zSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf') : [], aSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf') : [];
+  const seitenName = p => (p.art === 'ablauf' ? 'Ablauf, ' : '') + 'Seite ' + p.nr;
+  async function ladeAblauf(f) {                              // bestehender Ablauf des Kunden: PDF, Bild, Excel oder CSV
+    let r;
+    if (istPdf(f)) r = await FS.pdfLaden(await f.arrayBuffer());
+    else if (istBild(f)) r = await FS.bildLaden(f);
+    else if (istXlsx(f)) r = FS.tabellenSeiten(await FS.xlsxTabellen(await f.arrayBuffer()));
+    else if (/\.(csv|txt)$/i.test(f.name)) r = FS.tabellenSeiten(FS.csvTabelle(await f.text()));
+    else throw new Error('Format geht nicht. Bitte PDF, Bild, Excel (.xlsx) oder CSV.');
+    seitenAnhaengen(r.pages, f.name, 'ablauf');
+  }
+  async function ablaufDateien(list) {
+    const fs = [...list]; if (!fs.length) return;
+    if (S.beispiel) { leeren(); setMat('', '', ''); }
+    FS.toast('Lese Ablauf …', 60000); await new Promise(r => setTimeout(r, 30));
+    const fehler = [], vorher = S.pdf ? S.pdf.pages.length : 0;
+    for (const f of fs) { try { await ladeAblauf(f); } catch (e) { console.error(e); fehler.push(f.name + ': ' + (e.message || e)); } }
+    if (S.pdf && S.pdf.pages.length > vorher) { S.ansicht = 'pdf'; S.page = vorher; S.fit = true; }
+    await alles(); $('toast').hidden = true;
+    if (fehler.length) FS.toast('Nicht gelesen: ' + fehler.join(' · '), 9000);
+    else FS.toast('Ablauf angehängt. In Schritt 2 wird er wie die Zeichnung geschwärzt.', 6000);
+  }
   function infoLesen() {                                      // nur der Werkstoff-Vorschlag aus dem Zeichnungstext; Features erkennt Claude
     S.zinfo = {}; if (!S.pdf) return;
-    const alle = []; S.pdf.pages.forEach(p => alle.push(...p.phrasen)); S.zinfo = FS.zeichnungLesen(alle).info;
+    const alle = []; zSeiten().forEach(p => alle.push(...p.phrasen)); S.zinfo = FS.zeichnungLesen(alle).info;
   }
   async function dateien(list) {
     let fs = [...list]; if (!fs.length) return;
@@ -1565,7 +1670,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     await FS.seiteRendern(p, S.zoom * dpr, cv);
     cv.style.width = ov.style.width = Math.round(p.w * S.zoom) + 'px'; cv.style.height = ov.style.height = Math.round(p.h * S.zoom) + 'px';
     ov.width = cv.width; ov.height = cv.height;
-    $('pgLbl').textContent = 'Seite ' + (S.page + 1) + ' von ' + S.pdf.pages.length;
+    $('pgLbl').textContent = (p.art === 'ablauf' ? 'Ablauf · ' : '') + 'Seite ' + (S.page + 1) + ' von ' + S.pdf.pages.length;
     overlay(); hint();
   }
   function overlay(temp) {
@@ -1622,37 +1727,38 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   const seiten = n => n + (n === 1 ? ' Seite' : ' Seiten'), stellen = n => n + (n === 1 ? ' Stelle' : ' Stellen');
   function listen() {
     document.body.dataset.step = S.schritt;
-    const np = S.pdf ? S.pdf.pages.length : 0, akt = S.boxes.filter(b => b.aktiv).length;
+    const np = zSeiten().length, na = aSeiten().length, akt = S.boxes.filter(b => b.aktiv).length;
     $('chipBsp').hidden = !S.beispiel;
     $('chipNet').textContent = S.uebergeben ? 'Dateien für Claude gespeichert' : lokal ? 'Lokal: diese Datei kann keine Verbindung aufbauen' : 'Lokal im Browser: nichts wird gesendet';
     $('chipNet').classList.toggle('sent', S.uebergeben);
     [1, 2, 3, 4].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('pane' + i).hidden = S.schritt !== i; });
     // 1
-    $('tab1s').textContent = np || S.step ? [np ? 'Zeichnung ' + seiten(np) : '', S.step ? 'STEP' : ''].filter(Boolean).join(' + ') : 'Zeichnung und STEP';
-    $('files').innerHTML = S.dateien.map(d => `<li><span class="t">${/\.pdf$/i.test(d.name) ? 'PDF' : 'BILD'}</span><span class="n">${esc(d.name)}</span><span class="muted">${seiten(d.n)}</span><button class="x" data-z="${d.id}" aria-label="${esc(d.name)} entfernen" title="entfernen">×</button></li>`).join('')
+    $('tab1s').textContent = np || na || S.step ? [np ? 'Zeichnung ' + seiten(np) : '', S.step ? 'STEP' : '', na ? 'Ablauf' : ''].filter(Boolean).join(' + ') : 'Zeichnung und STEP';
+    $('files').innerHTML = S.dateien.map(d => `<li><span class="t${d.art === 'ablauf' ? ' abl' : ''}">${d.art === 'ablauf' ? 'ABLAUF' : /\.pdf$/i.test(d.name) ? 'PDF' : 'BILD'}</span><span class="n">${esc(d.name)}</span><span class="muted">${seiten(d.n)}</span><button class="x" data-z="${d.id}" aria-label="${esc(d.name)} entfernen" title="entfernen">×</button></li>`).join('')
       + (S.step ? `<li><span class="t">STEP</span><span class="n">${esc(S.stepName)}</span><span class="muted">${S.step.nFlaechen} Flächen</span><button class="x" data-s="1" aria-label="STEP entfernen" title="entfernen">×</button></li>` : '');
     // 2
     $('tab2s').textContent = S.pdf ? stellen(akt) + ' geschwärzt' : 'Kundendaten entfernen';
     $('bSum').innerHTML = `<span><b>${akt}</b> geschwärzt</span><span><b>${S.boxes.length - akt}</b> ausgeschaltet</span><span><b>${S.boxes.filter(b => b.quelle === 'manuell').length}</b> von Hand</span>`;
-    $('pgList').hidden = np < 2;
-    if (np > 1) $('pgList').innerHTML = S.pdf.pages.map((p, i) => { const n = aktivAuf(p.nr); return `<button class="pg${i === S.page ? ' sel' : ''}${n ? '' : ' leer'}" data-p="${i}" title="${n ? stellen(n) + ' geschwärzt' : 'Auf dieser Seite ist nichts geschwärzt'}">S. ${p.nr}<b>${n}</b></button>`; }).join('');
-    $('blist').innerHTML = S.boxes.length ? S.boxes.map(b => `<li class="${S.selBox === b.id ? 'sel' : ''}" data-id="${b.id}"><input type="checkbox" id="bx${b.id}" ${b.aktiv ? 'checked' : ''} aria-label="schwärzen"><span class="tx">${esc(b.text)}${np > 1 ? ' <span class="gr">S. ' + b.page + '</span>' : ''}</span><span class="gr">${esc(b.grund)}</span><button class="x" aria-label="entfernen" title="entfernen">×</button></li>`).join('') : '<li class="muted">Keine Vorschläge. Rechtecke mit der Maus in der Zeichnung aufziehen.</li>';
+    const ng = np + na; $('pgList').hidden = ng < 2;
+    if (ng > 1) $('pgList').innerHTML = S.pdf.pages.map((p, i) => { const n = aktivAuf(p.nr); return `<button class="pg${i === S.page ? ' sel' : ''}${n ? '' : ' leer'}" data-p="${i}" title="${n ? stellen(n) + ' geschwärzt' : 'Auf dieser Seite ist nichts geschwärzt'}">${p.art === 'ablauf' ? 'Abl. ' : 'S. '}${p.nr}<b>${n}</b></button>`; }).join('');
+    $('blist').innerHTML = S.boxes.length ? S.boxes.map(b => `<li class="${S.selBox === b.id ? 'sel' : ''}" data-id="${b.id}"><input type="checkbox" id="bx${b.id}" ${b.aktiv ? 'checked' : ''} aria-label="schwärzen"><span class="tx">${esc(b.text)}${np + na > 1 ? ' <span class="gr">S. ' + b.page + '</span>' : ''}</span><span class="gr">${esc(b.grund)}</span><button class="x" aria-label="entfernen" title="entfernen">×</button></li>`).join('') : '<li class="muted">Keine Vorschläge. Rechtecke mit der Maus in der Zeichnung aufziehen.</li>';
     $('stepAnonBox').hidden = !S.stepAnon;
     if (S.stepAnon) { $('stepAnon').innerHTML = S.stepAnon.gefunden.map(g => `<dt>${esc(g[0])}</dt><dd>${esc(g[1])}</dd>`).join('') || '<dt>Kopfdaten</dt><dd>keine Einträge</dd>'; $('stepAnonN').textContent = `Dazu ${S.stepAnon.namenEntfernt} Namen im Datenteil geleert. Die Geometrie bleibt unverändert.`; }
     $('xStep').disabled = !S.stepAnon; $('xPdf').disabled = $('xPng').disabled = !S.pdf;
     // 3
     vgZeigen();
-    const ohne = S.pdf ? S.pdf.pages.filter(p => !aktivAuf(p.nr)).map(p => p.nr) : [], fr = FS.VORGABEN.filter(f => f.frag), nf = FS.vorgabenFehlt(S).length;
+    const ohne = zSeiten().filter(p => !aktivAuf(p.nr)).map(p => p.nr), fr = FS.VORGABEN.filter(f => f.frag), nf = FS.vorgabenFehlt(S).length;
     $('mitList').innerHTML = [
-      S.pdf ? [ohne.length ? 'warn' : 'ok', `<b>Zeichnung</b> ${seiten(np)}, ${stellen(akt)} geschwärzt` + (ohne.length ? `. Nichts geschwärzt auf Seite ${ohne.join(', ')}.` : '')] : ['fehlt', '<b>Zeichnung</b> nicht geladen'],
+      np ? [ohne.length ? 'warn' : 'ok', `<b>Zeichnung</b> ${seiten(np)}, ${stellen(zSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0))} geschwärzt` + (ohne.length ? `. Nichts geschwärzt auf Seite ${ohne.join(', ')}.` : '')] : ['fehlt', '<b>Zeichnung</b> nicht geladen'],
+      ...(na ? [[aSeiten().some(p => !aktivAuf(p.nr)) ? 'warn' : 'ok', `<b>Bestehender Ablauf</b> ${seiten(na)}, ${stellen(aSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0))} geschwärzt, geht als eigene Datei mit`]] : []),
       S.stepAnon ? ['ok', `<b>STEP</b> ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt`] : ['fehlt', '<b>STEP</b> nicht geladen'],
       [S.werkstoff ? 'ok' : 'warn', `<b>Angaben</b> Werkstoff ${S.werkstoff ? esc(S.werkstoff) : 'offen'}, ${fr.length - nf} von ${fr.length} Vorgaben`],
     ].map(x => `<li class="${x[0]}">${x[1]}</li>`).join('');
     $('tab3s').textContent = S.uebergeben ? 'Dateien gespeichert' : 'Angaben und Übergabe';
     $('claudeBtn').disabled = !S.pdf && !S.stepAnon;
     $('claudeMode').textContent = 'Vor dem Speichern siehst du jede Seite und den ganzen Auftrag und musst alles freigeben. ' + (lokal ? 'Diese lokale Datei baut keine Verbindung auf.' : 'Der Scanner sendet selbst nichts.') + ' Den Chat öffnest du mit einem Klick und hängst die Dateien dort an.';
-    const beide = S.pdf && S.stepAnon;
-    $('dlAkt').disabled = !S.pdf && !S.stepAnon; $('dlAkt').textContent = beide ? 'Nur Zeichnung (PDF) und STEP herunterladen' : S.pdf ? 'Nur Zeichnung (PDF) herunterladen' : S.stepAnon ? 'Nur STEP herunterladen' : 'Zeichnung (PDF) und STEP herunterladen';
+    const hatZ = zSeiten().length > 0, beide = hatZ && S.stepAnon, abl = aSeiten().length ? ' und Ablauf' : '';
+    $('dlAkt').disabled = !S.pdf && !S.stepAnon; $('dlAkt').textContent = beide ? 'Nur Zeichnung (PDF)' + abl + ' und STEP herunterladen' : hatZ ? 'Nur Zeichnung (PDF)' + abl + ' herunterladen' : S.stepAnon ? 'Nur STEP herunterladen' : 'Zeichnung (PDF) und STEP herunterladen';
     $('aufTxt').textContent = FS.gesamtAuftrag(S);
     // 4
     $('gpsTag').textContent = S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; $('gpsTag').classList.toggle('da', S.gpsBenutzt);
@@ -1721,15 +1827,16 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   const p0 = () => S.pdf.pages[S.page];
   const stepName = () => lokal ? 'Bauteil_anonym.step' : 'Bauteil_anonym.step.txt';
   const stepBlob = () => new Blob([S.stepAnon.text], { type: 'text/plain' });
-  async function pdfBlob() {                                  // alle Seiten, nur Bilder: unter den Balken bleibt nichts übrig
+  async function pdfBlob(seitenListe) {                       // nur Bilder: unter den Balken bleibt nichts übrig
     const pages = [];
-    for (const p of S.pdf.pages) { const c = await FS.seitePlatt(p, S.boxes, Math.max(p.w, p.h) / 72 * 220), bl = await FS.canvasBlob(c, 'image/jpeg', 0.9); pages.push({ jpeg: new Uint8Array(await bl.arrayBuffer()), pxW: c.width, pxH: c.height, ptW: p.w, ptH: p.h }); }
+    for (const p of seitenListe || zSeiten()) { const c = await FS.seitePlatt(p, S.boxes, Math.max(p.w, p.h) / 72 * 220), bl = await FS.canvasBlob(c, 'image/jpeg', 0.9); pages.push({ jpeg: new Uint8Array(await bl.arrayBuffer()), pxW: c.width, pxH: c.height, ptW: p.w, ptH: p.h }); }
     return FS.pdfAusBildern(pages);
   }
-  async function dateienSpeichern() {                         // aktueller Stand: Zeichnung als PDF, Modell als STEP ohne Kundendaten
+  async function dateienSpeichern(ohneStep) {                         // aktueller Stand: Zeichnung als PDF, Modell als STEP ohne Kundendaten
     const n = [];
-    if (S.pdf) { FS.toast('Erzeuge geschwärztes PDF …', 60000); if (await FS.speichern('Zeichnung_geschwaerzt.pdf', await pdfBlob())) n.push('Zeichnung_geschwaerzt.pdf'); $('toast').hidden = true; }
-    if (S.stepAnon && await FS.speichern(stepName(), stepBlob())) n.push(stepName());
+    if (zSeiten().length) { FS.toast('Erzeuge geschwärztes PDF …', 60000); if (await FS.speichern('Zeichnung_geschwaerzt.pdf', await pdfBlob(zSeiten()))) n.push('Zeichnung_geschwaerzt.pdf'); $('toast').hidden = true; }
+    if (aSeiten().length) { FS.toast('Erzeuge geschwärzten Ablauf …', 60000); if (await FS.speichern('Ablauf_geschwaerzt.pdf', await pdfBlob(aSeiten()))) n.push('Ablauf_geschwaerzt.pdf'); $('toast').hidden = true; }
+    if (!ohneStep && S.stepAnon && await FS.speichern(stepName(), stepBlob())) n.push(stepName());
     return n;
   }
   async function dlLos() { $('dlDlg').hidden = true; const n = await dateienSpeichern(); FS.toast(n.length ? 'Gespeichert: ' + n.join(', ') + '.' : 'Es wurde nichts gespeichert.', 7000); }
@@ -1780,7 +1887,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
       for (const p of S.pdf.pages) {
         const bl = await FS.canvasBlob(await FS.seitePlatt(p, S.boxes, 1500), 'image/jpeg', 0.82), n = aktivAuf(p.nr), fig = document.createElement('figure');
         const im = new Image(); im.src = URL.createObjectURL(bl); im.alt = 'Geschwärzte Zeichnung, Seite ' + p.nr;
-        const cap = document.createElement('figcaption'); cap.textContent = `Seite ${p.nr} von ${S.pdf.pages.length} · ${n ? stellen(n) + ' geschwärzt' : 'nichts geschwärzt'}`; if (!n) cap.className = 'leer';
+        const cap = document.createElement('figcaption'); cap.textContent = `${seitenName(p)} von ${S.pdf.pages.length} · ${n ? stellen(n) + ' geschwärzt' : 'nichts geschwärzt'}`; if (!n) cap.className = 'leer';
         fig.append(cap, im); box.appendChild(fig);
       }
       $('toast').hidden = true;
@@ -1816,6 +1923,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   document.querySelectorAll('.steps button').forEach(b => b.addEventListener('click', () => schritt(+b.dataset.step)));
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { schritt(+b.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   $('pick').onclick = () => $('file').click(); $('bsp').onclick = () => beispielLaden();
+  $('ablPick').onclick = () => $('fileAbl').click(); $('fileAbl').onchange = e => { const fl = [...e.target.files]; e.target.value = ''; ablaufDateien(fl); };
   $('upPdf').onclick = () => $('filePdf').click(); $('upStep').onclick = () => $('fileStep').click();
   ['file', 'filePdf', 'fileStep'].forEach(i => { $(i).onchange = e => { dateien(e.target.files); e.target.value = ''; }; });
   $('files').addEventListener('click', e => { const x = e.target.closest('.x'); if (!x) return; if (x.dataset.s) { S.step = null; S.stepAnon = null; S.stepName = ''; S.ansicht = 'pdf'; neuerStand(); } else zeichnungWeg(+x.dataset.z); infoLesen(); alles(); });
@@ -1842,7 +1950,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     if (e.target.matches('input')) { b.aktiv = e.target.checked; geaendert(); } else if (e.target.matches('.x')) { S.boxes.splice(S.boxes.indexOf(b), 1); geaendert(); } else { S.selBox = b.id; if (S.pdf && S.page !== b.page - 1) S.page = b.page - 1; S.ansicht = 'pdf'; }
     alles();
   });
-  $('xPdf').onclick = async () => { FS.toast('Erzeuge geschwärztes PDF …', 60000); const bl = await pdfBlob(); $('toast').hidden = true; if (await FS.speichern('Zeichnung_geschwaerzt.pdf', bl)) FS.toast('Gespeichert. Das PDF enthält nur noch Bilder, keinen Text.'); };
+  $('xPdf').onclick = async () => { const n = await dateienSpeichern(true); FS.toast(n.length ? 'Gespeichert: ' + n.join(', ') + '. Die PDFs enthalten nur noch Bilder, keinen Text.' : 'Es wurde nichts gespeichert.', 7000); };
   $('xPng').onclick = async () => { const c = await FS.seitePlatt(p0(), S.boxes, Math.max(p0().w, p0().h) / 72 * 200); if (await FS.speichern(`Zeichnung_geschwaerzt_S${S.page + 1}.png`, await FS.canvasBlob(c, 'image/png'))) FS.toast('PNG gespeichert.'); };
   $('xStep').onclick = async () => { if (await FS.speichern(stepName(), stepBlob())) FS.toast(lokal ? 'STEP ohne Kundendaten gespeichert.' : 'Gespeichert als .step.txt. Claude liest die Datei so, wie sie ist.', 7000); };
   $('claudeBtn').onclick = claudeStart;
