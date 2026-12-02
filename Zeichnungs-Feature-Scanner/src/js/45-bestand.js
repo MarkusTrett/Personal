@@ -128,7 +128,7 @@ Bitte:
 1. Sag mir in zwei, drei Sätzen, wie du die Anweisungen verstehst und was davon betroffen ist. Ist etwas wirklich unklar, frag einmal gebündelt nach, sonst setz es direkt um.
 2. Anpassen: ${ziele.length ? ziele.join(', ') : 'was von den Anweisungen betroffen ist'}. Excel, PPT und CutView müssen danach zueinander passen (Pos., Werkzeuge, Anzahlen, Schnittdaten). Immer als neue Version speichern, nichts überschreiben.
 3. Neue oder geänderte Werkzeuge mit walter-werkzeug-pruefen bestätigen, SAP-Nummern nie raten. Geänderte Werkzeuge brauchen neue GPS-Werte (walter-gps-schnittdaten), alte Werte nicht stehen lassen.${ziele.includes('PPT') ? ' In der PPT fehlende Positionen mit walter-ppt-positionen-nachtragen ergänzen.' : ''}${ziele.includes('CutView') ? ' In CutView mit cutview-nachbearbeiten ändern und neu rechnen.' : ''}
-4. Zum Schluss eine kurze Liste: was geändert wurde, wo (Datei, Blatt, Folie, Pos.) und was offen bleibt. Danach anbieten, was noch fehlt.
+4. Zum Schluss eine kurze Liste: was geändert wurde, wo (Datei, Blatt, Folie, Pos.) und was offen bleibt. Danach anbieten, was noch fehlt.${FS.etappen('erst Excel, dann PPT, dann CutView')}
 ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhanden(S) : ''}${FS.bestand(S).ppt && ziele.includes('PPT') ? '\n' + FS.pptVorhanden(S) : ''}`.replace(/\n{3,}/g, '\n\n');
   };
 })();

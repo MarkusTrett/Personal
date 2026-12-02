@@ -50,6 +50,14 @@ B) GPS-Schnittdaten holen und in die Excel eintragen (Skill walter-gps-schnittda
 C) Ablauf in CutView 5 eintragen: Werkzeuge, Arbeitsplan, Zeitberechnung (Skill cutview-ablauf).`;
   FS.zeichnungSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf').length : 0;
   FS.ablaufSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf').length : 0;
+  /* ---- Arbeiten in Etappen: Kontingent und Kontext reichen oft nicht für alles auf einmal ---- */
+  FS.etappen = (was) => `
+
+IN ETAPPEN ARBEITEN (Kontingent und Kontext)
+Das wird viel Arbeit und braucht viele Tokens. Halte dich deshalb daran:
+- Gliedere die Arbeit in Zwischenschritte${was ? ' (' + was + ')' : ''}. Prüfe vor jedem Zwischenschritt, ob dein Kontingent und der Platz in diesem Chat dafür noch reichen. Wird es knapp, schließ den laufenden Zwischenschritt sauber ab, statt mittendrin aufzuhören, und sag es mir.
+- Sichere nach jedem Zwischenschritt den Stand: geänderte Dateien als Zwischenstand speichern und im Chat einen kurzen Block „STAND – hier geht es weiter“ schreiben (erledigt, gespeicherte Dateien, nächster Schritt, offene Punkte).
+- Schreibe ich nach einem Abbruch „weiter“, machst du beim letzten STAND weiter, nicht von vorn. Muss ich in einen neuen Chat wechseln, reichen dort der letzte STAND-Block und die Zwischendateien.`;
   FS.gesamtAuftrag = function (S) {
     const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S), inv = FS.stepInventar(S.step); const nurAblauf = !n && !S.stepAnon && na > 0;
     const anbei = [n ? `die geschwärzte Zeichnung als PDF (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, nur Bilder, kein Text)` : '', S.stepAnon ? 'das STEP-Modell ohne Kundendaten (Bauteil_anonym.step)' : '', na ? `der bestehende Ablauf des Kunden, ebenfalls geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'})` : ''].filter(Boolean);
@@ -88,6 +96,7 @@ Starte keinen dieser Schritte ohne meine Antwort. Nach jedem erledigten Schritt 
 - PPT: Kundendaten kennst du nicht. Setze die Platzhalter [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], [PROJEKTNR], ich ersetze sie selbst in PowerPoint. Zeichnungsausschnitte nur aus der geschwärzten Zeichnung.
 - GPS: Werte in Spalte I der Gruppenzeile und in ein Blatt Schnittdaten schreiben. Gibt es schon eine PPT, die Werte mit walter-ppt-schnittdaten auch dort eintragen.
 - CutView: braucht Schnittdaten. Fehlen die GPS-Werte noch, frag mich, ob zuerst GPS laufen soll.
+${FS.etappen(nurAblauf ? 'Ablauf gelesen, Walter-Ersatz gefunden, Werkzeuge geprüft, Excel fertig' : 'Features erkannt, Plan mit Aufspannungen, Werkzeuge geprüft, Gegenprüfung, Excel fertig')}
 ${inv ? `
 ANHANG: ZÄHLHILFE AUS DEM STEP
 Vom Scanner lokal aus der Geometrie gelesen, ungeprüft, nur Zahlen. Nimm sie zum Gegenzählen. Maßgeblich sind Zeichnung und STEP selbst.
@@ -103,6 +112,7 @@ Bevor du anfängst: Bitte mich hier im Chat, dir diese Dateien anzuhängen, und 
 ${dateien.map(d => '- ' + d).join('\n')}
 ${FS.zeichnungSeiten(S) || S.stepAnon ? 'Die Zeichnung ist geschwärzt, im STEP-Modell sind die Kundendaten entfernt.' : 'Der Ablauf ist geschwärzt. Es gibt keine Zeichnung und kein STEP, die Excel entsteht nur aus dem Ablauf.'} Fehlt danach noch eine Datei, frag gezielt nach genau dieser. Sind alle schon an dieser Nachricht angehängt, frag nicht noch einmal.
 Der vollständige Auftrag steht in Auftrag_Claude.txt. Lies ihn ganz, sag mir kurz, welche Dateien angekommen sind, und arbeite ihn dann ab: ${FS.zeichnungSeiten(S) || S.stepAnon ? 'Features selbst erkennen, Ablauf und Werkzeuge festlegen, Excel anlegen.' : 'Ablauf lesen, Walter-Werkzeuge festlegen, Excel anlegen.'}
+Arbeite in Zwischenschritten und schreib nach jedem einen kurzen Block „STAND – hier geht es weiter“, damit wir nach einem Abbruch dort weitermachen können.
 Sobald die Excel mit dem Ablauf steht, fragst du mich, ob es mit PPT, GPS-Schnittdaten oder CutView weitergeht. Kundendaten sind absichtlich entfernt, frag nicht danach.`;
   };
   FS.chatUrl = text => 'https://claude.ai/new?q=' + encodeURIComponent(text);
@@ -127,7 +137,7 @@ Bitte:
 2. Je Pos. eine Folie „Pos xx / Kurztitel“ im Layout aus dem Skill: Produktbilder von walter-tools.com, Stückliste, Schnittdaten-Tabelle (Param./Wert: Dc, Z, vc, fz bzw. fn) mit den gerundeten Werten, Kasten Bearbeitung/Aufspannung/Hinweis. GPS-Originale nur in die Notizen.
 3. Zeichnungsausschnitt je Werkzeug aus der geschwärzten Zeichnung.
 4. Werkzeugübersicht (Pos | Bearbeitung | Aufsp. | Werkzeug) und am Ende den Fehlercheck aus walter-ppt-praesentationsreif.
-5. Offene Punkte aus der Excel als Liste nennen. Danach wieder anbieten, was noch fehlt (GPS, CutView).`;
+5. Offene Punkte aus der Excel als Liste nennen. Danach wieder anbieten, was noch fehlt (GPS, CutView).${FS.etappen('je ein paar Folien')}`;
   };
   FS.gpsAuftrag = function (S) {
     return `Weiter mit GPS. Hole die Schnittdaten aus Walter GPS. Nutze den Skill walter-gps-schnittdaten im Serienbetrieb.
@@ -139,7 +149,7 @@ Bitte:
 1. Für jede Pos. die Schnittdaten aus Walter GPS holen: Suche nach Bestellcode, Werkstoff wie oben, Aufgabe und Parameter aus dem Arbeitsplan. Runden und Katalogabgleich wie im Skill. Bestellcodes, die noch nicht bestätigt sind, zuerst mit walter-werkzeug-pruefen klären.
 2. Werte in die Excel schreiben (Skill walter-projektliste-excel): Spalte I der Gruppenzeile in Tabelle1 („GPS (gerundet): vc … · fn …“) und ein Blatt Schnittdaten mit GPS-Original und gerundetem Wert je Pos.
 ${FS.bestand(S).ppt ? '3. Die vorhandene PPT (hänge ich an) gleich mit aktualisieren: Skill walter-ppt-schnittdaten, Schnittdaten-Tabellen auf allen T-Folien, als neue Version (V+1) speichern.' : '3. Gibt es zu diesem Bauteil schon eine PPT, dann die Werte gleich auch dort eintragen: Skill walter-ppt-schnittdaten, Schnittdaten-Tabellen auf allen T-Folien, als neue Version speichern. Gibt es noch keine, diesen Punkt überspringen.'}${FS.cvNummer(S) ? '\n   Die CutView-Berechnung Datei-Nr. ' + FS.cvNummer(S) + ' gibt es schon. Sag mir am Ende, welche Werte sich gegenüber CutView geändert haben, damit ich sie dort nachziehe oder du sie mit cutview-nachbearbeiten änderst.' : ''}
-4. Nenne mir Pos., bei denen GPS nichts liefert oder eine Meldung zeigt. Danach wieder anbieten, was noch fehlt (PPT, CutView).`;
+4. Nenne mir Pos., bei denen GPS nichts liefert oder eine Meldung zeigt. Danach wieder anbieten, was noch fehlt (PPT, CutView).${FS.etappen('je ein paar Pos.')}`;
   };
   FS.cutviewAuftrag = function (S) {
     const cv = FS.cutviewVorhanden(S);
@@ -153,6 +163,6 @@ Bitte:
 1. Die Rückfragen aus dem Skill einmal gebündelt stellen (Schnittdaten, Entgraten einbeziehen, Annahmen eintragen).
 2. ${cv ? 'Zuerst die Unterschiede zwischen Excel und der vorhandenen Berechnung als Liste zeigen (Werkzeuge, Arbeitsplan, Schnittdaten), dann in CutView ändern. Bestehendes, das passt, stehen lassen.' : 'Zuerst den Entwurf als Excel zeigen (Seite, Anzahl, Bearbeitung, CutView-Typ, D1, L/Tiefe, Wkzg, Hinweis), dann in CutView anlegen: Werkzeuge mit Bearb-ID, d, z_eff, Schneidstoff, vc, fz; danach den Arbeitsplan.'}
 3. Anzahlen und Tiefen nicht ändern. Sie sind gegen Zeichnung und STEP geprüft (Blatt Gegenprüfung). Was dort als offen oder falsch steht, vor dem Eintragen mit mir klären.
-4. Am Ende „Kontrollieren“ und die Zeitberechnung laufen lassen und mir Hauptzeit, Nebenzeit und Auffälligkeiten nennen. Danach wieder anbieten, was noch fehlt (PPT, GPS).`;
+4. Am Ende „Kontrollieren“ und die Zeitberechnung laufen lassen und mir Hauptzeit, Nebenzeit und Auffälligkeiten nennen. Danach wieder anbieten, was noch fehlt (PPT, GPS).${FS.etappen('Werkzeuge, dann Arbeitsplan, dann Zeitberechnung')}`;
   };
 })();

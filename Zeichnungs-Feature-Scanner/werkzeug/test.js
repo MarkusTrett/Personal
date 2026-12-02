@@ -73,3 +73,9 @@ assert(NA.includes('NUR AUS DEM BESTEHENDEN ABLAUF') && NA.includes('Ablauf_gesc
 assert(!NA.includes('bearbeitung-gegen-step-pruefen') && !NA.includes('Es gibt keine Zeichnung. Passungen') && NA.includes('im Ablauf geschwärzt.'));
 assert(FS.chatStart({ pdf: { pages: [{ art: 'ablauf' }] } }, ['Ablauf_geschwaerzt.pdf']).includes('nur aus dem Ablauf'));
 console.log('Nur-Ablauf-Tests bestanden');
+
+// Etappen: jeder Auftrag verlangt Zwischenschritte mit gesichertem Stand
+for (const t of [FS.gesamtAuftrag(S), NA, FS.pptAuftrag(S), FS.gpsAuftrag(S), FS.cutviewAuftrag(S), FS.umarbeitenAuftrag(S, { text: 'x', ziele: { excel: 1 } })])
+  assert(t.includes('IN ETAPPEN ARBEITEN') && t.includes('STAND – hier geht es weiter') && t.includes('Kontingent'));
+assert(FS.chatStart(S, ['a']).includes('STAND – hier geht es weiter'));
+console.log('Etappen-Tests bestanden');
