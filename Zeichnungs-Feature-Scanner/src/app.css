@@ -196,3 +196,30 @@ a.btn { text-decoration: none; display: inline-block; }
 .note.err { background: color-mix(in srgb, var(--bad) 16%, var(--surface)); border: 1px solid var(--bad); display: grid; gap: 6px; }
 .steps button.gesperrt small::after { content: " · erst übergeben"; color: var(--bad); }
 .vgr[data-g="frei"] label.f { font-size: 0; gap: 0; } .vgr[data-g="frei"] textarea { font-size: 14px; }
+/* Schritt 4: bestehenden Chat verbinden, Excel und PPT einlesen, CutView-Nummer */
+input[type=url] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 8px; width: 100%; min-width: 0; }
+.bst .vg > div.f { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--muted); min-width: 0; }
+.bst .vg small { font-size: 11.5px; line-height: 1.35; }
+.bst > header .no { font-family: var(--font); }
+.bst.voll > header .no { background: var(--gruen); border-color: var(--gruen); color: var(--auf-farbe); }
+.bzeile { display: flex; gap: 6px; align-items: stretch; } .bzeile input { flex: 1; } .bzeile .btn { white-space: nowrap; display: inline-flex; align-items: center; }
+a.btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.bdatei { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 6px; border: 1px dashed var(--line); border-radius: var(--r); background: var(--surface); min-width: 0; }
+.bdatei.da { border-style: solid; border-color: color-mix(in srgb, var(--gruen) 70%, var(--line)); }
+.bdatei .bst-t { flex: 1 1 auto; min-width: 0; font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
+.bdatei .bst-t small { display: block; color: var(--muted); }
+.bdatei .x { appearance: none; border: 0; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 6px; }
+.bdatei .x:hover { color: var(--ink); }
+input.da, .bzeile input.da { border-color: color-mix(in srgb, var(--gruen) 70%, var(--line)); }
+input.falsch { border-color: var(--bad); }
+/* Punkt D: Umarbeiten, grün wie der letzte Logostreifen */
+.akt.k-gruen, .dpanel { --k: var(--gruen); }
+.dpanel { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-left: 5px solid var(--k); border-radius: 8px; background: var(--surface); }
+.dpanel.aus { opacity: .55; }
+.dkopf { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+.dkopf .no { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--k); color: var(--auf-farbe); font: 700 15px var(--mono); }
+.dkopf .tx { display: grid; gap: 2px; } .dkopf .tx b { font-size: 15px; font-weight: 650; } .dkopf .tx small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.dpanel textarea { font: inherit; min-height: 96px; }
+.dziele { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 13px; }
+.dpanel .btn.pri { background: var(--gruen); border-color: var(--gruen); color: var(--auf-farbe); }
+.bdatei .btn { white-space: nowrap; flex: none; }

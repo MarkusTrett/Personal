@@ -107,13 +107,13 @@ Sobald die Excel mit dem Ablauf steht, fragst du mich, ob es mit PPT, GPS-Schnit
       : 'Kunde, Bauteilname, Zeichnungs- und Projektnummer kennst du nicht. Setze dafür überall genau diese Platzhalter ein: [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], [PROJEKTNR]. Frag nicht danach und rate nichts, ich ersetze sie selbst in PowerPoint.';
     return `Weiter mit der PPT. Erstelle die Walter-Übersichts-PPT zu diesem Bauteil. Nutze die Skills walter-werkzeugplan-ppt, walter-ppt-schnittdaten und danach walter-ppt-praesentationsreif.
 
-Grundlage ist die Projekt-Excel, die du in diesem Chat angelegt hast (Tabelle1, Arbeitsplan, Gegenprüfung), und die geschwärzte Zeichnung. Hast du die Excel nicht mehr, frag mich einmal danach.
+${FS.rahmenKurz(S)}${FS.excelQuelle(S)} Gebraucht werden Tabelle1, Arbeitsplan und Gegenprüfung, dazu die geschwärzte Zeichnung.
 ${kopfzeile(S)}
 ${kopf}
-${S.gpsBenutzt ? 'Der GPS-Lauf ist gemacht. Die Werte stehen in der Excel (Tabelle1 Spalte I und Blatt Schnittdaten). Trage sie mit dem Skill walter-ppt-schnittdaten in die Schnittdaten-Tabellen aller T-Folien ein.' : 'Stehen in der Excel schon GPS-Werte (Spalte I, Blatt Schnittdaten), dann mit dem Skill walter-ppt-schnittdaten eintragen. Sonst die Schnittdaten-Tabellen leer lassen, nichts schätzen. Sie werden nach dem GPS-Lauf gefüllt.'}
+${FS.pptVorhanden(S) ? FS.pptVorhanden(S) + ' Fehlende Positionen mit dem Skill walter-ppt-positionen-nachtragen ergänzen, vorhandene Folien nur anpassen, wo sich etwas geändert hat.\n' : ''}${FS.gpsDa(S) ? 'Der GPS-Lauf ist gemacht. Die Werte stehen in der Excel (Tabelle1 Spalte I und Blatt Schnittdaten). Trage sie mit dem Skill walter-ppt-schnittdaten in die Schnittdaten-Tabellen aller T-Folien ein.' : 'Stehen in der Excel schon GPS-Werte (Spalte I, Blatt Schnittdaten), dann mit dem Skill walter-ppt-schnittdaten eintragen. Sonst die Schnittdaten-Tabellen leer lassen, nichts schätzen. Sie werden nach dem GPS-Lauf gefüllt.'}
 
 Bitte:
-1. Als Vorlage meine letzte Projekt-PPT nehmen (frag mich nach dem Ordner, falls unklar) und als neue Version speichern, nichts überschreiben.
+1. ${FS.bestand(S).ppt ? 'Die angehängte PPT als Ausgangsstand nehmen' : 'Als Vorlage meine letzte Projekt-PPT nehmen (frag mich nach dem Ordner, falls unklar)'} und als neue Version speichern, nichts überschreiben.
 2. Je Pos. eine Folie „Pos xx / Kurztitel“ im Layout aus dem Skill: Produktbilder von walter-tools.com, Stückliste, Schnittdaten-Tabelle (Param./Wert: Dc, Z, vc, fz bzw. fn) mit den gerundeten Werten, Kasten Bearbeitung/Aufspannung/Hinweis. GPS-Originale nur in die Notizen.
 3. Zeichnungsausschnitt je Werkzeug aus der geschwärzten Zeichnung.
 4. Werkzeugübersicht (Pos | Bearbeitung | Aufsp. | Werkzeug) und am Ende den Fehlercheck aus walter-ppt-praesentationsreif.
@@ -122,25 +122,26 @@ Bitte:
   FS.gpsAuftrag = function (S) {
     return `Weiter mit GPS. Hole die Schnittdaten aus Walter GPS. Nutze den Skill walter-gps-schnittdaten im Serienbetrieb.
 
-Grundlage ist die Projekt-Excel, die du in diesem Chat angelegt hast (Tabelle1 und Arbeitsplan). Hast du sie nicht mehr, frag mich einmal danach.
+${FS.rahmenKurz(S)}${FS.excelQuelle(S)} Gebraucht werden Tabelle1 und Arbeitsplan.
 ${kopfzeile(S)}
 
 Bitte:
 1. Für jede Pos. die Schnittdaten aus Walter GPS holen: Suche nach Bestellcode, Werkstoff wie oben, Aufgabe und Parameter aus dem Arbeitsplan. Runden und Katalogabgleich wie im Skill. Bestellcodes, die noch nicht bestätigt sind, zuerst mit walter-werkzeug-pruefen klären.
 2. Werte in die Excel schreiben (Skill walter-projektliste-excel): Spalte I der Gruppenzeile in Tabelle1 („GPS (gerundet): vc … · fn …“) und ein Blatt Schnittdaten mit GPS-Original und gerundetem Wert je Pos.
-3. Gibt es zu diesem Bauteil schon eine PPT, dann die Werte gleich auch dort eintragen: Skill walter-ppt-schnittdaten, Schnittdaten-Tabellen auf allen T-Folien, als neue Version speichern. Gibt es noch keine, diesen Punkt überspringen.
+${FS.bestand(S).ppt ? '3. Die vorhandene PPT (hänge ich an) gleich mit aktualisieren: Skill walter-ppt-schnittdaten, Schnittdaten-Tabellen auf allen T-Folien, als neue Version (V+1) speichern.' : '3. Gibt es zu diesem Bauteil schon eine PPT, dann die Werte gleich auch dort eintragen: Skill walter-ppt-schnittdaten, Schnittdaten-Tabellen auf allen T-Folien, als neue Version speichern. Gibt es noch keine, diesen Punkt überspringen.'}${FS.cvNummer(S) ? '\n   Die CutView-Berechnung Datei-Nr. ' + FS.cvNummer(S) + ' gibt es schon. Sag mir am Ende, welche Werte sich gegenüber CutView geändert haben, damit ich sie dort nachziehe oder du sie mit cutview-nachbearbeiten änderst.' : ''}
 4. Nenne mir Pos., bei denen GPS nichts liefert oder eine Meldung zeigt. Danach wieder anbieten, was noch fehlt (PPT, CutView).`;
   };
   FS.cutviewAuftrag = function (S) {
-    return `Weiter mit CutView. Erstelle den Bearbeitungsablauf in CutView 5. Nutze den Skill cutview-ablauf.
-
-Quelle ist diesmal nicht die PPT, sondern die Projekt-Excel, die du in diesem Chat angelegt hast: Blatt Arbeitsplan (OP, Anzahl, Bearbeitung, Pos.), Blatt Schnittdaten (Dc, z, Tiefe, vc, f je Pos.) und Tabelle1 (Bestellbezeichnungen, SAP). Hast du sie nicht mehr, frag mich einmal danach.
+    const cv = FS.cutviewVorhanden(S);
+    return `Weiter mit CutView. ${cv ? 'Bearbeite die vorhandene CutView-Berechnung in CutView 5. Nutze den Skill cutview-nachbearbeiten, für fehlende Teile cutview-ablauf.' : 'Erstelle den Bearbeitungsablauf in CutView 5. Nutze den Skill cutview-ablauf.'}
+${FS.rahmenKurz(S)}${cv ? cv + '\n' : ''}
+Quelle ist die Projekt-Excel, nicht die PPT: Blatt Arbeitsplan (OP, Anzahl, Bearbeitung, Pos.), Blatt Schnittdaten (Dc, z, Tiefe, vc, f je Pos.) und Tabelle1 (Bestellbezeichnungen, SAP). ${FS.excelQuelle(S)}
 ${kopfzeile(S)}
-${S.gpsBenutzt ? 'Schnittdaten: die gerundeten GPS-Werte aus der Excel verwenden.' : 'Achtung: Fehlen in der Excel noch GPS-Schnittdaten, frag mich, ob zuerst der GPS-Lauf kommen soll oder ob CutView-Vorschläge genommen werden.'}
+${FS.gpsDa(S) ? 'Schnittdaten: die gerundeten GPS-Werte aus der Excel verwenden.' : 'Achtung: Fehlen in der Excel noch GPS-Schnittdaten, frag mich, ob zuerst der GPS-Lauf kommen soll oder ob CutView-Vorschläge genommen werden.'}
 
 Bitte:
 1. Die Rückfragen aus dem Skill einmal gebündelt stellen (Schnittdaten, Entgraten einbeziehen, Annahmen eintragen).
-2. Zuerst den Entwurf als Excel zeigen (Seite, Anzahl, Bearbeitung, CutView-Typ, D1, L/Tiefe, Wkzg, Hinweis), dann in CutView anlegen: Werkzeuge mit Bearb-ID, d, z_eff, Schneidstoff, vc, fz; danach den Arbeitsplan.
+2. ${cv ? 'Zuerst die Unterschiede zwischen Excel und der vorhandenen Berechnung als Liste zeigen (Werkzeuge, Arbeitsplan, Schnittdaten), dann in CutView ändern. Bestehendes, das passt, stehen lassen.' : 'Zuerst den Entwurf als Excel zeigen (Seite, Anzahl, Bearbeitung, CutView-Typ, D1, L/Tiefe, Wkzg, Hinweis), dann in CutView anlegen: Werkzeuge mit Bearb-ID, d, z_eff, Schneidstoff, vc, fz; danach den Arbeitsplan.'}
 3. Anzahlen und Tiefen nicht ändern. Sie sind gegen Zeichnung und STEP geprüft (Blatt Gegenprüfung). Was dort als offen oder falsch steht, vor dem Eintragen mit mir klären.
 4. Am Ende „Kontrollieren“ und die Zeitberechnung laufen lassen und mir Hauptzeit, Nebenzeit und Auffälligkeiten nennen. Danach wieder anbieten, was noch fehlt (PPT, GPS).`;
   };

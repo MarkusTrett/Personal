@@ -1,4 +1,4 @@
-<title>Zeichnungs-Feature-Scanner</title>
+<title>SKORTOOL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 :root {
@@ -199,10 +199,37 @@ a.btn { text-decoration: none; display: inline-block; }
 .note.err { background: color-mix(in srgb, var(--bad) 16%, var(--surface)); border: 1px solid var(--bad); display: grid; gap: 6px; }
 .steps button.gesperrt small::after { content: " · erst übergeben"; color: var(--bad); }
 .vgr[data-g="frei"] label.f { font-size: 0; gap: 0; } .vgr[data-g="frei"] textarea { font-size: 14px; }
+/* Schritt 4: bestehenden Chat verbinden, Excel und PPT einlesen, CutView-Nummer */
+input[type=url] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 8px; width: 100%; min-width: 0; }
+.bst .vg > div.f { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--muted); min-width: 0; }
+.bst .vg small { font-size: 11.5px; line-height: 1.35; }
+.bst > header .no { font-family: var(--font); }
+.bst.voll > header .no { background: var(--gruen); border-color: var(--gruen); color: var(--auf-farbe); }
+.bzeile { display: flex; gap: 6px; align-items: stretch; } .bzeile input { flex: 1; } .bzeile .btn { white-space: nowrap; display: inline-flex; align-items: center; }
+a.btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.bdatei { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 6px; border: 1px dashed var(--line); border-radius: var(--r); background: var(--surface); min-width: 0; }
+.bdatei.da { border-style: solid; border-color: color-mix(in srgb, var(--gruen) 70%, var(--line)); }
+.bdatei .bst-t { flex: 1 1 auto; min-width: 0; font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
+.bdatei .bst-t small { display: block; color: var(--muted); }
+.bdatei .x { appearance: none; border: 0; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 6px; }
+.bdatei .x:hover { color: var(--ink); }
+input.da, .bzeile input.da { border-color: color-mix(in srgb, var(--gruen) 70%, var(--line)); }
+input.falsch { border-color: var(--bad); }
+/* Punkt D: Umarbeiten, grün wie der letzte Logostreifen */
+.akt.k-gruen, .dpanel { --k: var(--gruen); }
+.dpanel { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-left: 5px solid var(--k); border-radius: 8px; background: var(--surface); }
+.dpanel.aus { opacity: .55; }
+.dkopf { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+.dkopf .no { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--k); color: var(--auf-farbe); font: 700 15px var(--mono); }
+.dkopf .tx { display: grid; gap: 2px; } .dkopf .tx b { font-size: 15px; font-weight: 650; } .dkopf .tx small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.dpanel textarea { font: inherit; min-height: 96px; }
+.dziele { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 13px; }
+.dpanel .btn.pri { background: var(--gruen); border-color: var(--gruen); color: var(--auf-farbe); }
+.bdatei .btn { white-space: nowrap; flex: none; }
 </style>
 <div class="wrap">
   <header class="top">
-    <h1>Zeichnungs-Feature-Scanner</h1>
+    <h1>SKORTOOL</h1>
     <span class="chip" id="chipNet">Lokal: nichts verlässt diesen PC</span>
     <span class="chip bsp" id="chipBsp" hidden>Beispiel mit erfundenen Daten</span>
     <span class="sp"></span>
@@ -213,7 +240,7 @@ a.btn { text-decoration: none; display: inline-block; }
     <button role="tab" data-step="1" id="tab1"><span class="no">1</span><span>Hochladen<small id="tab1s">Zeichnung und STEP</small></span></button>
     <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span>Schwärzen<small id="tab2s">Kundendaten entfernen</small></span></button>
     <button role="tab" data-step="3" id="tab3"><span class="no">3</span><span>An Claude<small id="tab3s">Angaben und Übergabe</small></span></button>
-    <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Weiterbearbeitung<small id="tab4s">PPT, GPS oder CutView</small></span></button>
+    <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Weiterbearbeitung<small id="tab4s">PPT, GPS, CutView, Umarbeiten</small></span></button>
   </nav>
 
   <main class="work">
@@ -334,13 +361,34 @@ a.btn { text-decoration: none; display: inline-block; }
         <div class="note err" id="w4Err" role="alert" hidden>
           <b>Fehler: Es wurde noch nichts an Claude übergeben.</b>
           <span id="w4ErrT"></span>
-          <div class="row"><button class="btn sm" data-go="3">Zu Schritt 3: An Claude übergeben</button></div>
+          <div class="row"><button class="btn sm" data-go="3">Zu Schritt 3: An Claude übergeben</button><button class="btn sm" id="w4Verb">Bestehenden Chat verbinden</button></div>
         </div>
         <div class="grp">
-          <h2>Weiterbearbeitung: PPT, GPS oder CutView</h2>
+          <h2>Weiterbearbeitung: PPT, GPS, CutView oder Umarbeiten</h2>
           <p>Sobald die Excel mit dem Ablauf steht, fragt Claude im Chat selbst, womit es weitergeht. Du kannst dort einfach „PPT“, „GPS“ oder „CutView“ antworten. Die Knöpfe hier kopieren den ausführlichen Auftrag dafür, zum Einfügen in denselben Chat.</p>
           <p class="muted">PPT, Walter GPS und CutView laufen an deinem Windows-PC über deine Skills.</p>
         </div>
+        <section class="vgr bst" id="bstBox">
+          <header><span class="no" aria-hidden="true">↺</span><b>Bestehenden Chat verbinden</b><span class="cnt" id="bstCnt"></span></header>
+          <div class="vg">
+            <div class="f breit"><label for="bChat">Link zum bestehenden Claude-Chat</label>
+              <div class="bzeile"><input type="url" id="bChat" placeholder="https://claude.ai/chat/…" autocomplete="off" spellcheck="false"><a class="btn sm" id="bChatAuf" target="_blank" rel="noopener noreferrer" href="https://claude.ai/recents" aria-disabled="true">Chat öffnen</a></div>
+              <small class="muted" id="bChatHint">Im Chat oben die Adresse kopieren und hier einfügen.</small>
+            </div>
+            <div class="f breit"><span>Fertige Projekt-Excel</span>
+              <div class="bdatei" id="bXlsx"><button class="btn sm" id="bXlsxW">Excel wählen</button><span class="bst-t" id="bXlsxT">noch keine</span><button class="x" id="bXlsxX" aria-label="Excel entfernen" title="entfernen" hidden>×</button></div>
+            </div>
+            <div class="f breit"><span>Vorhandene PPT</span>
+              <div class="bdatei" id="bPptx"><button class="btn sm" id="bPptxW">PPT wählen</button><span class="bst-t" id="bPptxT">noch keine</span><button class="x" id="bPptxX" aria-label="PPT entfernen" title="entfernen" hidden>×</button></div>
+            </div>
+            <label class="f breit">CutView-Dateinummer<input type="text" id="bCv" placeholder="z. B. 24-0815, falls es die Berechnung schon gibt" autocomplete="off">
+              <small class="muted">CutView-Dateien liegen nur an deinem PC und lassen sich nicht hochladen. Claude öffnet die Berechnung dort über die Nummer.</small></label>
+          </div>
+          <p class="muted">Ein Chat-Link oder eine fertige Excel schaltet die Weiterbearbeitung frei. Excel und PPT werden nur hier im Browser gelesen. Im Chat anhängen musst du sie selbst.</p>
+          <div class="note warn" id="bWarn" hidden></div>
+          <input type="file" id="fileXlsx" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+          <input type="file" id="filePptx" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
+        </section>
         <div class="grp">
           <button class="akt k-blau" id="pptBtn"><span class="no">A</span><span class="tx"><b>PPT erstellen</b><small>Werkzeugplan als Walter-PPT, vorhandene GPS-Werte kommen in die Tabellen.</small></span><span class="pf" aria-hidden="true">›</span></button>
           <details id="kdBox"><summary>Kundendaten für die PPT (optional)</summary>
@@ -372,6 +420,19 @@ a.btn { text-decoration: none; display: inline-block; }
           <button class="akt k-rot" id="cvBtn"><span class="no">C</span><span class="tx"><b>In CutView eintragen</b><small>Werkzeuge, Arbeitsplan und Zeitberechnung in CutView 5.</small></span><span class="pf" aria-hidden="true">›</span></button>
           <details><summary>Auftrag ansehen</summary><pre id="cvTxt"></pre></details>
         </div>
+        <section class="dpanel" id="dBox" aria-labelledby="dTitel">
+          <div class="dkopf"><span class="no">D</span><span class="tx"><b id="dTitel">Weiter umarbeiten</b><small>Bestehende Daten mit eigenen Anweisungen von Claude überarbeiten lassen, mit neu hochgeladenen oder den noch eingelesenen Dateien.</small></span></div>
+          <label class="f">Deine Anweisungen an Claude<textarea id="dText" placeholder="z. B. OP20 entfällt, Bohrbild von 6 auf 8 Bohrungen ändern, Gewinde fräsen statt bohren, Pos. 40 durch Katalogwerkzeug ersetzen"></textarea></label>
+          <div class="dziele" role="group" aria-label="Was angepasst wird"><span class="muted">Anpassen in:</span>
+            <label class="checkline"><input type="checkbox" id="dZexcel" checked><span>Projekt-Excel</span></label>
+            <label class="checkline"><input type="checkbox" id="dZppt"><span>PPT</span></label>
+            <label class="checkline"><input type="checkbox" id="dZcv"><span>CutView</span></label>
+          </div>
+          <label class="checkline"><input type="checkbox" id="dNeu"><span id="dNeuT">Aktuelle Zeichnung und STEP neu mitgeben (mit Freigabe wie in Schritt 3)</span></label>
+          <p class="muted" id="dGrund"></p>
+          <div class="row"><button class="btn pri" id="dBtn">Auftrag D kopieren</button></div>
+          <details><summary>Auftrag ansehen</summary><pre id="dTxt"></pre></details>
+        </section>
       </div>
     </aside>
   </main>
@@ -1209,13 +1270,13 @@ Sobald die Excel mit dem Ablauf steht, fragst du mich, ob es mit PPT, GPS-Schnit
       : 'Kunde, Bauteilname, Zeichnungs- und Projektnummer kennst du nicht. Setze dafür überall genau diese Platzhalter ein: [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], [PROJEKTNR]. Frag nicht danach und rate nichts, ich ersetze sie selbst in PowerPoint.';
     return `Weiter mit der PPT. Erstelle die Walter-Übersichts-PPT zu diesem Bauteil. Nutze die Skills walter-werkzeugplan-ppt, walter-ppt-schnittdaten und danach walter-ppt-praesentationsreif.
 
-Grundlage ist die Projekt-Excel, die du in diesem Chat angelegt hast (Tabelle1, Arbeitsplan, Gegenprüfung), und die geschwärzte Zeichnung. Hast du die Excel nicht mehr, frag mich einmal danach.
+${FS.rahmenKurz(S)}${FS.excelQuelle(S)} Gebraucht werden Tabelle1, Arbeitsplan und Gegenprüfung, dazu die geschwärzte Zeichnung.
 ${kopfzeile(S)}
 ${kopf}
-${S.gpsBenutzt ? 'Der GPS-Lauf ist gemacht. Die Werte stehen in der Excel (Tabelle1 Spalte I und Blatt Schnittdaten). Trage sie mit dem Skill walter-ppt-schnittdaten in die Schnittdaten-Tabellen aller T-Folien ein.' : 'Stehen in der Excel schon GPS-Werte (Spalte I, Blatt Schnittdaten), dann mit dem Skill walter-ppt-schnittdaten eintragen. Sonst die Schnittdaten-Tabellen leer lassen, nichts schätzen. Sie werden nach dem GPS-Lauf gefüllt.'}
+${FS.pptVorhanden(S) ? FS.pptVorhanden(S) + ' Fehlende Positionen mit dem Skill walter-ppt-positionen-nachtragen ergänzen, vorhandene Folien nur anpassen, wo sich etwas geändert hat.\n' : ''}${FS.gpsDa(S) ? 'Der GPS-Lauf ist gemacht. Die Werte stehen in der Excel (Tabelle1 Spalte I und Blatt Schnittdaten). Trage sie mit dem Skill walter-ppt-schnittdaten in die Schnittdaten-Tabellen aller T-Folien ein.' : 'Stehen in der Excel schon GPS-Werte (Spalte I, Blatt Schnittdaten), dann mit dem Skill walter-ppt-schnittdaten eintragen. Sonst die Schnittdaten-Tabellen leer lassen, nichts schätzen. Sie werden nach dem GPS-Lauf gefüllt.'}
 
 Bitte:
-1. Als Vorlage meine letzte Projekt-PPT nehmen (frag mich nach dem Ordner, falls unklar) und als neue Version speichern, nichts überschreiben.
+1. ${FS.bestand(S).ppt ? 'Die angehängte PPT als Ausgangsstand nehmen' : 'Als Vorlage meine letzte Projekt-PPT nehmen (frag mich nach dem Ordner, falls unklar)'} und als neue Version speichern, nichts überschreiben.
 2. Je Pos. eine Folie „Pos xx / Kurztitel“ im Layout aus dem Skill: Produktbilder von walter-tools.com, Stückliste, Schnittdaten-Tabelle (Param./Wert: Dc, Z, vc, fz bzw. fn) mit den gerundeten Werten, Kasten Bearbeitung/Aufspannung/Hinweis. GPS-Originale nur in die Notizen.
 3. Zeichnungsausschnitt je Werkzeug aus der geschwärzten Zeichnung.
 4. Werkzeugübersicht (Pos | Bearbeitung | Aufsp. | Werkzeug) und am Ende den Fehlercheck aus walter-ppt-praesentationsreif.
@@ -1224,27 +1285,163 @@ Bitte:
   FS.gpsAuftrag = function (S) {
     return `Weiter mit GPS. Hole die Schnittdaten aus Walter GPS. Nutze den Skill walter-gps-schnittdaten im Serienbetrieb.
 
-Grundlage ist die Projekt-Excel, die du in diesem Chat angelegt hast (Tabelle1 und Arbeitsplan). Hast du sie nicht mehr, frag mich einmal danach.
+${FS.rahmenKurz(S)}${FS.excelQuelle(S)} Gebraucht werden Tabelle1 und Arbeitsplan.
 ${kopfzeile(S)}
 
 Bitte:
 1. Für jede Pos. die Schnittdaten aus Walter GPS holen: Suche nach Bestellcode, Werkstoff wie oben, Aufgabe und Parameter aus dem Arbeitsplan. Runden und Katalogabgleich wie im Skill. Bestellcodes, die noch nicht bestätigt sind, zuerst mit walter-werkzeug-pruefen klären.
 2. Werte in die Excel schreiben (Skill walter-projektliste-excel): Spalte I der Gruppenzeile in Tabelle1 („GPS (gerundet): vc … · fn …“) und ein Blatt Schnittdaten mit GPS-Original und gerundetem Wert je Pos.
-3. Gibt es zu diesem Bauteil schon eine PPT, dann die Werte gleich auch dort eintragen: Skill walter-ppt-schnittdaten, Schnittdaten-Tabellen auf allen T-Folien, als neue Version speichern. Gibt es noch keine, diesen Punkt überspringen.
+${FS.bestand(S).ppt ? '3. Die vorhandene PPT (hänge ich an) gleich mit aktualisieren: Skill walter-ppt-schnittdaten, Schnittdaten-Tabellen auf allen T-Folien, als neue Version (V+1) speichern.' : '3. Gibt es zu diesem Bauteil schon eine PPT, dann die Werte gleich auch dort eintragen: Skill walter-ppt-schnittdaten, Schnittdaten-Tabellen auf allen T-Folien, als neue Version speichern. Gibt es noch keine, diesen Punkt überspringen.'}${FS.cvNummer(S) ? '\n   Die CutView-Berechnung Datei-Nr. ' + FS.cvNummer(S) + ' gibt es schon. Sag mir am Ende, welche Werte sich gegenüber CutView geändert haben, damit ich sie dort nachziehe oder du sie mit cutview-nachbearbeiten änderst.' : ''}
 4. Nenne mir Pos., bei denen GPS nichts liefert oder eine Meldung zeigt. Danach wieder anbieten, was noch fehlt (PPT, CutView).`;
   };
   FS.cutviewAuftrag = function (S) {
-    return `Weiter mit CutView. Erstelle den Bearbeitungsablauf in CutView 5. Nutze den Skill cutview-ablauf.
-
-Quelle ist diesmal nicht die PPT, sondern die Projekt-Excel, die du in diesem Chat angelegt hast: Blatt Arbeitsplan (OP, Anzahl, Bearbeitung, Pos.), Blatt Schnittdaten (Dc, z, Tiefe, vc, f je Pos.) und Tabelle1 (Bestellbezeichnungen, SAP). Hast du sie nicht mehr, frag mich einmal danach.
+    const cv = FS.cutviewVorhanden(S);
+    return `Weiter mit CutView. ${cv ? 'Bearbeite die vorhandene CutView-Berechnung in CutView 5. Nutze den Skill cutview-nachbearbeiten, für fehlende Teile cutview-ablauf.' : 'Erstelle den Bearbeitungsablauf in CutView 5. Nutze den Skill cutview-ablauf.'}
+${FS.rahmenKurz(S)}${cv ? cv + '\n' : ''}
+Quelle ist die Projekt-Excel, nicht die PPT: Blatt Arbeitsplan (OP, Anzahl, Bearbeitung, Pos.), Blatt Schnittdaten (Dc, z, Tiefe, vc, f je Pos.) und Tabelle1 (Bestellbezeichnungen, SAP). ${FS.excelQuelle(S)}
 ${kopfzeile(S)}
-${S.gpsBenutzt ? 'Schnittdaten: die gerundeten GPS-Werte aus der Excel verwenden.' : 'Achtung: Fehlen in der Excel noch GPS-Schnittdaten, frag mich, ob zuerst der GPS-Lauf kommen soll oder ob CutView-Vorschläge genommen werden.'}
+${FS.gpsDa(S) ? 'Schnittdaten: die gerundeten GPS-Werte aus der Excel verwenden.' : 'Achtung: Fehlen in der Excel noch GPS-Schnittdaten, frag mich, ob zuerst der GPS-Lauf kommen soll oder ob CutView-Vorschläge genommen werden.'}
 
 Bitte:
 1. Die Rückfragen aus dem Skill einmal gebündelt stellen (Schnittdaten, Entgraten einbeziehen, Annahmen eintragen).
-2. Zuerst den Entwurf als Excel zeigen (Seite, Anzahl, Bearbeitung, CutView-Typ, D1, L/Tiefe, Wkzg, Hinweis), dann in CutView anlegen: Werkzeuge mit Bearb-ID, d, z_eff, Schneidstoff, vc, fz; danach den Arbeitsplan.
+2. ${cv ? 'Zuerst die Unterschiede zwischen Excel und der vorhandenen Berechnung als Liste zeigen (Werkzeuge, Arbeitsplan, Schnittdaten), dann in CutView ändern. Bestehendes, das passt, stehen lassen.' : 'Zuerst den Entwurf als Excel zeigen (Seite, Anzahl, Bearbeitung, CutView-Typ, D1, L/Tiefe, Wkzg, Hinweis), dann in CutView anlegen: Werkzeuge mit Bearb-ID, d, z_eff, Schneidstoff, vc, fz; danach den Arbeitsplan.'}
 3. Anzahlen und Tiefen nicht ändern. Sie sind gegen Zeichnung und STEP geprüft (Blatt Gegenprüfung). Was dort als offen oder falsch steht, vor dem Eintragen mit mir klären.
 4. Am Ende „Kontrollieren“ und die Zeitberechnung laufen lassen und mir Hauptzeit, Nebenzeit und Auffälligkeiten nennen. Danach wieder anbieten, was noch fehlt (PPT, GPS).`;
+  };
+})();
+
+/* Weiterbearbeitung mit vorhandenem Stand: bestehender Chat, fertige Projekt-Excel, vorhandene PPT, CutView-Dateinummer,
+   und Punkt D (bestehende Daten mit eigenen Anweisungen umarbeiten).
+   Excel und PPT werden nur hier im Browser gelesen (Zahl der Pos., GPS-Werte, Folien, Begriffe zum Schwärzen). Sie gehen nirgends hin,
+   anhängen muss sie der Anwender selbst. Dateinamen kommen nie in einen Auftrag, sie können Kunden- oder Projektnummern enthalten.
+   Reine Funktionen ohne DOM. */
+'use strict';
+(function () {
+  /* ---- Chat-Link: nur ein bestehender claude.ai-Chat oder -Projekt, kein „neuer Chat“ ---- */
+  FS.chatLinkPruefen = function (roh) {
+    let t = String(roh || '').trim(); if (!t) return '';
+    if (/^claude\.ai\//i.test(t)) t = 'https://' + t;
+    let u; try { u = new URL(t); } catch (e) { return ''; }
+    if (u.protocol !== 'https:' || !/^(www\.)?claude\.ai$/i.test(u.hostname)) return '';
+    if (!/^\/(chat|project|code)\/[A-Za-z0-9_-]{6,}/.test(u.pathname)) return '';
+    return 'https://claude.ai' + u.pathname;
+  };
+  FS.bestand = S => S.best || {};
+  FS.chatVerbunden = S => !!FS.chatLinkPruefen(FS.bestand(S).chat);
+  /* Schritt 4 ist frei: Übergabe aus Schritt 3, oder ein bestehender Chat, oder eine fertige Excel */
+  FS.weiterFrei = S => !!(S.uebergeben || FS.chatVerbunden(S) || FS.bestand(S).excel);
+  FS.cvNummer = S => String(FS.bestand(S).cv || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+
+  /* ---- ZIP (xlsx, pptx) im Browser lesen: Inhaltsverzeichnis am Dateiende, Einträge mit deflate-raw entpacken ---- */
+  FS.zipLesen = async function (buf) {
+    const u = new Uint8Array(buf), dv = new DataView(u.buffer, u.byteOffset, u.byteLength), td = new TextDecoder();
+    let e = -1; for (let i = u.length - 22; i >= Math.max(0, u.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new Error('keine Office-Datei (ZIP nicht erkannt)');
+    const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const ein = {};
+    for (let k = 0; k < n; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const meth = dv.getUint16(p + 10, true), clen = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+      ein[td.decode(u.subarray(p + 46, p + 46 + nl))] = { meth, clen, off }; p += 46 + nl + xl + cl;
+    }
+    const text = async name => {
+      const x = ein[name]; if (!x) return '';
+      const lo = x.off, start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), roh = u.subarray(start, start + x.clen);
+      if (x.meth === 0) return td.decode(roh);
+      if (x.meth !== 8) throw new Error('unbekannte Kompression');
+      const st = new Blob([roh]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return td.decode(await new Response(st).arrayBuffer());
+    };
+    return { namen: Object.keys(ein), text };
+  };
+  const ent = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, d) => String.fromCharCode(+d)).replace(/&amp;/g, '&');
+  const attr = (tag, a) => { const m = new RegExp('\\s' + a + '="([^"]*)"').exec(tag); return m ? ent(m[1]) : ''; };
+  const spalte = ref => (/^[A-Z]+/.exec(ref) || [''])[0];
+  const zeile = ref => +(/\d+$/.exec(ref) || [0])[0];
+  /* Begriffe, die geschwärzt werden sollen, und Kundendaten aus dem PPT-Feld: kommen sie im Text vor? */
+  FS.trefferIn = (text, begriffe) => { const t = String(text || '').toLowerCase(); return [...new Set((begriffe || []).map(x => String(x || '').trim()).filter(x => x.length > 2 && t.includes(x.toLowerCase())))]; };
+
+  /* Projekt-Excel im Referenz-Aufbau: Tabelle1, Kopf Zeile 2, B Pos., C SAP, I GPS-Daten */
+  FS.excelLesen = async function (buf, begriffe) {
+    const z = await FS.zipLesen(buf);
+    if (!z.namen.includes('xl/workbook.xml')) throw new Error('keine Excel-Arbeitsmappe');
+    const wb = await z.text('xl/workbook.xml'), rels = await z.text('xl/_rels/workbook.xml.rels');
+    const ziel = {}; (rels.match(/<Relationship\b[^>]*>/g) || []).forEach(r => { ziel[attr(r, 'Id')] = attr(r, 'Target'); });
+    const blaetter = (wb.match(/<sheet\b[^>]*>/g) || []).map(t => { let f = ziel[attr(t, 'r:id')] || ''; f = f.replace(/^\/?xl\//, '').replace(/^\//, ''); return { name: attr(t, 'name'), datei: 'xl/' + f }; });
+    const sst = []; { const x = await z.text('xl/sharedStrings.xml'); (x.match(/<si>[\s\S]*?<\/si>/g) || []).forEach(si => { sst.push(ent((si.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join(''))); }); }
+    let alles = sst.join('\n'); const r = { blaetter: blaetter.map(b => b.name), pos: 0, gruppen: 0, gps: 0, referenz: false };
+    const t1 = blaetter.find(b => /^tabelle\s*1$/i.test(b.name)) || blaetter[0];
+    if (t1) {
+      const xml = await z.text(t1.datei), z2 = {};
+      (xml.match(/<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g) || []).forEach(c => {
+        const ref = attr(c, 'r'), typ = attr(c, 't'); let v = (/<v>([\s\S]*?)<\/v>/.exec(c) || [])[1];
+        if (v == null) { const is = /<is>([\s\S]*?)<\/is>/.exec(c); v = is ? is[1].replace(/<[^>]+>/g, '') : ''; }
+        v = typ === 's' ? (sst[+v] || '') : ent(v); if (typ === 'inlineStr') alles += '\n' + v;
+        (z2[zeile(ref)] = z2[zeile(ref)] || {})[spalte(ref)] = String(v).trim();
+      });
+      const kopf = z2[2] || {}; r.referenz = /pos/i.test(kopf.B || '') && /sap/i.test(kopf.C || '');
+      Object.keys(z2).map(Number).filter(n => n > 2).forEach(n => {
+        const zl = z2[n]; if (!zl.B || !/^\d+$/.test(zl.B)) return;
+        r.pos++; if (zl.C === '5168847') r.gruppen++; if (zl.I) r.gps++;
+      });
+    }
+    r.treffer = FS.trefferIn(alles, begriffe); return r;
+  };
+  /* Vorhandene PPT: Zahl der Folien, Platzhalter, Begriffe zum Schwärzen */
+  FS.pptLesen = async function (buf, begriffe) {
+    const z = await FS.zipLesen(buf), folien = z.namen.filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n));
+    if (!z.namen.includes('ppt/presentation.xml')) throw new Error('keine PowerPoint-Datei');
+    let text = ''; for (const f of folien) text += '\n' + ((await z.text(f)).match(/<a:t>[\s\S]*?<\/a:t>/g) || []).map(t => ent(t.slice(5, -6))).join(' ');
+    return { folien: folien.length, platzhalter: /\[KUNDE\]|\[BAUTEIL\]|\[ZEICHNUNGSNR\]|\[PROJEKTNR\]/.test(text), schnittdaten: /\bvc\b/i.test(text) && /\bf[zn]\b/i.test(text), treffer: FS.trefferIn(text, begriffe) };
+  };
+
+  /* ---- Texte für die Aufträge ---- */
+  /* Kurzer Rahmen, wenn der Chat den Gesamtauftrag aus Schritt 3 nicht kennt */
+  FS.rahmenKurz = function (S) {
+    if (S.uebergeben) return '';
+    return `RAHMEN (falls du ihn aus diesem Chat noch nicht kennst): Walter-Projekt zu einem Bauteil. Antworte auf Deutsch. Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt, frag nicht danach und rate nichts. Nur Walter-Werkzeuge, Standard vor Sonder. SAP-Nummern und Bestellbezeichnungen nie aus dem Gedächtnis, sondern mit dem Skill walter-werkzeug-pruefen auf walter-tools.com bestätigen. Keine Schnittdaten aus dem Gedächtnis.\n`;
+  };
+  FS.excelQuelle = function (S) {
+    const x = FS.bestand(S).excel;
+    if (x) return `Grundlage ist die Projekt-Excel, die ich dir anhänge${x.pos ? ` (${x.pos} Pos.${x.gps ? (x.gruppen > x.gps ? `, GPS-Werte erst bei ${x.gps} von ${x.gruppen} Werkzeuggruppen` : ', mit GPS-Werten in Spalte I') : ''})` : ''}. Sie ist der aktuelle Stand und geht einer älteren Fassung in diesem Chat vor. Fehlt sie im Chat, frag mich einmal danach.`;
+    return 'Grundlage ist die Projekt-Excel, die du in diesem Chat angelegt hast. Hast du sie nicht mehr, frag mich einmal danach.';
+  };
+  FS.gpsDa = S => !!(S.gpsBenutzt || (FS.bestand(S).excel && FS.bestand(S).excel.gps));
+  FS.pptVorhanden = function (S) {
+    const p = FS.bestand(S).ppt; if (!p) return '';
+    return `Zu diesem Bauteil gibt es schon eine PPT${p.folien ? ' (' + p.folien + ' Folien)' : ''}, ich hänge sie dir an. Baue darauf auf statt neu anzufangen und speichere als neue Version (V+1), nichts überschreiben.`;
+  };
+  FS.cutviewVorhanden = function (S) {
+    const n = FS.cvNummer(S); if (!n) return '';
+    return `Es gibt schon eine CutView-Berechnung zu diesem Bauteil: Datei-Nr. ${n}. Sie liegt nur lokal an meinem PC in CutView 5. Öffne sie dort und arbeite darin weiter (Skill cutview-nachbearbeiten), statt eine neue anzulegen.`;
+  };
+  FS.vorhandenListe = function (S, mitNeu) {
+    const b = FS.bestand(S), l = [];
+    if (FS.chatVerbunden(S) || S.uebergeben) l.push('der bisherige Verlauf in diesem Chat');
+    if (b.excel) l.push(`die Projekt-Excel (hänge ich an${b.excel.pos ? ', ' + b.excel.pos + ' Pos.' : ''})`); else if (S.uebergeben || FS.chatVerbunden(S)) l.push('die Projekt-Excel aus diesem Chat');
+    if (b.ppt) l.push(`die PPT (hänge ich an${b.ppt.folien ? ', ' + b.ppt.folien + ' Folien' : ''})`);
+    if (FS.cvNummer(S)) l.push(`die CutView-Berechnung Datei-Nr. ${FS.cvNummer(S)} (lokal an meinem PC)`);
+    if (mitNeu) { const n = S.pdf ? S.pdf.pages.length : 0; if (n) l.push(`die geschwärzte Zeichnung im aktuellen Stand (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, hänge ich neu an)`); if (S.stepAnon) l.push('das STEP ohne Kundendaten im aktuellen Stand (Bauteil_anonym.step, hänge ich neu an)'); }
+    return l;
+  };
+
+  /* ---- Punkt D: bestehende Daten mit eigenen Anweisungen umarbeiten ---- */
+  FS.ZIELE_D = [['excel', 'Projekt-Excel'], ['ppt', 'PPT'], ['cv', 'CutView']];
+  FS.umarbeitenAuftrag = function (S, D) {
+    D = D || {}; const anw = String(D.text || '').trim(), ziele = FS.ZIELE_D.filter(z => (D.ziele || {})[z[0]]).map(z => z[1]), grund = FS.vorhandenListe(S, !!D.neu);
+    return `Weiter umarbeiten. Ich gebe dir neue Anweisungen zum bestehenden Stand dieses Bauteils.
+${FS.rahmenKurz(S)}
+Grundlage:
+${grund.length ? grund.map(x => '- ' + x).join('\n') : '- was in diesem Chat zu diesem Bauteil vorliegt'}
+${D.neu ? 'Zeichnung und/oder STEP haben sich geändert. Vergleiche den neuen Stand mit dem bisherigen und nenne mir die Unterschiede (neue, weggefallene oder geänderte Features, Maße, Anzahlen), bevor du etwas umbaust.\n' : ''}
+MEINE ANWEISUNGEN:
+${anw || '(keine)'}
+
+Bitte:
+1. Sag mir in zwei, drei Sätzen, wie du die Anweisungen verstehst und was davon betroffen ist. Ist etwas wirklich unklar, frag einmal gebündelt nach, sonst setz es direkt um.
+2. Anpassen: ${ziele.length ? ziele.join(', ') : 'was von den Anweisungen betroffen ist'}. Excel, PPT und CutView müssen danach zueinander passen (Pos., Werkzeuge, Anzahlen, Schnittdaten). Immer als neue Version speichern, nichts überschreiben.
+3. Neue oder geänderte Werkzeuge mit walter-werkzeug-pruefen bestätigen, SAP-Nummern nie raten. Geänderte Werkzeuge brauchen neue GPS-Werte (walter-gps-schnittdaten), alte Werte nicht stehen lassen.${ziele.includes('PPT') ? ' In der PPT fehlende Positionen mit walter-ppt-positionen-nachtragen ergänzen.' : ''}${ziele.includes('CutView') ? ' In CutView mit cutview-nachbearbeiten ändern und neu rechnen.' : ''}
+4. Zum Schluss eine kurze Liste: was geändert wurde, wo (Datei, Blatt, Folie, Pos.) und was offen bleibt. Danach anbieten, was noch fehlt.
+${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhanden(S) : ''}${FS.bestand(S).ppt && ziele.includes('PPT') ? '\n' + FS.pptVorhanden(S) : ''}`.replace(/\n{3,}/g, '\n\n');
   };
 })();
 
@@ -1253,7 +1450,7 @@ Bitte:
 (function () {
   const $ = id => document.getElementById(id), esc = FS.esc;
   const S = FS.S = { pdf: null, dateien: [], stepName: '', page: 0, zoom: 1, fit: true, boxes: [], bid: 1, did: 1, step: null, stepAnon: null, zinfo: {},
-    werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, rot: { a: -0.6, b: 1.05 } };
+    werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', excel: null, ppt: null, cv: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, rot: { a: -0.6, b: 1.05 } };
   const lokal = !(window.claude && typeof window.claude.use === 'function');
   const store = { get: k => { try { return localStorage.getItem('fs.' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem('fs.' + k, v); } catch (e) { /* ohne Speicher geht es auch */ } } };
 
@@ -1262,6 +1459,7 @@ Bitte:
   const istPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
   const istBild = f => /\.(png|jpe?g|webp)$/i.test(f.name) || /^image\/(png|jpeg|webp)$/.test(f.type);
   const istStep = f => /\.(step|stp|p21)$/i.test(f.name);
+  const istXlsx = f => /\.(xlsx|xlsm)$/i.test(f.name), istPptx = f => /\.pptx$/i.test(f.name);
 
   /* ================= Hochladen ================= */
   let warSchon = false;                                       // es gab schon eine Übergabe, der Stand wurde danach geändert
@@ -1287,7 +1485,8 @@ Bitte:
     const alle = []; S.pdf.pages.forEach(p => alle.push(...p.phrasen)); S.zinfo = FS.zeichnungLesen(alle).info;
   }
   async function dateien(list) {
-    const fs = [...list]; if (!fs.length) return;
+    let fs = [...list]; if (!fs.length) return;
+    const office = fs.filter(f => istXlsx(f) || istPptx(f)); if (office.length) { schritt(4); for (const f of office) await bestandLaden(f); fs = fs.filter(f => !office.includes(f)); if (!fs.length) return; }
     const zs = fs.filter(f => istPdf(f) || istBild(f)), stps = fs.filter(istStep), stp = stps[0];
     if (!zs.length && !stp) {
       const n = fs[0].name.toLowerCase(), T = [[/\.(tiff?|bmp|gif|heic)$/, 'Dieses Bildformat geht nicht. Bitte die Zeichnung als PDF, PNG oder JPG speichern.'], [/\.(igs|iges)$/, 'IGES ist noch nicht eingebaut. Bitte im CAD als STEP exportieren.'], [/\.(stl|obj|3mf)$/, 'STL, OBJ und 3MF sind nur Dreiecksnetze ohne exakte Maße. Bitte ein STEP verwenden.'], [/\.(sldprt|sldasm|ipt|iam|catpart|catproduct|x_t|x_b|prt|asm|par|psm|jt|sat|3dm|f3d|dwg|dxf)$/, 'Native CAD-Dateien kann der Browser nicht lesen. Bitte im CAD als STEP exportieren.']].find(x => x[0].test(n));
@@ -1451,10 +1650,59 @@ Bitte:
     $('aufTxt').textContent = FS.gesamtAuftrag(S);
     // 4
     $('gpsTag').textContent = S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; $('gpsTag').classList.toggle('da', S.gpsBenutzt);
-    $('w4Err').hidden = S.uebergeben; $('tab4').classList.toggle('gesperrt', !S.uebergeben);
-    $('w4ErrT').textContent = warSchon ? 'Zeichnung, STEP oder Schwärzung wurden seit der letzten Übergabe geändert. Bitte den aktuellen Stand in Schritt 3 neu übergeben, sonst arbeitet Claude mit alten Dateien.' : 'PPT, GPS und CutView bauen auf der Excel auf, die Claude im Chat anlegt. Bitte zuerst in Schritt 3 die Dateien freigeben und an Claude übergeben.';
-    ['pptBtn', 'gpsBtn', 'cvBtn'].forEach(i => { $(i).disabled = !S.uebergeben; });
+    const frei = FS.weiterFrei(S);
+    $('w4Err').hidden = frei; $('tab4').classList.toggle('gesperrt', !frei);
+    $('w4ErrT').textContent = (warSchon ? 'Zeichnung, STEP oder Schwärzung wurden seit der letzten Übergabe geändert. Bitte den aktuellen Stand in Schritt 3 neu übergeben, sonst arbeitet Claude mit alten Dateien.' : 'PPT, GPS und CutView bauen auf der Excel auf, die Claude im Chat anlegt. Bitte zuerst in Schritt 3 die Dateien freigeben und an Claude übergeben.') + ' Gibt es schon einen Chat oder eine fertige Excel zu diesem Bauteil, verbinde ihn unten.';
+    ['pptBtn', 'gpsBtn', 'cvBtn'].forEach(i => { $(i).disabled = !frei; });
+    $('tab4s').textContent = !S.uebergeben && frei ? 'mit bestehendem Chat' : 'PPT, GPS, CutView, Umarbeiten';
+    bestandZeigen();
     kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
+    dZeigen(frei);
+  }
+  /* ---- Bestehender Chat, Excel, PPT, CutView-Nummer ---- */
+  const dateiZeile = (x, was) => x ? `${esc(x.name)}<small>${was}</small>` : 'noch keine';
+  function bestandZeigen() {
+    const b = S.best, link = FS.chatLinkPruefen(b.chat), roh = $('bChat').value.trim();
+    $('bChat').classList.toggle('da', !!link); $('bChat').classList.toggle('falsch', !!roh && !link);
+    $('bChatAuf').href = link || 'https://claude.ai/recents'; $('bChatAuf').setAttribute('aria-disabled', link ? 'false' : 'true');
+    $('bChatHint').textContent = roh && !link ? 'Das ist kein Link zu einem bestehenden Claude-Chat. Er sieht so aus: https://claude.ai/chat/… oder https://claude.ai/project/…' : link ? 'Verbunden. Die Aufträge A bis D gehen in diesen Chat.' : 'Im Chat oben die Adresse kopieren und hier einfügen.';
+    const x = b.excel, p = b.ppt;
+    $('bXlsxT').innerHTML = dateiZeile(x, x ? (x.referenz ? `${x.pos} Pos., davon ${x.gruppen} Werkzeuggruppen` : `kein Referenz-Aufbau erkannt (Blätter: ${esc(x.blaetter.join(', ')) || 'keine'})`) + (x.gps ? `, GPS-Werte bei ${x.gps} Pos.` : ', noch ohne GPS-Werte') : '');
+    $('bPptxT').innerHTML = dateiZeile(p, p ? `${p.folien} Folien${p.platzhalter ? ', mit Platzhaltern [KUNDE] …' : ''}${p.schnittdaten ? ', Schnittdaten-Tabellen gefüllt' : ''}` : '');
+    $('bXlsx').classList.toggle('da', !!x); $('bPptx').classList.toggle('da', !!p); $('bXlsxX').hidden = !x; $('bPptxX').hidden = !p;
+    $('bCv').classList.toggle('da', !!FS.cvNummer(S));
+    const teile = [link ? 'Chat' : '', x ? 'Excel' : '', p ? 'PPT' : '', FS.cvNummer(S) ? 'CutView' : ''].filter(Boolean);
+    const voll = !!(link || x); $('bstBox').classList.toggle('voll', voll);
+    $('bstCnt').textContent = voll ? 'verbunden: ' + teile.join(', ') : S.uebergeben ? 'optional' : 'nicht verbunden'; $('bstCnt').classList.toggle('da', voll);
+    const w = []; [['Excel', x], ['PPT', p]].forEach(([n, d]) => { if (d && d.treffer && d.treffer.length) w.push(`In der ${n} steht ${d.treffer.map(t => '„' + t + '“').join(', ')}, also Kundendaten. Vor dem Anhängen im Chat entfernen oder durch Platzhalter ersetzen.`); });
+    [['Excel', x], ['PPT', p]].forEach(([n, d]) => { if (d && FS.trefferIn(d.name, kundenBegriffe()).length) w.push(`Der Dateiname der ${n} enthält Kundendaten. Vor dem Anhängen umbenennen.`); });
+    $('bWarn').hidden = !w.length; $('bWarn').textContent = w.join(' ');
+  }
+  const kundenBegriffe = () => $('begriffe').value.split(/[,;]/).concat([$('kdKunde').value, $('kdTeil').value, $('kdZng').value, $('kdProj').value]).map(x => x.trim()).filter(Boolean);
+  async function bestandLaden(f) {
+    const art = istXlsx(f) ? 'excel' : 'ppt';
+    try {
+      FS.toast((art === 'excel' ? 'Lese Excel' : 'Lese PPT') + ' …', 30000);
+      const buf = await f.arrayBuffer(), r = art === 'excel' ? await FS.excelLesen(buf, kundenBegriffe()) : await FS.pptLesen(buf, kundenBegriffe());
+      r.name = f.name; S.best[art] = r; $('toast').hidden = true;
+      if (art === 'ppt') $('dZppt').checked = true;
+      listen();
+      FS.toast(art === 'excel' ? (r.referenz ? `Excel gelesen: ${r.pos} Pos.${r.gps ? ', GPS-Werte vorhanden' : ''}.` : 'Excel gelesen, aber Tabelle1 hat nicht den Referenz-Aufbau (Pos. in B, SAP in C). Claude bekommt sie trotzdem als Grundlage.') : `PPT gelesen: ${r.folien} Folien.`, 6000);
+    } catch (e) { console.error(e); FS.toast(f.name + ' ließ sich nicht lesen: ' + (e.message || e), 8000); }
+  }
+  /* ---- Punkt D ---- */
+  let dNeuBeruehrt = false;
+  function dZeigen(frei) {
+    const hat = !!(S.pdf || S.stepAnon);
+    if (!dNeuBeruehrt) $('dNeu').checked = hat && !S.uebergeben;
+    $('dNeu').disabled = !hat; if (!hat) $('dNeu').checked = false;
+    $('dNeuT').textContent = hat ? 'Aktuelle Zeichnung und STEP neu mitgeben (mit Freigabe wie in Schritt 3)' : 'Neue Zeichnung oder neues STEP mitgeben: zuerst in Schritt 1 hochladen und in Schritt 2 schwärzen';
+    S.dD = { text: $('dText').value, ziele: { excel: $('dZexcel').checked, ppt: $('dZppt').checked, cv: $('dZcv').checked }, neu: $('dNeu').checked };
+    const g = FS.vorhandenListe(S, S.dD.neu);
+    $('dGrund').textContent = 'Grundlage: ' + (g.length ? g.join(', ') : 'was im Chat vorliegt') + '.';
+    $('dBtn').disabled = !frei; $('dBox').classList.toggle('aus', !frei);
+    $('dBtn').textContent = S.dD.neu ? 'Freigeben und Auftrag D kopieren' : 'Auftrag D kopieren';
+    $('dTxt').textContent = FS.umarbeitenAuftrag(S, S.dD);
   }
   function kdLesen() {
     S.kd = { kunde: $('kdKunde').value.trim(), teil: $('kdTeil').value.trim(), zng: $('kdZng').value.trim(), proj: $('kdProj').value.trim(), mit: $('kdMit').checked };
@@ -1517,7 +1765,9 @@ Bitte:
   $('vorNo').onclick = () => { $('vorDlg').hidden = true; };
 
   /* ================= Freigabe und Übergabe in den eigenen Chat ================= */
-  async function freigabeOeffnen() {
+  let relModus = '';
+  async function freigabeOeffnen(modus) {
+    relModus = modus === 'D' ? 'D' : '';
     const box = $('relImgs'); box.innerHTML = '';
     if (S.pdf) {
       FS.toast('Bereite die geschwärzten Seiten vor …', 60000);
@@ -1532,11 +1782,12 @@ Bitte:
     $('relStep').textContent = S.stepAnon ? `STEP ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt, Geometrie unverändert.` : 'Kein STEP geladen. Übergeben wird nur die Zeichnung.';
     const ang = Object.assign({ Werkstoff: S.werkstoff ? S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO ' + S.iso : '') : 'nicht angegeben' }, FS.vorgabenDaten(S));
     $('relVor').textContent = Object.entries(ang).map(([k, v]) => k + ': ' + v).join('\n');
-    $('relData').textContent = FS.gesamtAuftrag(S);
+    $('relData').textContent = relModus ? FS.umarbeitenAuftrag(S, S.dD) : FS.gesamtAuftrag(S);
+    $('relPc').textContent = relModus ? 'Dateien speichern und Auftrag D kopieren' : 'Dateien speichern und Chat vorbereiten';
     const w = [], ohne = S.pdf ? S.pdf.pages.filter(p => !aktivAuf(p.nr)).map(p => p.nr) : [];
     if (ohne.length) w.push(S.pdf.pages.length === 1 ? 'Es ist nichts geschwärzt.' : `Auf Seite ${ohne.join(', ')} ist nichts geschwärzt.`);
     if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
-    { const vt = Object.values(ang).join(' ').toLowerCase(), tr = $('begriffe').value.split(/[,;]/).map(x => x.trim()).filter(x => x.length > 1 && vt.includes(x.toLowerCase())); if (tr.length) w.push('In deinen Angaben steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.'); }
+    { const vt = (Object.values(ang).join(' ') + (relModus ? ' ' + S.dD.text : '')).toLowerCase(), tr = $('begriffe').value.split(/[,;]/).map(x => x.trim()).filter(x => x.length > 1 && vt.includes(x.toLowerCase())); if (tr.length) w.push('In deinen Angaben steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.'); }
     $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
     $('relOkT').textContent = S.pdf ? (S.pdf.pages.length > 1 ? `Ich habe alle ${S.pdf.pages.length} Seiten geprüft. Es sind keine Kundendaten mehr zu sehen.` : 'Ich habe die Zeichnung geprüft. Es sind keine Kundendaten mehr zu sehen.') : 'Ich habe die Angaben geprüft. Es stehen keine Kundendaten darin.';
     $('relOk').checked = false; $('relPc').disabled = true; $('relDlg').hidden = false; $('relDlg').querySelector('.dlg').scrollTop = 0;
@@ -1544,6 +1795,7 @@ Bitte:
   let chatText = '';
   async function uebergeben() {                               // Dateien speichern, Auftrag kopieren, Fenster mit Link zum neuen Chat zeigen
     $('relDlg').hidden = true;
+    if (relModus) { const n = await dateienSpeichern(); await kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag D kopiert' + (n.length ? ', gespeichert: ' + n.join(', ') : '') + '.' + ziel()); return; }
     const auftrag = FS.gesamtAuftrag(S), namen = await dateienSpeichern();
     if (await FS.speichern('Auftrag_Claude.txt', new Blob([auftrag], { type: 'text/plain' }))) namen.push('Auftrag_Claude.txt');
     chatText = auftrag; const ok = await FS.kopieren(auftrag);
@@ -1554,7 +1806,7 @@ Bitte:
   }
 
   /* ================= Ereignisse ================= */
-  function schritt(n) { S.schritt = n; if (n === 2 && S.pdf) S.ansicht = 'pdf'; listen(); zeichne(); if (n === 4 && !S.uebergeben) FS.toast('Fehler: Es wurde noch nichts an Claude übergeben. Bitte zuerst Schritt 3 abschließen.', 6000); }
+  function schritt(n) { S.schritt = n; if (n === 2 && S.pdf) S.ansicht = 'pdf'; listen(); zeichne(); if (n === 4 && !FS.weiterFrei(S)) FS.toast('Es wurde noch nichts an Claude übergeben. Schritt 3 abschließen oder in Schritt 4 einen bestehenden Chat verbinden.', 6000); }
   document.querySelectorAll('.steps button').forEach(b => b.addEventListener('click', () => schritt(+b.dataset.step)));
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { schritt(+b.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   $('pick').onclick = () => $('file').click(); $('bsp').onclick = () => beispielLaden();
@@ -1564,7 +1816,7 @@ Bitte:
   const drop = $('drop');
   ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); $('upPdf').classList.add('over'); $('upStep').classList.add('over'); }));
   ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.relatedTarget === null) [drop, $('upPdf'), $('upStep')].forEach(x => x.classList.remove('over')); }));
-  document.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { schritt(1); dateien(e.dataTransfer.files); } });
+  document.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { const fl = [...e.dataTransfer.files]; if (!fl.every(f => istXlsx(f) || istPptx(f))) schritt(1); dateien(fl); } });
   $('mat').onchange = () => { S.werkstoff = $('mat').value.trim(); S.iso = FS.isoGruppe(S.werkstoff) || $('iso').value; $('iso').value = S.iso; store.set('mat', S.werkstoff); matHint(); listen(); };
   $('matZ').onchange = () => { S.zustand = $('matZ').value.trim(); listen(); }; $('iso').onchange = () => { S.iso = $('iso').value; matHint(); listen(); };
   $('dOk').onclick = () => { setMat($('dMat').value.trim(), $('dMatZ').value.trim()); store.set('mat', S.werkstoff); $('matDlg').hidden = true; listen(); };
@@ -1596,16 +1848,26 @@ Bitte:
   $('dlOk').onclick = dlLos; $('dlNo').onclick = () => { $('dlDlg').hidden = true; };
   $('chatCopy').onclick = async () => { FS.toast(await FS.kopieren(chatText) ? 'Auftrag kopiert.' : 'Kopieren hat nicht geklappt. Bitte Auftrag_Claude.txt anhängen.'); };
   const kopiert = async (text, ok) => { FS.toast(await FS.kopieren(text) ? ok : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
-  const ZIEL = ' In den Chat zu diesem Bauteil einfügen.';
-  $('gpsBtn').onclick = async () => { const t = FS.gpsAuftrag(S); S.gpsBenutzt = true; listen(); await kopiert(t, 'GPS-Auftrag kopiert.' + ZIEL); };
+  const ziel = () => ' In den Chat zu diesem Bauteil einfügen' + (S.best.excel || S.best.ppt ? ' und ' + [S.best.excel ? 'Excel' : '', S.best.ppt ? 'PPT' : ''].filter(Boolean).join(' und ') + ' dort anhängen.' : '.');
+  $('gpsBtn').onclick = async () => { const t = FS.gpsAuftrag(S); S.gpsBenutzt = true; listen(); await kopiert(t, 'GPS-Auftrag kopiert.' + ziel()); };
   ['kdKunde', 'kdTeil', 'kdZng', 'kdProj'].forEach(i => { $(i).oninput = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); }; }); $('kdMit').onchange = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); };
   $('kdCopy').onclick = async () => { FS.toast(await FS.kopieren($('kdListe').textContent) ? 'Liste kopiert.' : 'Kopieren hat nicht geklappt.'); };
-  $('pptBtn').onclick = () => { kdLesen(); kopiert(FS.pptAuftrag(S), (S.kd.mit ? 'PPT-Auftrag mit Kundendaten kopiert.' : 'PPT-Auftrag ohne Kundendaten kopiert.') + ZIEL); };
-  const cvStart = () => kopiert(FS.cutviewAuftrag(S), 'CutView-Auftrag kopiert.' + ZIEL);
-  $('cvBtn').onclick = () => { if (S.gpsBenutzt) cvStart(); else { $('cvDlg').hidden = false; $('cvMit').focus(); } };
+  $('pptBtn').onclick = () => { kdLesen(); kopiert(FS.pptAuftrag(S), (S.kd.mit ? 'PPT-Auftrag mit Kundendaten kopiert.' : 'PPT-Auftrag ohne Kundendaten kopiert.') + ziel()); };
+  const cvStart = () => kopiert(FS.cutviewAuftrag(S), 'CutView-Auftrag kopiert.' + ziel());
+  $('cvBtn').onclick = () => { if (FS.gpsDa(S) || FS.cvNummer(S)) cvStart(); else { $('cvDlg').hidden = false; $('cvMit').focus(); } };
   $('cvNo').onclick = () => { $('cvDlg').hidden = true; };
   $('cvNur').onclick = () => { $('cvDlg').hidden = true; cvStart(); };
-  $('cvMit').onclick = async () => { $('cvDlg').hidden = true; const g = FS.gpsAuftrag(S); S.gpsBenutzt = true; listen(); await kopiert(g + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView.' + ZIEL); };
+  $('cvMit').onclick = async () => { $('cvDlg').hidden = true; const g = FS.gpsAuftrag(S); S.gpsBenutzt = true; listen(); await kopiert(g + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView.' + ziel()); };
+  $('w4Verb').onclick = () => { $('bstBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('bChat').focus(), 350); };
+  $('bChat').addEventListener('input', () => { S.best.chat = $('bChat').value; listen(); });
+  $('bCv').addEventListener('input', () => { const vorher = !!FS.cvNummer(S); S.best.cv = $('bCv').value; if (!vorher && FS.cvNummer(S)) $('dZcv').checked = true; listen(); });
+  $('bXlsxW').onclick = () => $('fileXlsx').click(); $('bPptxW').onclick = () => $('filePptx').click();
+  $('fileXlsx').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) bestandLaden(f); };
+  $('filePptx').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) bestandLaden(f); };
+  $('bXlsxX').onclick = () => { S.best.excel = null; listen(); }; $('bPptxX').onclick = () => { S.best.ppt = null; listen(); };
+  ['dText', 'dZexcel', 'dZppt', 'dZcv'].forEach(i => $(i).addEventListener('input', () => dZeigen(FS.weiterFrei(S))));
+  $('dNeu').addEventListener('change', () => { dNeuBeruehrt = true; dZeigen(FS.weiterFrei(S)); });
+  $('dBtn').onclick = () => { dZeigen(FS.weiterFrei(S)); if (!S.dD.text.trim()) { FS.toast('Bitte zuerst die Anweisungen an Claude eintragen.'); $('dText').focus(); return; } if (S.dD.neu) { freigabeOeffnen('D'); return; } kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag D kopiert.' + ziel()); };
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') ['matDlg', 'relDlg', 'cvDlg', 'vorDlg', 'chatDlg', 'dlDlg'].forEach(i => { $(i).hidden = true; });
     if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; geaendert(); alles(); } }

@@ -21,7 +21,7 @@ worker = sicher(lies("vendor", "pdfjs-3.11.174", "pdf.worker.min.js"))
 daten = ("window.FS_BEISPIEL_PDF='%s';window.FS_BEISPIEL_STEP='%s';" %
          (b64("beispiel", "Flansch_MB-4711-03.pdf"), b64("beispiel", "Flansch_MB-4711-03.step")))
 
-inhalt = ("<title>Zeichnungs-Feature-Scanner</title>\n"
+inhalt = ("<title>SKORTOOL</title>\n"
           '<meta name="claude:viewport-fit-sides" content="cover">\n'
           "<style>\n" + css + "</style>\n" + body +
           "\n<script>/* pdf.js 3.11.174, Apache-2.0, Mozilla */\n" + pdfjs + "</script>\n"

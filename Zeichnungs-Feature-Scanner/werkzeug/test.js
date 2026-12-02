@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const R = path.join(__dirname, '..');
 global.FS = require(path.join(R, 'src/js/00-util.js'));
-['20-features.js', '30-step.js', '40-auftrag.js'].forEach(f => require(path.join(R, 'src/js', f)));
+['20-features.js', '30-step.js', '40-auftrag.js', '45-bestand.js'].forEach(f => require(path.join(R, 'src/js', f)));
 
 // Zeichnungstext: nur noch für Schwärz-Vorschläge (Maße sind keine Kundendaten) und den Werkstoff-Vorschlag
 const lese = s => FS.phraseLesen(s);
@@ -42,3 +42,17 @@ assert(FS.gpsAuftrag(S).includes('walter-gps-schnittdaten') && FS.cutviewAuftrag
 assert(FS.cutviewAuftrag(Object.assign({ gpsBenutzt: true }, S)).includes('gerundeten GPS-Werte'));
 assert(FS.pptAuftrag(S).includes('[KUNDE]') && !FS.pptAuftrag(Object.assign({ kd: { mit: true, kunde: 'Muster AG' } }, S)).includes('[KUNDE]'));
 console.log('alle Tests bestanden');
+
+// Schritt 4 mit bestehendem Chat, Excel, PPT, CutView-Nummer und Punkt D
+assert.strictEqual(FS.chatLinkPruefen('claude.ai/chat/abc-123-def'), 'https://claude.ai/chat/abc-123-def');
+assert.strictEqual(FS.chatLinkPruefen('https://claude.ai/new'), ''); assert.strictEqual(FS.chatLinkPruefen('https://evil.example/chat/abcdefg'), '');
+assert(!FS.weiterFrei({ best: {} }) && FS.weiterFrei({ uebergeben: true }) && FS.weiterFrei({ best: { chat: 'https://claude.ai/chat/abcdef12' } }) && FS.weiterFrei({ best: { excel: { pos: 3 } } }));
+const B = Object.assign({}, S, { best: { chat: 'https://claude.ai/chat/abcdef12', excel: { name: 'Projekt 4711 Musterbau.xlsx', pos: 4, gruppen: 2, gps: 2 }, ppt: { name: 'Musterbau V2.pptx', folien: 9 }, cv: '24-0815' } });
+const BA = [FS.pptAuftrag(B), FS.gpsAuftrag(B), FS.cutviewAuftrag(B), FS.umarbeitenAuftrag(B, { text: 'OP20 entfällt', ziele: { excel: true, ppt: true, cv: true } })];
+assert(BA.every(t => !/Musterbau|4711/.test(t)), 'Dateinamen von Excel/PPT dürfen nicht in die Aufträge');
+assert(BA[0].includes('walter-ppt-positionen-nachtragen') && BA[1].includes('vorhandene PPT') && BA[2].includes('Datei-Nr. 24-0815') && BA[2].includes('cutview-nachbearbeiten') && BA[2].includes('gerundeten GPS-Werte'));
+assert(BA[3].includes('MEINE ANWEISUNGEN:\nOP20 entfällt') && BA[3].includes('RAHMEN') && BA[3].includes('Projekt-Excel, PPT, CutView'));
+assert(!FS.umarbeitenAuftrag(Object.assign({ uebergeben: true }, S), { text: 'x' }).includes('RAHMEN'));
+assert(FS.umarbeitenAuftrag(Object.assign({}, S, { uebergeben: true }), { text: 'x', neu: true }).includes('Zeichnung_geschwaerzt.pdf, 3 Seiten'));
+assert.deepStrictEqual(FS.trefferIn('Fräser Musterbau GmbH', ['musterbau', 'ab', 'Kunde X']), ['musterbau']);
+console.log('Schritt-4-Tests bestanden');
