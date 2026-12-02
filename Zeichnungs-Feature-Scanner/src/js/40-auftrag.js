@@ -1,0 +1,145 @@
+/* Aufträge für Claude: Angaben des Anwenders, Gesamtauftrag für den eigenen Chat, Starttext, Folgeaufträge PPT / GPS / CutView.
+   Der Scanner erkennt keine Features mehr und baut keinen Plan: das macht Claude im Chat aus Zeichnung und STEP.
+   Reine Funktionen ohne DOM. */
+'use strict';
+(function () {
+  /* ---- Angaben des Anwenders für Claude: Felder, fehlende Angaben, Text für den Auftrag ---- */
+  FS.OFFEN = 'nicht angegeben – Claude entscheidet';
+  FS.VORGABEN = [
+    { k: 'rohteil', l: 'Rohteil', o: ['Stange / Vollmaterial', 'Sägeabschnitt', 'Schmiedeteil', 'Gussteil', 'Brennteil / Platte', 'vorbearbeitet'], frag: 1 },
+    { k: 'rohmass', l: 'Rohmaß / Aufmaß', ph: 'z. B. Ø125 x 25, 3 mm Aufmaß je Seite' },
+    { k: 'spannAnz', l: 'Anzahl Spannungen', o: ['1', '2', '3', '4 oder mehr'], frag: 1 },
+    { k: 'spannmittel', l: 'Spannmittel', ph: 'z. B. Dreibackenfutter, Schraubstock' },
+    { k: 'spannAuf', l: 'Aufteilung der Spannungen', ph: 'z. B. OP10 Außenkontur und Vorderseite, OP20 Rückseite und Bohrbild', frag: 1, breit: 1 },
+    { k: 'sonder', l: 'Sonderwerkzeuge', o: ['nein, nur Katalogwerkzeuge', 'nur wenn absolut nötig', 'ja, wenn es Zeit oder Werkzeuge spart'], frag: 1 },
+    { k: 'maschine', l: 'Maschine / Aufnahme', ph: 'z. B. Mazak Integrex, HSK-A100', frag: 1 },
+    { k: 'stueck', l: 'Stückzahl / Losgröße', ph: 'z. B. 500 Stk. im Jahr, Lose zu 50', frag: 1 },
+    { k: 'ziel', l: 'Ziel der Auslegung', o: ['kürzeste Bearbeitungszeit', 'niedrige Werkzeugkosten', 'höchste Prozesssicherheit', 'möglichst wenige Werkzeuge'], frag: 1 },
+    { k: 'kuehlung', l: 'Kühlung', o: ['Emulsion mit Innenkühlung', 'Emulsion nur außen', 'MMS', 'trocken'], frag: 1 },
+    { k: 'gewinde', l: 'Gewinde herstellen', o: ['fräsen', 'bohren', 'formen'], frag: 1 },
+    { k: 'schwerpunkt', l: 'Schwerpunkte bei Toleranz und Oberfläche', ph: 'z. B. Ø30 H7 und Ra 0,8 sind kritisch', breit: 1 },
+    { k: 'frei', l: 'Weitere Anmerkungen', lang: 1, breit: 1, ph: 'Alles, was Claude sonst wissen soll. Bitte keine Kundendaten.' },
+  ];
+  FS.vorgabeWert = (S, k) => String((S.vorgaben || {})[k] || '').trim();
+  FS.vorgabenFehlt = S => FS.VORGABEN.filter(f => f.frag && !FS.vorgabeWert(S, f.k));
+  FS.vorgabenDaten = function (S) { const o = {}; FS.VORGABEN.forEach(f => { const v = FS.vorgabeWert(S, f.k); if (v || !f.lang) o[f.l] = v || FS.OFFEN; }); return o; };
+  const werkstoff = S => (S.werkstoff ? S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO-Gruppe ' + S.iso : '') : FS.OFFEN.replace('Claude entscheidet', 'aus der Zeichnung lesen, sonst nachfragen'));
+  FS.vorgabenText = function (S) {
+    const d = FS.vorgabenDaten(S), offen = Object.values(d).filter(v => v === FS.OFFEN).length;
+    return `ANGABEN DES ANWENDERS (verbindlich, sie gehen vor den Standardregeln in diesem Auftrag):
+- Werkstoff: ${werkstoff(S)}
+${Object.keys(d).map(k => '- ' + k + ': ' + d[k].replace(/\s*\n\s*/g, ' / ')).join('\n')}
+${offen ? `Wo „${FS.OFFEN}“ steht, entscheide selbst, was für Bauteil, Werkstoff und Fertigung am sinnvollsten ist. Frag dazu nicht nach. Nenne jede dieser Entscheidungen mit kurzer Begründung in der Liste „Annahmen“.` : 'Alle Angaben sind gemacht. Weichst du trotzdem von einer ab, begründe das in der Liste „Annahmen“.'}
+Sonderwerkzeuge: Bei „nein“ nur Katalogwerkzeuge einplanen und Features, die damit nicht gehen, als offenen Punkt nennen. Bei „nur wenn absolut nötig“ jedes Sonderwerkzeug in den Bemerkungen begründen. Die Aufteilung der Spannungen und das Rohteil bestimmen die OPs und das Aufmaß (Schmiede- und Gussteile: Schruppen der Roh-Haut einplanen).`;
+  };
+
+  /* ---- Zählhilfe aus dem STEP: nur Zahlen, keine Namen. Geht als Anhang im Auftrag mit, die Features bestimmt Claude selbst. ---- */
+  FS.stepInventar = function (st) {
+    if (!st) return null;
+    return { rohteil_vorschlag: st.rohteil, abmessungen_mm: st.mass, kreuzbohrungen: st.kreuz,
+      bohrungen: st.bohrungen.map(g => ({ d: g.d, anzahl: g.n, durch: g.durch, tiefe: g.durch ? undefined : g.tiefe, l_zu_d: g.ld, achse: g.achse, lochkreis: g.lk || undefined, senkungen: g.senk.length ? g.senk : undefined, kernloch_fuer: g.gewinde || undefined })),
+      aussendurchmesser: st.aussen.map(a => ({ d: a.d, laenge: a.laenge, achse: a.achse })), taschen_absaetze: st.boeden.map(b => ({ art: b.art, l: b.l, b: b.b, tiefe: b.tiefe, eckradius: b.eckradius, anzahl: b.n, achse: b.achse })),
+      fasen: st.fasen.map(f => ({ laenge: f.laenge, winkel: Math.round(f.winkel), d: f.dmax, innen: f.innen })), innenradien: [...new Set(st.radien.filter(r => r.innen).map(r => r.r))] };
+  };
+
+  /* ---- Der Gesamtauftrag: reist als Auftrag_Claude.txt und in der Zwischenablage in den eigenen Chat ---- */
+  FS.NAECHSTE = `A) PPT erstellen: Walter-Übersichts-PPT aus der Excel (Skills walter-werkzeugplan-ppt, walter-ppt-schnittdaten, walter-ppt-praesentationsreif).
+B) GPS-Schnittdaten holen und in die Excel eintragen (Skill walter-gps-schnittdaten).
+C) Ablauf in CutView 5 eintragen: Werkzeuge, Arbeitsplan, Zeitberechnung (Skill cutview-ablauf).`;
+  FS.gesamtAuftrag = function (S) {
+    const n = S.pdf ? S.pdf.pages.length : 0, inv = FS.stepInventar(S.step);
+    const anbei = [n ? `die geschwärzte Zeichnung als PDF (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, nur Bilder, kein Text)` : '', S.stepAnon ? 'das STEP-Modell ohne Kundendaten (Bauteil_anonym.step)' : ''].filter(Boolean);
+    return `Starte den Gesamtablauf für dieses Bauteil. Dieser Chat gehört nur zu diesem Bauteil.
+
+Anbei: ${anbei.join(' und ') || 'keine Datei'}.
+${n && S.stepAnon ? '' : (n ? 'Es gibt kein STEP-Modell. Anzahlen und Tiefen kommen nur aus der Zeichnung, was dort nicht eindeutig ist, bleibt offen.\n' : 'Es gibt keine Zeichnung. Passungen, Gewinde, Toleranzen und Oberflächen sind nicht bekannt und bleiben offen.\n')}Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt: in der Zeichnung geschwärzt, im STEP geleert. Frag nicht danach, suche nicht danach und versuche nicht, Geschwärztes zu erraten.
+
+${FS.vorgabenText(S)}
+
+TEIL 1: ANALYSE BIS ZUR EXCEL MIT ABLAUF
+Es gibt keine vorbereitete Feature-Liste. Du erkennst die Features selbst und arbeitest ohne Zwischenfragen bis zur fertigen Excel durch. Rate nichts.
+1. Features erkennen. Lies jede Seite der Zeichnung${n > 1 ? ' (alle ' + n + ' Seiten, auch Schnitte, Details und Tabellen)' : ''} und werte das STEP aus (Zylinder-, Kegel- und ebene Flächen, am besten per Code). Erfasse jede Bohrung, Senkung, jedes Gewinde, jedes Passmaß, jede Tasche, Nut, Kontur und Fase mit Durchmesser, Tiefe, Anzahl, Toleranz und Oberfläche. Zähle jede Bohrung einzeln nach, bevor du eine Anzahl schreibst. Gewinde stehen im STEP als Kern-Ø (6,8 = M8, 8,5 = M10, 10,2 = M12, 11,45 = G1/4 …). Sehr flache Zylinder (ca. 0,5 mm) sind Planansenkungen. L/D über 30 als offene Frage markieren.
+2. Zeichnung gegen STEP abgleichen. Übernimm Durchmesser, Tiefen und Anzahlen unverändert und runde nichts. Wo sich beide widersprechen oder etwas nicht sicher lesbar ist, schreib es als offenen Punkt auf.
+3. Skill drehfraes-bearbeitungsplan: Bearbeitungsplan in Aufspannungen (OP10, OP20 …) mit Walter-Werkzeugliste, Machbarkeit und Kollision prüfen. Jedes Feature braucht einen Arbeitsschritt mit Werkzeug, jedes Passmaß ein Fertigwerkzeug.
+4. Skill walter-werkzeug-pruefen: jede Bestellbezeichnung und jede SAP-Nummer auf walter-tools.com im Browser prüfen. Nichts aus dem Gedächtnis, keine SAP-Nummer raten. Was sich nicht bestätigen lässt, bleibt leer und kommt auf die Liste der offenen Punkte.
+5. Skill walter-werkzeuge-optimieren: den ganzen Prozess durchgehen, Sonderwerkzeuge erkennen, Werkzeuge zusammenlegen, wo es sicher geht.
+6. Skill bearbeitung-gegen-step-pruefen: die fertige Liste rückwärts gegen STEP und Zeichnung prüfen (fehlende Bearbeitungen, Durchmesser, Tiefen, Anzahl).
+7. Skill sandvik-fable-onlinehilfe: bei Unsicherheit, wiederholten Fehlern oder Sandvik-internen Fragen den Sandvik-Claude zu Rate ziehen. Dorthin nur anonyme Daten geben.
+8. Skill walter-projektliste-excel: das geprüfte Ergebnis als Projekt-Excel im Referenz-Aufbau anlegen. Tabelle1 mit Kopf in Zeile 2 und den Spalten B Pos., C SAP, D Stk., E Gruppennummer, G Name, H Name - Überarbeitet, I GPS - Daten. Je Werkzeug eine fette Gruppenzeile (SAP 5168847), darunter die Komponenten mit der Gruppennummer. Pos. in Zehnerschritten. Dazu die Blätter Arbeitsplan (Nr., OP, Bearbeitung, Feature, Anzahl, Pos., Bemerkung), Features, Gegenprüfung und Annahmen / offene Punkte. Spalte I bleibt leer, bis GPS gelaufen ist. Gib keine Schnittdaten aus dem Gedächtnis an.
+
+Werkzeuge: nur Walter, Standard vor Sonder. Bewährte Familien als Startpunkt: Bohren VHM DC160 Advance, Wendeplattenbohrer D4140, Fräsen VHM MD340 Supreme / MC230 Xill·tec / MC326 Supreme, Eckfräser Xtra·tec XT M5130, Gewindefräser TD610 / TC620, Gewindebohrer TD117, Reibahle F2171, Feinbohren B5115, Fasen MC500 / MC501, Drehen Tiger·tec Gold. MC232 Perform ist ausgelaufen. Passbohrungen bis ca. 3xD vorbohren und zirkular fräsen, zu klein für den Fräser: reiben.
+
+TEIL 2: WENN DIE EXCEL MIT DEM ABLAUF STEHT
+Gib mir die Excel, dazu kurz: erkannte Features, Annahmen, offene Punkte und was du auf walter-tools.com geprüft hast. Frag mich dann genau einmal, womit es weitergeht:
+${FS.NAECHSTE}
+Starte keinen dieser Schritte ohne meine Antwort. Nach jedem erledigten Schritt bietest du die übrigen wieder an. Dafür gilt:
+- PPT: Kundendaten kennst du nicht. Setze die Platzhalter [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], [PROJEKTNR], ich ersetze sie selbst in PowerPoint. Zeichnungsausschnitte nur aus der geschwärzten Zeichnung.
+- GPS: Werte in Spalte I der Gruppenzeile und in ein Blatt Schnittdaten schreiben. Gibt es schon eine PPT, die Werte mit walter-ppt-schnittdaten auch dort eintragen.
+- CutView: braucht Schnittdaten. Fehlen die GPS-Werte noch, frag mich, ob zuerst GPS laufen soll.
+${inv ? `
+ANHANG: ZÄHLHILFE AUS DEM STEP
+Vom Scanner lokal aus der Geometrie gelesen, ungeprüft, nur Zahlen. Nimm sie zum Gegenzählen. Maßgeblich sind Zeichnung und STEP selbst.
+${JSON.stringify(inv)}` : ''}`;
+  };
+
+  /* ---- Neuer Claude-Chat: kurzer Starttext für claude.ai/new?q=…, der lange Auftrag reist als Datei und in der Zwischenablage mit ---- */
+  FS.chatStart = function (S, dateien) {
+    return `Feature-Scanner: neues Bauteil${S.werkstoff ? ', Werkstoff ' + S.werkstoff : ''}. Dieser Chat ist die Sammelstelle für dieses Bauteil.
+Dieser Chat soll mit Opus und Denkaufwand „Hoch“ laufen. Bist du ein anderes Modell, sag mir das in der ersten Zeile, damit ich umstelle.
+
+Bevor du anfängst: Bitte mich hier im Chat, dir diese Dateien anzuhängen, und warte, bis sie da sind:
+${dateien.map(d => '- ' + d).join('\n')}
+Die Zeichnung ist geschwärzt, im STEP-Modell sind die Kundendaten entfernt. Fehlt danach noch eine Datei, frag gezielt nach genau dieser. Sind alle schon an dieser Nachricht angehängt, frag nicht noch einmal.
+Der vollständige Auftrag steht in Auftrag_Claude.txt. Lies ihn ganz, sag mir kurz, welche Dateien angekommen sind, und arbeite ihn dann ab: Features selbst erkennen, Ablauf und Werkzeuge festlegen, Excel anlegen.
+Sobald die Excel mit dem Ablauf steht, fragst du mich, ob es mit PPT, GPS-Schnittdaten oder CutView weitergeht. Kundendaten sind absichtlich entfernt, frag nicht danach.`;
+  };
+  FS.chatUrl = text => 'https://claude.ai/new?q=' + encodeURIComponent(text);
+
+  /* ---- Folgeaufträge für denselben Chat. Sie beziehen sich auf die Excel, die Claude dort angelegt hat. ---- */
+  const kopfzeile = S => `Werkstoff: ${werkstoff(S)}.${FS.vorgabeWert(S, 'maschine') ? ' Maschine: ' + FS.vorgabeWert(S, 'maschine') + '.' : ''}`;
+  FS.KD_FELDER = [['kunde', '[KUNDE]'], ['teil', '[BAUTEIL]'], ['zng', '[ZEICHNUNGSNR]'], ['proj', '[PROJEKTNR]']];
+  FS.pptAuftrag = function (S) {
+    const kd = S.kd || {}, mit = !!kd.mit && FS.KD_FELDER.some(f => kd[f[0]]);
+    const kopf = mit
+      ? 'Kopfdaten für Titelfolie und Fußzeile: ' + [['Kunde', kd.kunde], ['Bauteil', kd.teil], ['Zeichnungs-Nr.', kd.zng], ['Projekt-Nr.', kd.proj]].filter(x => x[1]).map(x => x[0] + ' ' + x[1]).join(', ') + '.'
+      : 'Kunde, Bauteilname, Zeichnungs- und Projektnummer kennst du nicht. Setze dafür überall genau diese Platzhalter ein: [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], [PROJEKTNR]. Frag nicht danach und rate nichts, ich ersetze sie selbst in PowerPoint.';
+    return `Weiter mit der PPT. Erstelle die Walter-Übersichts-PPT zu diesem Bauteil. Nutze die Skills walter-werkzeugplan-ppt, walter-ppt-schnittdaten und danach walter-ppt-praesentationsreif.
+
+Grundlage ist die Projekt-Excel, die du in diesem Chat angelegt hast (Tabelle1, Arbeitsplan, Gegenprüfung), und die geschwärzte Zeichnung. Hast du die Excel nicht mehr, frag mich einmal danach.
+${kopfzeile(S)}
+${kopf}
+${S.gpsBenutzt ? 'Der GPS-Lauf ist gemacht. Die Werte stehen in der Excel (Tabelle1 Spalte I und Blatt Schnittdaten). Trage sie mit dem Skill walter-ppt-schnittdaten in die Schnittdaten-Tabellen aller T-Folien ein.' : 'Stehen in der Excel schon GPS-Werte (Spalte I, Blatt Schnittdaten), dann mit dem Skill walter-ppt-schnittdaten eintragen. Sonst die Schnittdaten-Tabellen leer lassen, nichts schätzen. Sie werden nach dem GPS-Lauf gefüllt.'}
+
+Bitte:
+1. Als Vorlage meine letzte Projekt-PPT nehmen (frag mich nach dem Ordner, falls unklar) und als neue Version speichern, nichts überschreiben.
+2. Je Pos. eine Folie „Pos xx / Kurztitel“ im Layout aus dem Skill: Produktbilder von walter-tools.com, Stückliste, Schnittdaten-Tabelle (Param./Wert: Dc, Z, vc, fz bzw. fn) mit den gerundeten Werten, Kasten Bearbeitung/Aufspannung/Hinweis. GPS-Originale nur in die Notizen.
+3. Zeichnungsausschnitt je Werkzeug aus der geschwärzten Zeichnung.
+4. Werkzeugübersicht (Pos | Bearbeitung | Aufsp. | Werkzeug) und am Ende den Fehlercheck aus walter-ppt-praesentationsreif.
+5. Offene Punkte aus der Excel als Liste nennen. Danach wieder anbieten, was noch fehlt (GPS, CutView).`;
+  };
+  FS.gpsAuftrag = function (S) {
+    return `Weiter mit GPS. Hole die Schnittdaten aus Walter GPS. Nutze den Skill walter-gps-schnittdaten im Serienbetrieb.
+
+Grundlage ist die Projekt-Excel, die du in diesem Chat angelegt hast (Tabelle1 und Arbeitsplan). Hast du sie nicht mehr, frag mich einmal danach.
+${kopfzeile(S)}
+
+Bitte:
+1. Für jede Pos. die Schnittdaten aus Walter GPS holen: Suche nach Bestellcode, Werkstoff wie oben, Aufgabe und Parameter aus dem Arbeitsplan. Runden und Katalogabgleich wie im Skill. Bestellcodes, die noch nicht bestätigt sind, zuerst mit walter-werkzeug-pruefen klären.
+2. Werte in die Excel schreiben (Skill walter-projektliste-excel): Spalte I der Gruppenzeile in Tabelle1 („GPS (gerundet): vc … · fn …“) und ein Blatt Schnittdaten mit GPS-Original und gerundetem Wert je Pos.
+3. Gibt es zu diesem Bauteil schon eine PPT, dann die Werte gleich auch dort eintragen: Skill walter-ppt-schnittdaten, Schnittdaten-Tabellen auf allen T-Folien, als neue Version speichern. Gibt es noch keine, diesen Punkt überspringen.
+4. Nenne mir Pos., bei denen GPS nichts liefert oder eine Meldung zeigt. Danach wieder anbieten, was noch fehlt (PPT, CutView).`;
+  };
+  FS.cutviewAuftrag = function (S) {
+    return `Weiter mit CutView. Erstelle den Bearbeitungsablauf in CutView 5. Nutze den Skill cutview-ablauf.
+
+Quelle ist diesmal nicht die PPT, sondern die Projekt-Excel, die du in diesem Chat angelegt hast: Blatt Arbeitsplan (OP, Anzahl, Bearbeitung, Pos.), Blatt Schnittdaten (Dc, z, Tiefe, vc, f je Pos.) und Tabelle1 (Bestellbezeichnungen, SAP). Hast du sie nicht mehr, frag mich einmal danach.
+${kopfzeile(S)}
+${S.gpsBenutzt ? 'Schnittdaten: die gerundeten GPS-Werte aus der Excel verwenden.' : 'Achtung: Fehlen in der Excel noch GPS-Schnittdaten, frag mich, ob zuerst der GPS-Lauf kommen soll oder ob CutView-Vorschläge genommen werden.'}
+
+Bitte:
+1. Die Rückfragen aus dem Skill einmal gebündelt stellen (Schnittdaten, Entgraten einbeziehen, Annahmen eintragen).
+2. Zuerst den Entwurf als Excel zeigen (Seite, Anzahl, Bearbeitung, CutView-Typ, D1, L/Tiefe, Wkzg, Hinweis), dann in CutView anlegen: Werkzeuge mit Bearb-ID, d, z_eff, Schneidstoff, vc, fz; danach den Arbeitsplan.
+3. Anzahlen und Tiefen nicht ändern. Sie sind gegen Zeichnung und STEP geprüft (Blatt Gegenprüfung). Was dort als offen oder falsch steht, vor dem Eintragen mit mir klären.
+4. Am Ende „Kontrollieren“ und die Zeitberechnung laufen lassen und mir Hauptzeit, Nebenzeit und Auffälligkeiten nennen. Danach wieder anbieten, was noch fehlt (PPT, GPS).`;
+  };
+})();

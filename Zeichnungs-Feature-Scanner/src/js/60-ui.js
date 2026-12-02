@@ -1,58 +1,71 @@
-/* Oberfläche: Zustand, Ansicht, Schwärzen mit der Maus, Tabellen, Freigabe an Claude, Ausgaben */
+/* Oberfläche: Hochladen, Schwärzen mit der Maus, Angaben für Claude, Freigabe und Übergabe in einen eigenen Chat, Folgeaufträge */
 'use strict';
 (function () {
-  const $ = id => document.getElementById(id), de = FS.de, esc = FS.esc;
-  const S = FS.S = { pdf: null, pdfName: '', stepName: '', page: 0, zoom: 1, fit: true, boxes: [], bid: 1, step: null, stepAnon: null, zfeats: [], zinfo: {}, merged: [], plan: null, planClaude: null, pruefung: null,
-    werkstoff: '', zustand: '', iso: '', maschine: '', bauteil: 'Bauteil', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, selFeat: null, gesendet: false, rot: { a: -0.6, b: 1.05 } };
+  const $ = id => document.getElementById(id), esc = FS.esc;
+  const S = FS.S = { pdf: null, dateien: [], stepName: '', page: 0, zoom: 1, fit: true, boxes: [], bid: 1, did: 1, step: null, stepAnon: null, zinfo: {},
+    werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, rot: { a: -0.6, b: 1.05 } };
   const lokal = !(window.claude && typeof window.claude.use === 'function');
   const store = { get: k => { try { return localStorage.getItem('fs.' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem('fs.' + k, v); } catch (e) { /* ohne Speicher geht es auch */ } } };
 
   let toastT; FS.toast = (t, ms = 3800) => { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, ms); };
   const b64 = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+  const istPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+  const istBild = f => /\.(png|jpe?g|webp)$/i.test(f.name) || /^image\/(png|jpeg|webp)$/.test(f.type);
+  const istStep = f => /\.(step|stp|p21)$/i.test(f.name);
 
-  /* ================= Laden ================= */
-  async function ladePdf(buf, name, beispiel) { S.gpsBenutzt = false;
-    S.pdf = await FS.pdfLaden(buf); S.pdfName = name; S.page = 0; S.fit = true; S.boxes = []; S.planClaude = null; S.pruefung = null; S.zusammenfassung = ''; S.gesendet = false;
-    S.pdf.pages.forEach(p => FS.zeichnungLesen(p.phrasen));         // setzt „istMass“, damit Maße nicht als Kundendaten gelten
-    autoBoxen();
+  /* ================= Hochladen ================= */
+  function neuerStand() { S.uebergeben = false; S.gpsBenutzt = false; }
+  function seitenAnhaengen(pages, name) {                     // mehrere PDFs und Bilder werden hintereinander gehängt
+    if (!S.pdf) S.pdf = { pages: [] };
+    const d = { id: S.did++, name, n: pages.length }; S.dateien.push(d);
+    pages.forEach(p => { p.nr = S.pdf.pages.length + 1; p.datei = d.id; p.phrasen.forEach(ph => { ph.page = p.nr; }); S.pdf.pages.push(p); FS.zeichnungLesen(p.phrasen); });   // setzt „istMass“, damit Maße nicht als Kundendaten gelten
+    autoBoxen(pages); neuerStand();
   }
-  function ladeStep(text, name) { S.gpsBenutzt = false;
-    const an = FS.stepAnonymisieren(text);
-    S.stepAnon = an; S.step = FS.stepLesen(an.text); S.stepName = name; S.planClaude = null; S.pruefung = null;
+  async function ladeZeichnung(f) { seitenAnhaengen((istPdf(f) ? await FS.pdfLaden(await f.arrayBuffer()) : await FS.bildLaden(f)).pages, f.name); }
+  function ladeStep(text, name) { const an = FS.stepAnonymisieren(text); S.step = FS.stepLesen(an.text); S.stepAnon = an; S.stepName = name; neuerStand(); }
+  function leeren() { S.pdf = null; S.dateien = []; S.step = null; S.stepAnon = null; S.stepName = ''; S.boxes = []; S.page = 0; S.selBox = null; S.zinfo = {}; S.beispiel = false; neuerStand(); }
+  function zeichnungWeg(id) {
+    const alt = S.pdf.pages, neu = alt.filter(p => p.datei !== id), map = new Map(); neu.forEach((p, i) => map.set(p.nr, i + 1));
+    S.boxes = S.boxes.filter(b => map.has(b.page)); S.boxes.forEach(b => { b.page = map.get(b.page); });
+    neu.forEach((p, i) => { p.nr = i + 1; p.phrasen.forEach(ph => { ph.page = p.nr; }); });
+    S.dateien = S.dateien.filter(d => d.id !== id); S.pdf = neu.length ? { pages: neu } : null; S.page = Math.min(S.page, Math.max(0, neu.length - 1)); S.fit = true; neuerStand();
+    if (!S.pdf && S.step) S.ansicht = 'step';
+  }
+  function infoLesen() {                                      // nur der Werkstoff-Vorschlag aus dem Zeichnungstext; Features erkennt Claude
+    S.zinfo = {}; if (!S.pdf) return;
+    const alle = []; S.pdf.pages.forEach(p => alle.push(...p.phrasen)); S.zinfo = FS.zeichnungLesen(alle).info;
   }
   async function dateien(list) {
     const fs = [...list]; if (!fs.length) return;
-    const pdf = fs.find(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf'), stp = fs.find(f => /\.(step|stp|p21)$/i.test(f.name));
-    if (!pdf && !stp) {
-      const n = fs[0].name.toLowerCase(), T = [[/\.(igs|iges)$/, 'IGES ist noch nicht eingebaut. Bitte im CAD als STEP exportieren.'], [/\.(stl|obj|3mf)$/, 'STL, OBJ und 3MF sind nur Dreiecksnetze ohne exakte Maße. Bitte ein STEP verwenden.'], [/\.(sldprt|sldasm|ipt|iam|catpart|catproduct|x_t|x_b|prt|asm|par|psm|jt|sat|3dm|f3d|dwg|dxf)$/, 'Native CAD-Dateien kann der Browser nicht lesen. Bitte im CAD als STEP exportieren.']].find(x => x[0].test(n));
-      FS.toast(T ? T[1] : 'Bitte ein PDF oder eine STEP-/STP-Datei wählen.', 8000); $('fmt').open = true; return;
+    const zs = fs.filter(f => istPdf(f) || istBild(f)), stps = fs.filter(istStep), stp = stps[0];
+    if (!zs.length && !stp) {
+      const n = fs[0].name.toLowerCase(), T = [[/\.(tiff?|bmp|gif|heic)$/, 'Dieses Bildformat geht nicht. Bitte die Zeichnung als PDF, PNG oder JPG speichern.'], [/\.(igs|iges)$/, 'IGES ist noch nicht eingebaut. Bitte im CAD als STEP exportieren.'], [/\.(stl|obj|3mf)$/, 'STL, OBJ und 3MF sind nur Dreiecksnetze ohne exakte Maße. Bitte ein STEP verwenden.'], [/\.(sldprt|sldasm|ipt|iam|catpart|catproduct|x_t|x_b|prt|asm|par|psm|jt|sat|3dm|f3d|dwg|dxf)$/, 'Native CAD-Dateien kann der Browser nicht lesen. Bitte im CAD als STEP exportieren.']].find(x => x[0].test(n));
+      FS.toast(T ? T[1] : 'Bitte eine Zeichnung (PDF, PNG, JPG) oder eine STEP-/STP-Datei wählen.', 8000); $('fmt').open = true; return;
     }
-    if (S.beispiel) { S.pdf = null; S.step = null; S.stepAnon = null; S.pdfName = S.stepName = ''; S.boxes = []; S.beispiel = false; setMat('', '', ''); }
+    if (S.beispiel) { leeren(); setMat('', '', ''); }
     FS.toast('Lese Dateien …', 60000);
     await new Promise(r => setTimeout(r, 30));
-    try {
-      if (pdf) await ladePdf(await pdf.arrayBuffer(), pdf.name, false);
-      if (stp) ladeStep(await stp.text(), stp.name);
-    } catch (e) { console.error(e); FS.toast('Die Datei konnte nicht gelesen werden: ' + (e.message || e), 7000); }
-    rechnen(); if (!S.pdf && S.step) S.ansicht = 'step';
+    const fehler = [], vorher = S.pdf ? S.pdf.pages.length : 0;
+    for (const f of zs) { try { await ladeZeichnung(f); } catch (e) { console.error(e); fehler.push(f.name + ': ' + (e.message || e)); } }
+    if (stp) { try { ladeStep(await stp.text(), stp.name); } catch (e) { console.error(e); fehler.push(stp.name + ': ' + (e.message || e)); } }
+    infoLesen(); if (!S.pdf && S.step) S.ansicht = 'step'; if (zs.length && S.pdf) { S.ansicht = 'pdf'; S.page = Math.min(vorher, S.pdf.pages.length - 1); S.fit = true; }
     await alles(); $('toast').hidden = true;
-    if (pdf) {
-      const p = S.pdf.pages;
-      if (p.every(x => x.gescannt)) FS.toast('Diese Zeichnung enthält keinen Text (gescannt oder 3D-PDF). Schwärzen von Hand geht, Maße kommen dann nur aus dem STEP.', 9000);
-      werkstoffFragen();
-    }
+    if (fehler.length) { FS.toast('Nicht gelesen: ' + fehler.join(' · '), 9000); return; }
+    if (stps.length > 1) FS.toast('Es geht nur ein STEP-Modell. Verwendet wird ' + stp.name + '.', 7000);
+    const neu = S.pdf ? S.pdf.pages.slice(vorher) : [];
+    if (neu.length && neu.every(x => x.gescannt)) FS.toast('Diese Zeichnung enthält keinen Text (gescannt, Bild oder 3D-PDF). Es gibt keine Vorschläge: bitte von Hand schwärzen.', 9000);
+    if (neu.length && !S.werkstoff) werkstoffFragen();
   }
   async function beispielLaden() {
-    S.beispiel = true;
-    await ladePdf(b64(window.FS_BEISPIEL_PDF).buffer, 'Beispiel_Flansch.pdf', true);
+    leeren(); S.beispiel = true;
+    seitenAnhaengen((await FS.pdfLaden(b64(window.FS_BEISPIEL_PDF).buffer)).pages, 'Beispiel_Flansch.pdf');
     ladeStep(new TextDecoder().decode(b64(window.FS_BEISPIEL_STEP)), 'Beispiel_Flansch.step');
-    setMat('C45 (1.0503)', 'normalgeglüht', 'P'); S.ansicht = 'pdf';
-    rechnen(); await alles();
+    setMat('C45 (1.0503)', 'normalgeglüht', 'P'); S.ansicht = 'pdf'; infoLesen(); await alles();
   }
   function setMat(w, z, iso) { S.werkstoff = w; S.zustand = z; S.iso = iso != null && iso !== '' ? iso : FS.isoGruppe(w); $('mat').value = w; $('matZ').value = z; $('iso').value = S.iso; matHint(); }
-  function matHint() { $('matHint').textContent = S.werkstoff ? (S.iso ? `ISO-Gruppe ${S.iso}. Stimmt das nicht, oben ändern.` : 'ISO-Gruppe nicht erkannt, bitte wählen.') : 'Noch kein Werkstoff angegeben.'; }
+  function matHint() { $('matHint').textContent = S.werkstoff ? (S.iso ? `ISO-Gruppe ${S.iso}. Stimmt das nicht, bitte ändern.` : 'ISO-Gruppe nicht erkannt, bitte wählen.') : 'Noch kein Werkstoff angegeben. Er bestimmt die Werkzeugsorte und später die GPS-Schnittdaten.'; }
   function werkstoffFragen() {
-    const vor = (S.zinfo && S.zinfo.werkstoff) || S.werkstoff || store.get('mat');
+    const vor = (S.zinfo && S.zinfo.werkstoff) || store.get('mat');
     $('dMat').value = vor || ''; $('dMatZ').value = S.zustand || '';
     $('matDlgHint').textContent = S.zinfo && S.zinfo.werkstoff ? `In der Zeichnung steht „${S.zinfo.werkstoff}“. Bitte bestätigen oder ändern und den Zustand ergänzen.` : 'In der Zeichnung habe ich keinen Werkstoff gefunden. Er bestimmt die Werkzeugsorte und später die GPS-Schnittdaten.';
     $('matDlg').hidden = false; $('dMat').focus();
@@ -60,10 +73,11 @@
 
   /* ================= Schwärzen ================= */
   function addBox(page, x, y, w, h, grund, quelle, text, aktiv = true) { const b = { id: S.bid++, page, x, y, w, h, grund, quelle, text: text || '', aktiv }; S.boxes.push(b); return b; }
-  function autoBoxen() {
-    S.boxes = S.boxes.filter(b => b.quelle === 'manuell');
+  function autoBoxen(pages) {                                 // Vorschläge für diese Seiten neu suchen, von Hand Gezogenes bleibt
+    const nrs = new Set(pages.map(p => p.nr));
+    S.boxes = S.boxes.filter(b => !nrs.has(b.page) || b.quelle === 'manuell');
     const begr = $('begriffe').value.split(/[,;]/);
-    S.pdf.pages.forEach(p => {
+    pages.forEach(p => {
       FS.kundendatenFinden(p.phrasen, begr).forEach(t => addBox(p.nr, t.p.x - 2, t.p.y - 2, t.p.w + 4, t.p.hgt + 4, t.grund, 'auto', t.p.text));
       p.bilder.filter(b => b.w * b.h < 0.25 * p.w * p.h).forEach(b => addBox(p.nr, b.x - 1, b.y - 1, b.w + 2, b.h + 2, 'Bild/Logo', 'bild', 'Bild oder Logo'));
     });
@@ -74,24 +88,10 @@
     const x0 = Math.min(...hits.map(b => b.x)) - 8, y0 = Math.min(...hits.map(b => b.y)) - 8, x1 = Math.max(...hits.map(b => b.x + b.w)) + 8, y1 = Math.max(...hits.map(b => b.y + b.h)) + 8;
     S.boxes = S.boxes.filter(b => !(b.quelle === 'feld' && b.page === p.nr));
     addBox(p.nr, Math.max(0, x0), Math.max(0, y0), Math.min(p.w, x1) - Math.max(0, x0), Math.min(p.h, y1) - Math.max(0, y0), 'Schriftfeld', 'feld', 'Ganzes Schriftfeld');
-    rechnen(); alles();
+    geaendert(); alles();
   }
-  const verdeckt = (ph, nr) => S.boxes.some(b => b.aktiv && b.page === nr && ph.x + ph.w / 2 > b.x && ph.x + ph.w / 2 < b.x + b.w && ph.y + ph.hgt / 2 > b.y && ph.y + ph.hgt / 2 < b.y + b.h);
-
-  /* ================= Rechnen: Features, Abgleich, Plan ================= */
-  function rechnen() {
-    S.zfeats = []; S.zinfo = {};
-    if (!S.pdf && !S.step) { S.merged = []; S.plan = null; return; }
-    if (S.pdf) {
-      const frei = []; S.pdf.pages.forEach(p => p.phrasen.forEach(ph => { if (!verdeckt(ph, p.nr)) frei.push(ph); }));
-      const r = FS.zeichnungLesen(frei); S.zfeats = r.feats; S.zinfo = r.info;
-    }
-    S.merged = FS.abgleich(S.zfeats, S.step);
-    const dz = S.step && S.step.bohrungen.find(b => b.durch);
-    S.dicke = dz ? dz.tiefe : null;
-    S.regelPlan = FS.planEntwurf(S.merged, { iso: S.iso, rohteil: S.step ? S.step.rohteil : '', dicke: dz ? dz.tiefe : null });
-    if (S.planClaude) { const alt = S.planClaude.werkzeuge; S.plan = S.planClaude; void alt; } else { const altGps = S.plan && S.plan.quelle === S.regelPlan.quelle ? S.plan.werkzeuge : []; S.plan = S.regelPlan; S.plan.werkzeuge.forEach(w => { const a = altGps.find(x => x.pos === w.pos && x.name === w.name); if (a && a.gps) w.gps = a.gps; }); }
-  }
+  const geaendert = () => { S.uebergeben = false; };          // nach jeder Änderung am Schwärzen gilt eine frühere Übergabe nicht mehr
+  const aktivAuf = nr => S.boxes.filter(b => b.aktiv && b.page === nr).length;
 
   /* ================= Ansicht ================= */
   const cv = $('cv'), ov = $('ov');
@@ -109,56 +109,51 @@
     await FS.seiteRendern(p, S.zoom * dpr, cv);
     cv.style.width = ov.style.width = Math.round(p.w * S.zoom) + 'px'; cv.style.height = ov.style.height = Math.round(p.h * S.zoom) + 'px';
     ov.width = cv.width; ov.height = cv.height;
-    $('pgLbl').textContent = (S.page + 1) + '/' + S.pdf.pages.length;
+    $('pgLbl').textContent = 'Seite ' + (S.page + 1) + ' von ' + S.pdf.pages.length;
     overlay(); hint();
   }
   function overlay(temp) {
     if (!S.pdf) return; const p = S.pdf.pages[S.page], k = ov.width / p.w, c = ov.getContext('2d');
     c.clearRect(0, 0, ov.width, ov.height);
     S.boxes.filter(b => b.page === p.nr).forEach(b => {
-      if (b.aktiv) { c.fillStyle = '#0c0f12'; c.fillRect(b.x * k, b.y * k, b.w * k, b.h * k); }
-      else { c.setLineDash([5, 4]); c.lineWidth = 1.5; c.strokeStyle = '#b3261e'; c.strokeRect(b.x * k, b.y * k, b.w * k, b.h * k); c.setLineDash([]); }
+      if (b.aktiv) { c.fillStyle = '#000'; c.fillRect(b.x * k, b.y * k, b.w * k, b.h * k); }
+      else { c.setLineDash([5, 4]); c.lineWidth = 1.5; c.strokeStyle = '#d20a42'; c.strokeRect(b.x * k, b.y * k, b.w * k, b.h * k); c.setLineDash([]); }
       if (S.selBox === b.id) { c.lineWidth = 3; c.strokeStyle = '#fcc300'; c.strokeRect(b.x * k - 2, b.y * k - 2, b.w * k + 4, b.h * k + 4); }
     });
-    if (S.selFeat) { c.lineWidth = 3; c.strokeStyle = '#0069ab'; c.fillStyle = 'rgba(0,105,171,.18)';
-      S.zfeats.filter(z => S.selFeat.includes(z.id) && z.seite === p.nr).forEach(z => { const r = [z.box.x * k - 5, z.box.y * k - 5, z.box.w * k + 10, z.box.h * k + 10]; c.fillRect(...r); c.strokeRect(...r); }); }
-    if (temp) { c.fillStyle = 'rgba(12,15,18,.55)'; c.fillRect(temp.x * k, temp.y * k, temp.w * k, temp.h * k); }
+    if (temp) { c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(temp.x * k, temp.y * k, temp.w * k, temp.h * k); }
   }
   function hint() {
     const h = $('vHint');
     if (!S.pdf && !S.step) h.textContent = 'Die Dateien werden nur in diesem Browserfenster gelesen. Zum Ausprobieren gibt es rechts ein Beispiel.';
-    else if (S.ansicht === 'step') h.textContent = S.step ? `Drahtmodell aus der anonymisierten STEP-Datei. Ziehen dreht die Ansicht. Rohteil: ${S.step.rohteil} mm.` : 'Kein STEP-Modell geladen.';
-    else if (!S.pdf) h.textContent = 'Noch keine Zeichnung geladen. Ohne Zeichnung fehlen Passungen, Gewinde und Toleranzen.';
+    else if (S.ansicht === 'step') h.textContent = S.step ? 'Drahtmodell aus der STEP-Datei ohne Kundendaten. Ziehen dreht die Ansicht.' : 'Kein STEP-Modell geladen.';
+    else if (!S.pdf) h.textContent = 'Noch keine Zeichnung geladen. Ohne Zeichnung fehlen Claude Passungen, Gewinde und Toleranzen.';
     else if (S.schritt === 2) h.textContent = 'Mit der Maus ein Rechteck aufziehen, um zu schwärzen. Klick auf einen Balken schaltet ihn aus und wieder ein.';
-    else if (S.schritt === 3) h.textContent = 'Klick auf eine Zeile rechts zeigt die Stelle in der Zeichnung.';
-    else h.textContent = 'Schwarze Balken zeigen, was beim Speichern und Senden unkenntlich ist.';
+    else h.textContent = 'Schwarze Balken zeigen, was beim Speichern und bei der Übergabe unkenntlich ist.';
     $('sheet').classList.toggle('draw', S.schritt === 2);
   }
   // Rechtecke ziehen
   let drag = null;
   const pos = e => { const r = ov.getBoundingClientRect(), p = S.pdf.pages[S.page]; return { x: (e.clientX - r.left) / r.width * p.w, y: (e.clientY - r.top) / r.height * p.h }; };
+  const rect = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
   ov.addEventListener('pointerdown', e => { if (S.schritt !== 2 || !S.pdf) return; drag = { a: pos(e), moved: false }; ov.setPointerCapture(e.pointerId); e.preventDefault(); });
   ov.addEventListener('pointermove', e => { if (!drag) return; const b = pos(e); drag.b = b; if (Math.abs(b.x - drag.a.x) + Math.abs(b.y - drag.a.y) > 4) drag.moved = true; if (drag.moved) overlay(rect(drag.a, b)); });
-  ov.addEventListener('pointerup', e => {
+  ov.addEventListener('pointerup', () => {
     if (!drag) return; const d = drag; drag = null; const p = S.pdf.pages[S.page];
     if (d.moved && d.b) { const r = rect(d.a, d.b); if (r.w > 3 && r.h > 3) { const b = addBox(p.nr, r.x, r.y, r.w, r.h, 'von Hand', 'manuell', 'Rechteck von Hand'); S.selBox = b.id; } }
     else { const hit = S.boxes.slice().reverse().find(b => b.page === p.nr && d.a.x >= b.x && d.a.x <= b.x + b.w && d.a.y >= b.y && d.a.y <= b.y + b.h); if (hit) { hit.aktiv = !hit.aktiv; S.selBox = hit.id; } }
-    rechnen(); listen(); overlay();
+    geaendert(); listen(); overlay();
   });
-  const rect = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
 
   // Drahtmodell
   const c3 = $('c3d');
   function zeichne3d() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2), W = c3.clientWidth, H = c3.clientHeight; if (!W) return;
     c3.width = W * dpr; c3.height = H * dpr; const c = c3.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-    const cs = getComputedStyle(document.documentElement);
-    if (!S.step) { c.fillStyle = cs.getPropertyValue('--muted'); c.font = '14px ' + cs.getPropertyValue('--font'); c.textAlign = 'center'; c.fillText('Kein STEP-Modell geladen', W / 2, H / 2); return; }
+    if (!S.step) return;
     const bb = S.step.bbox, ctr = bb.map(b => (b[0] + b[1]) / 2), rad = Math.hypot(...bb.map(b => (b[1] - b[0]) / 2)) || 1, sc = Math.min(W, H) * 0.45 / rad;
     const ca = Math.cos(S.rot.a), sa = Math.sin(S.rot.a), cb = Math.cos(S.rot.b), sb = Math.sin(S.rot.b);
-    const pr = p => { const x = p[0] - ctr[0], y = p[1] - ctr[1], z = p[2] - ctr[2], x1 = x * ca - y * sa, y1 = x * sa + y * ca; return [W / 2 + x1 * sc, H / 2 - (y1 * cb * -1 * -1 * 0 + (z * sb + y1 * cb)) * sc * 1 + 0 * z]; };
-    const pj = p => { const x = p[0] - ctr[0], y = p[1] - ctr[1], z = p[2] - ctr[2], x1 = x * ca - y * sa, y1 = x * sa + y * ca; return [W / 2 + x1 * sc, H / 2 - (z * sb - y1 * cb) * sc]; }; void pr;
-    c.lineWidth = 1; c.strokeStyle = cs.getPropertyValue('--ink'); c.beginPath();
+    const pj = p => { const x = p[0] - ctr[0], y = p[1] - ctr[1], z = p[2] - ctr[2], x1 = x * ca - y * sa, y1 = x * sa + y * ca; return [W / 2 + x1 * sc, H / 2 - (z * sb - y1 * cb) * sc]; };
+    c.lineWidth = 1; c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink'); c.beginPath();
     S.step.draht.forEach(l => { l.forEach((p, i) => { const q = pj(p); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); });
     c.stroke();
   }
@@ -167,68 +162,46 @@
   c3.addEventListener('pointermove', e => { if (!rdrag) return; S.rot.a += (e.clientX - rdrag.x) * 0.01; S.rot.b = Math.max(0.05, Math.min(3.09, S.rot.b + (e.clientY - rdrag.y) * 0.01)); rdrag = { x: e.clientX, y: e.clientY }; zeichne3d(); });
   c3.addEventListener('pointerup', () => { rdrag = null; });
 
-  /* ================= Listen und Tabellen ================= */
+  /* ================= Listen ================= */
+  const seiten = n => n + (n === 1 ? ' Seite' : ' Seiten'), stellen = n => n + (n === 1 ? ' Stelle' : ' Stellen');
   function listen() {
-    // Kopf
     document.body.dataset.step = S.schritt;
-    { const n = S.plan ? S.plan.werkzeuge.filter(w => w.gps && w.gps.vc != null).length : 0, t = $('gpsTag'); t.textContent = n ? n + ' Werte da' : S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; t.classList.toggle('da', !!(n || S.gpsBenutzt)); }
+    const np = S.pdf ? S.pdf.pages.length : 0, akt = S.boxes.filter(b => b.aktiv).length;
     $('chipBsp').hidden = !S.beispiel;
-    $('chipNet').textContent = S.gesendet ? 'Geschwärztes Bild wurde an Claude gesendet' : lokal ? 'Lokal: diese Datei kann keine Verbindung aufbauen' : 'Lokal im Browser, bis du „Claude“ drückst';
-    $('chipNet').classList.toggle('sent', S.gesendet);
-    [1, 2, 3, 4, 5].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('pane' + i).hidden = S.schritt !== i; });
+    $('chipNet').textContent = S.uebergeben ? 'Dateien für Claude gespeichert' : lokal ? 'Lokal: diese Datei kann keine Verbindung aufbauen' : 'Lokal im Browser: nichts wird gesendet';
+    $('chipNet').classList.toggle('sent', S.uebergeben);
+    [1, 2, 3, 4].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('pane' + i).hidden = S.schritt !== i; });
     // 1
-    $('files').innerHTML = (S.pdf ? `<li><span class="t">PDF</span><span class="n">${esc(S.pdfName)}</span><span class="muted">${S.pdf.pages.length} Seite(n)</span></li>` : '') + (S.step ? `<li><span class="t">STEP</span><span class="n">${esc(S.stepName)}</span><span class="muted">${S.step.nFlaechen} Flächen</span></li>` : '');
+    $('tab1s').textContent = np || S.step ? [np ? 'Zeichnung ' + seiten(np) : '', S.step ? 'STEP' : ''].filter(Boolean).join(' + ') : 'Zeichnung und STEP';
+    $('files').innerHTML = S.dateien.map(d => `<li><span class="t">${/\.pdf$/i.test(d.name) ? 'PDF' : 'BILD'}</span><span class="n">${esc(d.name)}</span><span class="muted">${seiten(d.n)}</span><button class="x" data-z="${d.id}" aria-label="${esc(d.name)} entfernen" title="entfernen">×</button></li>`).join('')
+      + (S.step ? `<li><span class="t">STEP</span><span class="n">${esc(S.stepName)}</span><span class="muted">${S.step.nFlaechen} Flächen</span><button class="x" data-s="1" aria-label="STEP entfernen" title="entfernen">×</button></li>` : '');
     // 2
-    const akt = S.boxes.filter(b => b.aktiv).length;
-    $('tab2s').textContent = S.pdf ? `${akt} Stelle(n) geschwärzt` : 'Kundendaten';
+    $('tab2s').textContent = S.pdf ? stellen(akt) + ' geschwärzt' : 'Kundendaten entfernen';
     $('bSum').innerHTML = `<span><b>${akt}</b> geschwärzt</span><span><b>${S.boxes.length - akt}</b> ausgeschaltet</span><span><b>${S.boxes.filter(b => b.quelle === 'manuell').length}</b> von Hand</span>`;
-    $('blist').innerHTML = S.boxes.length ? S.boxes.map(b => `<li class="${S.selBox === b.id ? 'sel' : ''}" data-id="${b.id}"><input type="checkbox" id="bx${b.id}" ${b.aktiv ? 'checked' : ''} aria-label="schwärzen"><span class="tx">${esc(b.text)}${S.pdf.pages.length > 1 ? ' <span class="gr">S. ' + b.page + '</span>' : ''}</span><span class="gr">${esc(b.grund)}</span><button class="x" aria-label="entfernen" title="entfernen">×</button></li>`).join('') : '<li class="muted">Keine Vorschläge. Rechtecke mit der Maus in der Zeichnung aufziehen.</li>';
+    $('pgList').hidden = np < 2;
+    if (np > 1) $('pgList').innerHTML = S.pdf.pages.map((p, i) => { const n = aktivAuf(p.nr); return `<button class="pg${i === S.page ? ' sel' : ''}${n ? '' : ' leer'}" data-p="${i}" title="${n ? stellen(n) + ' geschwärzt' : 'Auf dieser Seite ist nichts geschwärzt'}">S. ${p.nr}<b>${n}</b></button>`; }).join('');
+    $('blist').innerHTML = S.boxes.length ? S.boxes.map(b => `<li class="${S.selBox === b.id ? 'sel' : ''}" data-id="${b.id}"><input type="checkbox" id="bx${b.id}" ${b.aktiv ? 'checked' : ''} aria-label="schwärzen"><span class="tx">${esc(b.text)}${np > 1 ? ' <span class="gr">S. ' + b.page + '</span>' : ''}</span><span class="gr">${esc(b.grund)}</span><button class="x" aria-label="entfernen" title="entfernen">×</button></li>`).join('') : '<li class="muted">Keine Vorschläge. Rechtecke mit der Maus in der Zeichnung aufziehen.</li>';
     $('stepAnonBox').hidden = !S.stepAnon;
     if (S.stepAnon) { $('stepAnon').innerHTML = S.stepAnon.gefunden.map(g => `<dt>${esc(g[0])}</dt><dd>${esc(g[1])}</dd>`).join('') || '<dt>Kopfdaten</dt><dd>keine Einträge</dd>'; $('stepAnonN').textContent = `Dazu ${S.stepAnon.namenEntfernt} Namen im Datenteil geleert. Die Geometrie bleibt unverändert.`; }
-    $('xStep').hidden = !S.stepAnon; $('xPdf').disabled = $('xPng').disabled = !S.pdf;
+    $('xStep').disabled = !S.stepAnon; $('xPdf').disabled = $('xPng').disabled = !S.pdf;
     // 3
-    const nw = S.merged.filter(m => m.status === 'warn').length, nok = S.merged.filter(m => m.status === 'ok').length;
-    $('tab3s').textContent = S.merged.length ? `${S.merged.length} gefunden` + (nw ? `, ${nw} prüfen` : '') : 'Bohrungen, Gewinde …';
-    $('fSum').innerHTML = `<span><b>${S.merged.length}</b> Features</span>` + (S.step && S.pdf ? `<span><b>${nok}</b> stimmen überein</span><span><b>${nw}</b> prüfen</span>` : '');
-    const inf = []; if (S.zinfo.allgemeintol) inf.push('Allgemeintoleranz ' + S.zinfo.allgemeintol); if (S.zinfo.oberflaecheAllg) inf.push('Oberfläche allgemein ' + S.zinfo.oberflaecheAllg); if (S.step) inf.push('Rohteil ' + S.step.rohteil + ' mm'); if (S.step && S.step.kreuz) inf.push(S.step.kreuz + ' Kreuzbohrung(en)');
-    if (!S.step) inf.push('Ohne STEP stammen Anzahl und Tiefen nur aus den Maßtexten.'); if (!S.pdf) inf.push('Ohne Zeichnung fehlen Passungen, Gewinde und Toleranzen.');
-    $('fInfo').textContent = inf.join(' · ');
-    $('ftab').tBodies[0].innerHTML = S.merged.map((m, i) => `<tr class="clk ${S.selFeat && S.selRow === i ? 'sel' : ''}" data-i="${i}"><td><span class="st ${m.status}">${m.status === 'warn' ? 'prüfen' : m.status === 'ok' ? 'stimmt' : 'Info'}</span></td><td><b>${esc(m.typ)}</b> <span class="mono">${esc(m.bez)}</span>${m.oberflaeche ? ' <span class="mono muted">' + esc(m.oberflaeche) + '</span>' : ''}${m.hinweis.length ? '<span class="sub">' + esc(m.hinweis.join('; ')) + '</span>' : ''}</td><td class="num">${m.n || ''}</td><td><span class="src">${[m.inZ ? 'PDF' : '', m.inS ? 'STEP' : ''].filter(Boolean).join('+')}</span></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Noch nichts erkannt.</td></tr>';
-    // 4
     vgZeigen();
-    $('claudeMode').textContent = lokal ? 'Diese lokale Datei baut keine Verbindung auf. Der Knopf legt Bild, STEP, Excel und Auftrag bereit. Den neuen Claude-Chat öffnest du danach selbst mit einem Klick.' : 'Vor dem Senden siehst du genau, was übertragen wird, und musst es freigeben.';
-    $('tab4s').textContent = S.planClaude ? 'Ablauf liegt vor' : 'Gesamten Prozess analysieren';
-    $('claudeOut').hidden = !S.planClaude;
-    if (S.planClaude) {
-      $('cSum').textContent = S.zusammenfassung || '';
-      $('cAnn').innerHTML = (S.annahmen || []).length ? `<h3>Von Claude entschieden, weil nicht angegeben</h3><ul class="chk">${S.annahmen.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-      const p = S.pruefung || {}, li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
-      $('cPruef').innerHTML = ((p.nicht_passend || []).length ? `<h3>Was nicht passt</h3><ol class="chk">${p.nicht_passend.map(x => `<li><b>${esc(x.feature)}</b>${x.quelle ? ' <span class="src">' + esc(x.quelle) + '</span>' : ''}<br>${esc(x.befund || '')}${x.vorschlag ? '<br><span class="muted">Vorschlag: ' + esc(x.vorschlag) + '</span>' : ''}</li>`).join('')}</ol>` : '<p class="note">Claude hat keine Abweichung zwischen Zeichnung und STEP gemeldet.</p>')
-        + ((p.stimmig || []).length ? `<h3 style="margin-top:10px">Geprüft und stimmig</h3><ul class="chk">${li(p.stimmig)}</ul>` : '') + ((p.offen || []).length ? `<h3 style="margin-top:10px">Offen</h3><ul class="chk">${li(p.offen)}</ul>` : '');
-    }
-    // 5
-    if (!S.plan) { $('planSrc').textContent = 'Noch nichts geladen. Die Werkzeugliste entsteht, sobald eine Zeichnung oder ein STEP da ist.'; $('ptab').tBodies[0].innerHTML = ''; $('gpsTxt').textContent = $('pptTxt').textContent = ''; }
-    $('dlAkt').disabled = !S.pdf && !S.stepAnon; $('dlAkt').textContent = S.pdf && S.stepAnon ? 'Zeichnung (PDF) und STEP herunterladen' : S.pdf ? 'Zeichnung (PDF) herunterladen' : S.stepAnon ? 'STEP herunterladen' : 'Zeichnung (PDF) und STEP herunterladen'; $('chatDl').textContent = S.pdf && S.stepAnon ? 'Zeichnung und STEP noch einmal herunterladen' : S.pdf ? 'Zeichnung noch einmal herunterladen' : 'STEP noch einmal herunterladen';
-    ['xXlsx', 'gpsBtn', 'pptBtn', 'cvBtn', 'gpsLoad', 'xFeat', 'xCsv'].forEach(i => { $(i).disabled = !S.plan; });
-    $('gegenBox').hidden = !S.plan;
-    if (S.plan) {
-      const L = FS.gegenLokal(S), C = S.gegenClaude ? S.gegenClaude.eintraege : [], alle = C.concat(L), z = FS.gegenZaehlen(alle), SN = { falsch: 'falsch', fehlt: 'fehlt', offen: 'offen', ok: 'ok' };
-      $('gSum').innerHTML = `<span><b>${z.fehler}</b> Abweichungen</span><span><b>${z.offen}</b> offen</span><span><b>${z.ok}</b> in Ordnung</span>`;
-      $('gInfo').textContent = S.gegenClaude ? (S.gegenClaude.ergebnis || 'Claude und die Regelprüfung haben jede Zeile gegen Zeichnung und STEP geprüft.') : (S.planClaude ? 'Die Gegenprüfung durch Claude fehlt noch für diesen Stand. Bisher nur Regelprüfung.' : 'Regelprüfung ohne KI: Durchmesser, Anzahl und Tiefe jeder Zeile gegen Zeichnung und STEP, und umgekehrt.');
-      const zeig = alle.filter(x => x.status !== 'ok');
-      $('gList').innerHTML = zeig.length ? zeig.map(x => `<li><span class="st ${x.status === 'offen' ? 'info' : 'warn'}">${SN[x.status]}</span> ${x.zeile ? '<span class="mono">' + esc(x.zeile) + '</span> ' : ''}<b>${esc(x.feature)}</b> <span class="src">${esc(x.quelle)}</span><br>${esc(x.befund)}${x.vorschlag ? '<br><span class="muted">Vorschlag: ' + esc(x.vorschlag) + '</span>' : ''}</li>`).join('') : '<li>Keine Abweichung gefunden. Jede Zeile hat ein passendes Feature, jedes Feature eine Zeile.</li>';
-      $('gRun').hidden = !FS.cap.sample; $('gRun').textContent = S.gegenClaude ? 'Gegenprüfung durch Claude wiederholen' : 'Gegenprüfung durch Claude starten';
-    }
-    if (S.plan) {
-      $('planSrc').textContent = S.planClaude ? 'Ablauf von Claude. Bestellcodes sind Kandidaten.' : 'Rohentwurf nach festen Regeln, ohne KI. Mit „Claude starten“ wird daraus ein geprüfter Ablauf.';
-      $('ptab').tBodies[0].innerHTML = S.plan.werkzeuge.map(w => {
-        const gps = w.gps && w.gps.vc != null ? '<span class="mono">' + esc(FS.gpsText(w)) + '</span>' : '<span class="st info">GPS offen</span>';
-        const bem = (w.hinweis ? '<span class="sub">' + esc(w.hinweis) + '</span>' : '') + gps + (w.gps && w.gps.meldung ? '<span class="sub">' + esc(w.gps.meldung) + '</span>' : '');
-        return `<tr class="grpz"><td class="num">${w.pos}</td><td class="mono">5168847</td><td class="num">1</td><td></td><td><b>${esc(w.name)}</b></td><td>${bem}</td></tr>` +
-          w.komponenten.map((k, i) => `<tr><td class="num">${w.pos + i + 1}</td><td class="mono">${k.sap ? esc(k.sap) : '<span class="muted">offen</span>'}</td><td class="num">${k.stk || 1}</td><td class="num">${w.pos}</td><td class="mono">${esc(k.bezeichnung)}</td><td>${k.bemerkung ? esc(k.bemerkung) : ''}</td></tr>`).join('');
-      }).join('');
-      kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
-    }
+    const ohne = S.pdf ? S.pdf.pages.filter(p => !aktivAuf(p.nr)).map(p => p.nr) : [], fr = FS.VORGABEN.filter(f => f.frag), nf = FS.vorgabenFehlt(S).length;
+    $('mitList').innerHTML = [
+      S.pdf ? [ohne.length ? 'warn' : 'ok', `<b>Zeichnung</b> ${seiten(np)}, ${stellen(akt)} geschwärzt` + (ohne.length ? `. Nichts geschwärzt auf Seite ${ohne.join(', ')}.` : '')] : ['fehlt', '<b>Zeichnung</b> nicht geladen'],
+      S.stepAnon ? ['ok', `<b>STEP</b> ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt`] : ['fehlt', '<b>STEP</b> nicht geladen'],
+      [S.werkstoff ? 'ok' : 'warn', `<b>Angaben</b> Werkstoff ${S.werkstoff ? esc(S.werkstoff) : 'offen'}, ${fr.length - nf} von ${fr.length} Vorgaben`],
+    ].map(x => `<li class="${x[0]}">${x[1]}</li>`).join('');
+    $('tab3s').textContent = S.uebergeben ? 'Dateien gespeichert' : 'Angaben und Übergabe';
+    $('claudeBtn').disabled = !S.pdf && !S.stepAnon;
+    $('claudeMode').textContent = 'Vor dem Speichern siehst du jede Seite und den ganzen Auftrag und musst alles freigeben. ' + (lokal ? 'Diese lokale Datei baut keine Verbindung auf.' : 'Der Scanner sendet selbst nichts.') + ' Den Chat öffnest du mit einem Klick und hängst die Dateien dort an.';
+    const beide = S.pdf && S.stepAnon;
+    $('dlAkt').disabled = !S.pdf && !S.stepAnon; $('dlAkt').textContent = beide ? 'Nur Zeichnung (PDF) und STEP herunterladen' : S.pdf ? 'Nur Zeichnung (PDF) herunterladen' : S.stepAnon ? 'Nur STEP herunterladen' : 'Zeichnung (PDF) und STEP herunterladen';
+    $('aufTxt').textContent = FS.gesamtAuftrag(S);
+    // 4
+    $('gpsTag').textContent = S.gpsBenutzt ? 'Auftrag kopiert' : 'offen'; $('gpsTag').classList.toggle('da', S.gpsBenutzt);
+    $('danachInfo').textContent = S.uebergeben ? 'Die Dateien für dieses Bauteil sind gespeichert. Füge die Aufträge in den Chat ein, den du dafür geöffnet hast.' : 'Für dieses Bauteil wurde noch nichts an Claude übergeben. Das geht in Schritt 3.';
+    kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
   }
   function kdLesen() {
     S.kd = { kunde: $('kdKunde').value.trim(), teil: $('kdTeil').value.trim(), zng: $('kdZng').value.trim(), proj: $('kdProj').value.trim(), mit: $('kdMit').checked };
@@ -237,208 +210,152 @@
   }
   async function alles() { listen(); await zeichne(); }
 
-  /* ================= Ausgaben ================= */
-  async function plattSeiten(px) { const out = []; for (const p of S.pdf.pages) out.push({ p, c: await FS.seitePlatt(p, S.boxes, px) }); return out; }
-  async function pdfSpeichern() {
-    FS.toast('Erzeuge geschwärztes PDF …', 60000); const pages = [];
-    for (const { p, c } of await plattSeiten(Math.max(p0().w, p0().h) / 72 * 220)) { const bl = await FS.canvasBlob(c, 'image/jpeg', 0.9); pages.push({ jpeg: new Uint8Array(await bl.arrayBuffer()), pxW: c.width, pxH: c.height, ptW: p.w, ptH: p.h }); }
-    $('toast').hidden = true; if (await FS.speichern('Zeichnung_geschwaerzt.pdf', FS.pdfAusBildern(pages))) FS.toast('Gespeichert. Das PDF enthält nur noch Bilder, keinen Text.');
-  }
+  /* ================= Geschwärzte Dateien ================= */
   const p0 = () => S.pdf.pages[S.page];
-  async function pngSpeichern() { const c = await FS.seitePlatt(p0(), S.boxes, Math.max(p0().w, p0().h) / 72 * 200); if (await FS.speichern(`Zeichnung_geschwaerzt_S${S.page + 1}.png`, await FS.canvasBlob(c, 'image/png'))) FS.toast('PNG gespeichert.'); }
-  async function claudeBilder(maxBytes, maxCount) {
-    const out = []; if (!S.pdf) return out;
-    for (const p of S.pdf.pages.slice(0, Math.max(1, Math.min(maxCount || 3, 3)))) {
-      let px = 2400, q = 0.85, bl;
-      for (let i = 0; i < 6; i++) { const c = await FS.seitePlatt(p, S.boxes, px); bl = await FS.canvasBlob(c, 'image/jpeg', q); if (!maxBytes || bl.size <= maxBytes) break; px *= 0.82; q = Math.max(0.6, q - 0.06); }
-      out.push(bl);
-    }
-    return out;
-  }
-  function featRows() { const h = v => ({ v, s: 'h' }); return [[h('Status'), h('Typ'), h('Feature'), h('Anz.'), h('Ø / Maß'), h('Tiefe'), h('Passung / Toleranz'), h('Oberfläche'), h('Achse'), h('Zeichnung'), h('STEP'), h('Hinweis')]].concat(S.merged.map(m => [m.status === 'warn' ? { v: 'prüfen', s: 'x' } : m.status === 'ok' ? 'stimmt' : 'Info', m.typ, { v: m.bez, s: 'w' }, m.n || '', m.d != null ? m.d : (m.mass != null ? m.mass : ''), m.durch ? 'durch' : (m.tiefe != null ? m.tiefe : ''), [m.passung, m.tol].filter(Boolean).join(' '), m.oberflaeche || '', m.achse || '', m.inZ ? 'ja' : '', m.inS ? 'ja' : '', { v: m.hinweis.join('; '), s: 'w' }])); }
-
-  /* ================= Vorgaben für Claude ================= */
-  const feld = (f, pre) => { const v = FS.vorgabeWert(S, f.k), id = pre + f.k;
-    const ein = f.o ? `<select id="${id}" data-k="${f.k}"><option value="">offen, Claude entscheidet</option>${f.o.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
-      : f.lang ? `<textarea id="${id}" data-k="${f.k}" placeholder="${esc(f.ph || '')}">${esc(v)}</textarea>` : `<input type="text" id="${id}" data-k="${f.k}" value="${esc(v)}" placeholder="${esc(f.ph || '')}" autocomplete="off">`;
-    return `<label class="f${f.breit ? ' breit' : ''}">${esc(f.l)}${ein}</label>`; };
-  const vSetzen = (k, v) => { v = v.trim(); if (k === 'maschine') { S.maschine = v; $('masch').value = v; } else S.vorgaben[k] = v; };
-  function vgZeigen() {                                       // Werte in die Felder von Schritt 4 schreiben, ohne das Feld mit dem Cursor anzufassen
-    FS.VORGABEN.forEach(f => { const el = $('vg_' + f.k), v = FS.vorgabeWert(S, f.k); if (el !== document.activeElement && el.value.trim() !== v) el.value = v; el.classList.toggle('da', !!v); });
-    const fr = FS.VORGABEN.filter(f => f.frag), n = FS.vorgabenFehlt(S).length;
-    $('vgInfo').textContent = (n ? `${fr.length - n} von ${fr.length} Vorgaben angegeben. Beim Start frage ich einmal nach, den Rest entscheidet Claude.` : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.';
-  }
-  function claudeStart() {
-    if (!S.merged.length) { FS.toast('Es gibt noch keine Features. Bitte zuerst Zeichnung oder STEP laden.'); return; }
-    const fehlt = FS.vorgabenFehlt(S); if (!fehlt.length) { freigabeOeffnen(); return; }
-    $('vorFelder').innerHTML = fehlt.map(f => feld(f, 'vd_')).join(''); $('vorDlg').hidden = false;
-    const erst = $('vorFelder').querySelector('select,input'); if (erst) erst.focus();
-  }
-  $('vgFelder').innerHTML = FS.VORGABEN.map(f => feld(f, 'vg_')).join('');
-  $('vgFelder').addEventListener('input', e => { const k = e.target.dataset.k; if (k) { vSetzen(k, e.target.value); vgZeigen(); } });
-  $('vorOk').onclick = () => { $('vorFelder').querySelectorAll('[data-k]').forEach(el => { if (el.value.trim()) vSetzen(el.dataset.k, el.value); }); $('vorDlg').hidden = true; vgZeigen(); freigabeOeffnen(); };
-  $('vorSkip').onclick = () => { $('vorDlg').hidden = true; freigabeOeffnen(); };
-  $('vorNo').onclick = () => { $('vorDlg').hidden = true; };
-
-  /* ================= Claude ================= */
-  let relBilder = [], abbr = null;
-  async function freigabeOeffnen() {
-    if (!S.merged.length) { FS.toast('Es gibt noch keine Features. Bitte zuerst Zeichnung oder STEP laden.'); return; }
-    if (FS.capBereit) { FS.toast('Verbinde mit Claude …', 12000); await FS.capBereit; }
-    let lim = null; if (FS.cap.sample) { try { lim = await FS.cap.sample.limits(); } catch (e) { lim = null; } }
-    const il = lim && lim.images;
-    FS.toast('Bereite geschwärztes Bild vor …', 60000);
-    relBilder = await claudeBilder(il ? il.maxBytes : null, il ? il.maxCount : 3); $('toast').hidden = true;
-    $('relImgs').innerHTML = ''; relBilder.forEach(b => { const im = new Image(); im.src = URL.createObjectURL(b); im.alt = 'Geschwärzte Zeichnung'; $('relImgs').appendChild(im); });
-    if (!relBilder.length) $('relImgs').innerHTML = '<p class="note">Keine Zeichnung geladen. Es gehen nur die anonymen Daten aus dem STEP.</p>';
-    const d = FS.anonymDaten(S); $('relData').textContent = JSON.stringify(d, null, 1); $('relN').textContent = d.features.length + ' Features';
-    const w = []; if (S.pdf && !S.boxes.some(b => b.aktiv)) w.push('Es ist nichts geschwärzt.'); if (S.pdf && S.pdf.pages.length > relBilder.length) w.push(`Es gehen nur die ersten ${relBilder.length} Seiten mit.`); if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
-    { const vt = Object.values(FS.vorgabenDaten(S)).join(' ').toLowerCase(), tr = $('begriffe').value.split(/[,;]/).map(x => x.trim()).filter(x => x.length > 1 && vt.includes(x.toLowerCase())); if (tr.length) w.push('In deinen Anmerkungen steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.'); }
-    $('relVor').textContent = Object.entries(FS.vorgabenDaten(S)).map(([k, v]) => k + ': ' + v).join('\n');
-    $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
-    $('relOk').checked = false; $('relGo').disabled = $('relPc').disabled = true;
-    $('relGo').textContent = FS.cap.sample ? 'Schnellanalyse hier' : 'Schnellanalyse im Chat';
-    $('relHint').textContent = 'Gesamtablauf: speichert geschwärzte Zeichnung (PDF), anonyme STEP, Excel-Entwurf und Auftrag und öffnet danach einen neuen Claude-Chat, in dem alles zu diesem Bauteil gesammelt wird. Schnellanalyse: ' + (FS.cap.sample ? 'Claude antwortet direkt hier, aber ohne Website und ohne Skills.' : 'nur Zeichnung und kurzer Auftrag in einem neuen Chat, ohne Excel und STEP.');
-    $('relDlg').hidden = false;
-  }
-  let chatText = '';
   const stepName = () => lokal ? 'Bauteil_anonym.step' : 'Bauteil_anonym.step.txt';
-  async function pdfBlob() { const pages = [];               // geschwärzte Zeichnung, alle Seiten, nur Bilder
-    for (const { p, c } of await plattSeiten(Math.max(p0().w, p0().h) / 72 * 220)) { const bl = await FS.canvasBlob(c, 'image/jpeg', 0.9); pages.push({ jpeg: new Uint8Array(await bl.arrayBuffer()), pxW: c.width, pxH: c.height, ptW: p.w, ptH: p.h }); }
-    return FS.pdfAusBildern(pages); }
-  async function dateienSpeichern() {                         // aktueller Stand: Zeichnung immer als PDF, Modell als anonymes STEP
+  const stepBlob = () => new Blob([S.stepAnon.text], { type: 'text/plain' });
+  async function pdfBlob() {                                  // alle Seiten, nur Bilder: unter den Balken bleibt nichts übrig
+    const pages = [];
+    for (const p of S.pdf.pages) { const c = await FS.seitePlatt(p, S.boxes, Math.max(p.w, p.h) / 72 * 220), bl = await FS.canvasBlob(c, 'image/jpeg', 0.9); pages.push({ jpeg: new Uint8Array(await bl.arrayBuffer()), pxW: c.width, pxH: c.height, ptW: p.w, ptH: p.h }); }
+    return FS.pdfAusBildern(pages);
+  }
+  async function dateienSpeichern() {                         // aktueller Stand: Zeichnung als PDF, Modell als STEP ohne Kundendaten
     const n = [];
     if (S.pdf) { FS.toast('Erzeuge geschwärztes PDF …', 60000); if (await FS.speichern('Zeichnung_geschwaerzt.pdf', await pdfBlob())) n.push('Zeichnung_geschwaerzt.pdf'); $('toast').hidden = true; }
-    if (S.stepAnon && await FS.speichern(stepName(), new Blob([S.stepAnon.text], { type: 'text/plain' }))) n.push(stepName());
+    if (S.stepAnon && await FS.speichern(stepName(), stepBlob())) n.push(stepName());
     return n;
   }
   async function dlLos() { $('dlDlg').hidden = true; const n = await dateienSpeichern(); FS.toast(n.length ? 'Gespeichert: ' + n.join(', ') + '.' : 'Es wurde nichts gespeichert.', 7000); }
   function aktuelleDateien() {
     if (!S.pdf && !S.stepAnon) { FS.toast('Es ist noch nichts geladen.'); return; }
-    if (S.pdf && S.stepAnon) { dlLos(); return; }             // beides da: ohne Rückfrage beides laden
+    if (S.pdf && S.stepAnon) { dlLos(); return; }
     $('dlDlgT').textContent = S.pdf ? 'Es wird nur die Zeichnung heruntergeladen' : 'Es wird nur das STEP-Modell heruntergeladen';
-    $('dlDlgP').textContent = S.pdf ? 'Es ist kein 3D-Modell geladen. Heruntergeladen wird deshalb nur die geschwärzte Zeichnung als PDF. Für die Analyse fehlen dann Anzahl und Tiefen aus dem STEP.' : 'Es ist keine Zeichnung geladen. Heruntergeladen wird deshalb nur das anonymisierte STEP-Modell. Für die Analyse fehlen dann Passungen, Gewinde und Toleranzen aus der Zeichnung.';
+    $('dlDlgP').textContent = S.pdf ? 'Es ist kein 3D-Modell geladen. Heruntergeladen wird deshalb nur die geschwärzte Zeichnung als PDF. Claude fehlen dann Anzahl und Tiefen aus dem STEP.' : 'Es ist keine Zeichnung geladen. Heruntergeladen wird deshalb nur das STEP-Modell ohne Kundendaten. Claude fehlen dann Passungen, Gewinde und Toleranzen aus der Zeichnung.';
     $('dlDlg').hidden = false; $('dlOk').focus();
   }
-  async function chatBereit(auftrag, mitStep, mitExcel) {       // Dateien speichern, Auftrag kopieren, Fenster mit Link zum neuen Chat zeigen
-    const namen = [];
-    if (S.pdf && await FS.speichern('Zeichnung_geschwaerzt.pdf', await pdfBlob())) namen.push('Zeichnung_geschwaerzt.pdf');   // Zeichnung immer als PDF
-    if (mitStep && S.stepAnon && await FS.speichern(stepName(), new Blob([S.stepAnon.text], { type: 'text/plain' }))) namen.push(stepName());
-    if (mitExcel && S.plan) { const n = 'Projekt_Werkzeugliste_Entwurf.xlsx'; if (await FS.speichern(n, FS.projektExcel(S))) namen.push(n); }
+
+  /* ================= Angaben für Claude ================= */
+  const WS = [{ k: 'werkstoff', l: 'Werkstoff', ph: 'z. B. 42CrMo4 oder 1.7225' }, { k: 'zustand', l: 'Zustand / Härte', ph: 'z. B. vergütet, 311 HB' }];
+  const feld = (f, pre) => { const v = FS.vorgabeWert(S, f.k), id = pre + f.k;
+    const ein = f.o ? `<select id="${id}" data-k="${f.k}"><option value="">offen, Claude entscheidet</option>${f.o.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      : f.lang ? `<textarea id="${id}" data-k="${f.k}" placeholder="${esc(f.ph || '')}">${esc(v)}</textarea>` : `<input type="text" id="${id}" data-k="${f.k}" value="${esc(v)}" placeholder="${esc(f.ph || '')}" autocomplete="off">`;
+    return `<label class="f${f.breit ? ' breit' : ''}">${esc(f.l)}${ein}</label>`; };
+  const vSetzen = (k, v) => { v = v.trim(); if (k === 'werkstoff') { setMat(v, S.zustand); store.set('mat', v); } else if (k === 'zustand') { S.zustand = v; $('matZ').value = v; } else S.vorgaben[k] = v; };
+  function vgZeigen() {                                       // Werte in die Felder schreiben, ohne das Feld mit dem Cursor anzufassen
+    FS.VORGABEN.forEach(f => { const el = $('vg_' + f.k), v = FS.vorgabeWert(S, f.k); if (el !== document.activeElement && el.value.trim() !== v) el.value = v; el.classList.toggle('da', !!v); });
+    const n = FS.vorgabenFehlt(S).length;
+    $('vgInfo').textContent = (n ? 'Bei der Übergabe frage ich einmal nach dem, was fehlt. Den Rest entscheidet Claude.' : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.';
+  }
+  function claudeStart() {
+    if (!S.pdf && !S.stepAnon) { FS.toast('Bitte zuerst eine Zeichnung oder ein STEP hochladen.'); schritt(1); return; }
+    const fehlt = (S.werkstoff ? [] : WS).concat(FS.vorgabenFehlt(S)); if (!fehlt.length) { freigabeOeffnen(); return; }
+    $('vorFelder').innerHTML = fehlt.map(f => feld(f, 'vd_')).join(''); $('vorDlg').hidden = false;
+    const erst = $('vorFelder').querySelector('select,input'); if (erst) erst.focus();
+  }
+  $('vgFelder').innerHTML = FS.VORGABEN.map(f => feld(f, 'vg_')).join('');
+  $('vgFelder').addEventListener('input', e => { const k = e.target.dataset.k; if (k) { vSetzen(k, e.target.value); listen(); } });
+  $('vorOk').onclick = () => { $('vorFelder').querySelectorAll('[data-k]').forEach(el => { if (el.value.trim()) vSetzen(el.dataset.k, el.value); }); $('vorDlg').hidden = true; listen(); freigabeOeffnen(); };
+  $('vorSkip').onclick = () => { $('vorDlg').hidden = true; freigabeOeffnen(); };
+  $('vorNo').onclick = () => { $('vorDlg').hidden = true; };
+
+  /* ================= Freigabe und Übergabe in den eigenen Chat ================= */
+  async function freigabeOeffnen() {
+    const box = $('relImgs'); box.innerHTML = '';
+    if (S.pdf) {
+      FS.toast('Bereite die geschwärzten Seiten vor …', 60000);
+      for (const p of S.pdf.pages) {
+        const bl = await FS.canvasBlob(await FS.seitePlatt(p, S.boxes, 1500), 'image/jpeg', 0.82), n = aktivAuf(p.nr), fig = document.createElement('figure');
+        const im = new Image(); im.src = URL.createObjectURL(bl); im.alt = 'Geschwärzte Zeichnung, Seite ' + p.nr;
+        const cap = document.createElement('figcaption'); cap.textContent = `Seite ${p.nr} von ${S.pdf.pages.length} · ${n ? stellen(n) + ' geschwärzt' : 'nichts geschwärzt'}`; if (!n) cap.className = 'leer';
+        fig.append(cap, im); box.appendChild(fig);
+      }
+      $('toast').hidden = true;
+    } else box.innerHTML = '<p class="note">Keine Zeichnung geladen. Übergeben wird nur das STEP ohne Kundendaten.</p>';
+    $('relStep').textContent = S.stepAnon ? `STEP ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt, Geometrie unverändert.` : 'Kein STEP geladen. Übergeben wird nur die Zeichnung.';
+    const ang = Object.assign({ Werkstoff: S.werkstoff ? S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO ' + S.iso : '') : 'nicht angegeben' }, FS.vorgabenDaten(S));
+    $('relVor').textContent = Object.entries(ang).map(([k, v]) => k + ': ' + v).join('\n');
+    $('relData').textContent = FS.gesamtAuftrag(S);
+    const w = [], ohne = S.pdf ? S.pdf.pages.filter(p => !aktivAuf(p.nr)).map(p => p.nr) : [];
+    if (ohne.length) w.push(S.pdf.pages.length === 1 ? 'Es ist nichts geschwärzt.' : `Auf Seite ${ohne.join(', ')} ist nichts geschwärzt.`);
+    if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
+    { const vt = Object.values(ang).join(' ').toLowerCase(), tr = $('begriffe').value.split(/[,;]/).map(x => x.trim()).filter(x => x.length > 1 && vt.includes(x.toLowerCase())); if (tr.length) w.push('In deinen Angaben steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.'); }
+    $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
+    $('relOkT').textContent = S.pdf ? (S.pdf.pages.length > 1 ? `Ich habe alle ${S.pdf.pages.length} Seiten geprüft. Es sind keine Kundendaten mehr zu sehen.` : 'Ich habe die Zeichnung geprüft. Es sind keine Kundendaten mehr zu sehen.') : 'Ich habe die Angaben geprüft. Es stehen keine Kundendaten darin.';
+    $('relOk').checked = false; $('relPc').disabled = true; $('relDlg').hidden = false; $('relDlg').querySelector('.dlg').scrollTop = 0;
+  }
+  let chatText = '';
+  async function uebergeben() {                               // Dateien speichern, Auftrag kopieren, Fenster mit Link zum neuen Chat zeigen
+    $('relDlg').hidden = true;
+    const auftrag = FS.gesamtAuftrag(S), namen = await dateienSpeichern();
     if (await FS.speichern('Auftrag_Claude.txt', new Blob([auftrag], { type: 'text/plain' }))) namen.push('Auftrag_Claude.txt');
     chatText = auftrag; const ok = await FS.kopieren(auftrag);
     $('chatFiles').textContent = namen.join(', ') || 'keine Datei gespeichert, bitte den Auftrag mit Strg+V einfügen';
     $('chatLink').href = FS.chatUrl(FS.chatStart(S, namen.length ? namen : ['der Auftrag als Text']));
-    S.gesendet = true; $('manuell').open = true; listen(); $('chatDlg').hidden = false; $('chatLink').focus();
+    S.uebergeben = true; listen(); $('chatDlg').hidden = false; $('chatLink').focus();
     if (!ok) FS.toast('Kopieren in die Zwischenablage hat nicht geklappt. Der Auftrag liegt als Auftrag_Claude.txt bei den Dateien.', 8000);
-  }
-  async function gesamt() { $('relDlg').hidden = true; await chatBereit(FS.gesamtAuftrag(S, relBilder.length > 0, !!S.stepAnon), true, true); }
-  async function senden() {
-    $('relDlg').hidden = true;
-    if (!FS.cap.sample) { await chatBereit(FS.claudeAuftrag(S, relBilder.length > 0), false, false); return; }   // lokale Datei: Übergabe an einen neuen Chat
-    const run = $('claudeRun'); run.hidden = false; run.className = 'note';
-    run.innerHTML = '<span class="spin"></span><span id="runT">Warte auf deine Freigabe und auf Claude. Das dauert meist ein bis zwei Minuten.</span> <button class="btn sm" id="runStop">Abbrechen</button>';
-    abbr = new AbortController(); $('runStop').onclick = () => abbr.abort(); $('claudeBtn').disabled = true;
-    try {
-      const opt = { model: 'claude-opus-5-5', effort: 'high', modelTier: 'complex', signal: abbr.signal, cache: false, onText: ({ text }) => { const t = $('runT'); if (t) t.textContent = `Claude schreibt den Ablauf … (${text.length} Zeichen)`; } };
-      if (relBilder.length) opt.images = relBilder;
-      const j = await FS.cap.sample.json(FS.claudeAuftrag(S, relBilder.length > 0), opt);
-      S.gesendet = true; uebernehmen(j);
-      await gegenClaude(run); run.hidden = run.className === 'note';
-    } catch (e) {
-      const code = e && e.code, T = { not_granted: 'Du hast die Freigabe für Claude abgelehnt. Es wurde nichts gesendet.', cancelled: 'Abgebrochen.', rate_limited: 'Gerade zu viele Anfragen. Bitte in einer Minute noch einmal versuchen.', images_unavailable: 'In dieser Ansicht können keine Bilder gesendet werden. Nutze den Weg über den Chat weiter unten.', image_rejected: 'Das Bild wurde nicht angenommen. Nutze den Weg über den Chat weiter unten.', prompt_too_large: 'Die Feature-Liste ist zu groß für eine Anfrage.', invalid_json: 'Claude hat geantwortet, aber nicht im erwarteten Format. Die Antwort steht unten im Textfeld, du kannst sie prüfen und übernehmen.' };
-      if (code !== 'not_granted' && code !== 'cancelled') S.gesendet = true;
-      if (code === 'invalid_json' && e.text) { $('mAntwort').value = e.text; $('manuell').open = true; }
-      run.className = 'note warn'; run.textContent = T[code] || ('Das hat nicht geklappt: ' + ((e && e.message) || 'unbekannter Fehler'));
-    }
-    $('claudeBtn').disabled = false; listen();
-  }
-  async function gegenClaude(run) {                           // zweiter Auftrag: Liste rückwärts gegen Zeichnung und STEP
-    if (!FS.cap.sample || !S.plan) return;
-    if (!run) { run = $('claudeRun'); run.hidden = false; run.className = 'note'; run.innerHTML = '<span class="spin"></span><span id="runT"></span>'; if (!relBilder.length) relBilder = await claudeBilder(900000, 3); }
-    const t = $('runT'); if (t) t.textContent = 'Ablauf steht. Claude prüft die Liste jetzt rückwärts gegen Zeichnung und STEP …';
-    try {
-      const opt = { model: 'claude-opus-5-5', effort: 'high', modelTier: 'complex', cache: false, signal: abbr ? abbr.signal : undefined, onText: ({ text }) => { const x = $('runT'); if (x) x.textContent = `Gegenprüfung läuft … (${text.length} Zeichen)`; } };
-      if (relBilder.length) opt.images = relBilder;
-      S.gegenClaude = FS.gegenAntwort(await FS.cap.sample.json(FS.gegenAuftrag(S, relBilder.length > 0), opt), S); S.gesendet = true;
-      const z = FS.gegenZaehlen(S.gegenClaude.eintraege); FS.toast(z.fehler ? `Gegenprüfung: ${z.fehler} Abweichung(en). Details unter „Ausgabe“.` : 'Gegenprüfung ohne Abweichung.', 7000);
-      run.className = 'note'; run.hidden = true;
-    } catch (e) { run.className = 'note warn'; run.hidden = false; run.textContent = 'Der Ablauf wurde übernommen, aber die Gegenprüfung durch Claude ist nicht durchgelaufen' + (e && e.code === 'cancelled' ? ' (abgebrochen).' : '. Unter „Ausgabe“ kannst du sie wiederholen.'); }
-    listen();
-  }
-  function uebernehmen(j) {
-    const r = FS.claudeAntwort(j); S.gegenClaude = null; S.planClaude = r.plan; S.plan = r.plan; S.pruefung = r.pruefung; S.zusammenfassung = r.zusammenfassung; S.annahmen = r.annahmen;
-    listen(); FS.toast(`Ablauf übernommen: ${r.plan.werkzeuge.length} Werkzeuggruppen, ${r.plan.arbeitsplan.length} Arbeitsschritte.`);
   }
 
   /* ================= Ereignisse ================= */
-  function schritt(n) { S.schritt = n; if (n === 2 || n === 3) { if (S.pdf) S.ansicht = 'pdf'; } listen(); zeichne(); }
+  function schritt(n) { S.schritt = n; if (n === 2 && S.pdf) S.ansicht = 'pdf'; listen(); zeichne(); }
   document.querySelectorAll('.steps button').forEach(b => b.addEventListener('click', () => schritt(+b.dataset.step)));
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { schritt(+b.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
-  $('pick').onclick = () => $('file').click(); $('file').onchange = e => { dateien(e.target.files); e.target.value = ''; };
-  $('bsp').onclick = () => beispielLaden();
+  $('pick').onclick = () => $('file').click(); $('bsp').onclick = () => beispielLaden();
   $('upPdf').onclick = () => $('filePdf').click(); $('upStep').onclick = () => $('fileStep').click();
-  ['filePdf', 'fileStep'].forEach(i => { $(i).onchange = e => { dateien(e.target.files); e.target.value = ''; }; });
+  ['file', 'filePdf', 'fileStep'].forEach(i => { $(i).onchange = e => { dateien(e.target.files); e.target.value = ''; }; });
+  $('files').addEventListener('click', e => { const x = e.target.closest('.x'); if (!x) return; if (x.dataset.s) { S.step = null; S.stepAnon = null; S.stepName = ''; S.ansicht = 'pdf'; neuerStand(); } else zeichnungWeg(+x.dataset.z); infoLesen(); alles(); });
   const drop = $('drop');
   ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); $('upPdf').classList.add('over'); $('upStep').classList.add('over'); }));
   ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.relatedTarget === null) [drop, $('upPdf'), $('upStep')].forEach(x => x.classList.remove('over')); }));
   document.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { schritt(1); dateien(e.dataTransfer.files); } });
-  const matChange = () => { S.werkstoff = $('mat').value.trim(); S.zustand = $('matZ').value.trim(); S.iso = FS.isoGruppe(S.werkstoff) || $('iso').value; $('iso').value = S.iso; store.set('mat', S.werkstoff); matHint(); rechnen(); listen(); };
-  $('mat').onchange = matChange; $('matZ').onchange = () => { S.zustand = $('matZ').value.trim(); listen(); }; $('iso').onchange = () => { S.iso = $('iso').value; matHint(); rechnen(); listen(); }; $('masch').onchange = () => { S.maschine = $('masch').value.trim(); vgZeigen(); };
-  $('dOk').onclick = () => { setMat($('dMat').value.trim(), $('dMatZ').value.trim()); store.set('mat', S.werkstoff); $('matDlg').hidden = true; rechnen(); listen(); };
+  $('mat').onchange = () => { S.werkstoff = $('mat').value.trim(); S.iso = FS.isoGruppe(S.werkstoff) || $('iso').value; $('iso').value = S.iso; store.set('mat', S.werkstoff); matHint(); listen(); };
+  $('matZ').onchange = () => { S.zustand = $('matZ').value.trim(); listen(); }; $('iso').onchange = () => { S.iso = $('iso').value; matHint(); listen(); };
+  $('dOk').onclick = () => { setMat($('dMat').value.trim(), $('dMatZ').value.trim()); store.set('mat', S.werkstoff); $('matDlg').hidden = true; listen(); };
   $('dSkip').onclick = () => { $('matDlg').hidden = true; };
   $('vPdf').onclick = () => { S.ansicht = 'pdf'; zeichne(); }; $('vStep').onclick = () => { S.ansicht = 'step'; zeichne(); };
-  $('pgPrev').onclick = () => { if (S.page > 0) { S.page--; zeichne(); } }; $('pgNext').onclick = () => { if (S.pdf && S.page < S.pdf.pages.length - 1) { S.page++; zeichne(); } };
+  const zuSeite = i => { if (!S.pdf || i < 0 || i >= S.pdf.pages.length) return; S.page = i; S.ansicht = 'pdf'; alles(); };
+  $('pgPrev').onclick = () => zuSeite(S.page - 1); $('pgNext').onclick = () => zuSeite(S.page + 1);
+  $('pgList').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) zuSeite(+b.dataset.p); });
   $('zIn').onclick = () => { S.fit = false; S.zoom = Math.min(6, S.zoom * 1.3); zeichne(); }; $('zOut').onclick = () => { S.fit = false; S.zoom = Math.max(0.15, S.zoom / 1.3); zeichne(); }; $('zFit').onclick = () => { S.fit = true; zeichne(); };
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(zeichne, 150); });
   $('bFeld').onclick = () => { if (S.pdf) schriftfeld(); };
-  $('bAuto').onclick = () => { if (!S.pdf) return; store.set('begriffe', $('begriffe').value); autoBoxen(); rechnen(); alles(); };
+  $('bAuto').onclick = () => { if (!S.pdf) return; store.set('begriffe', $('begriffe').value); autoBoxen(S.pdf.pages); geaendert(); alles(); };
   $('begriffe').onchange = () => $('bAuto').click();
-  $('bKeine').onclick = () => { S.boxes.forEach(b => { b.aktiv = false; }); rechnen(); alles(); };
+  $('bKeine').onclick = () => { S.boxes.forEach(b => { b.aktiv = false; }); geaendert(); alles(); };
   $('blist').addEventListener('click', e => {
     const li = e.target.closest('li[data-id]'); if (!li) return; const b = S.boxes.find(x => x.id === +li.dataset.id); if (!b) return;
-    if (e.target.matches('input')) b.aktiv = e.target.checked; else if (e.target.matches('.x')) S.boxes.splice(S.boxes.indexOf(b), 1); else { S.selBox = b.id; if (S.pdf && S.page !== b.page - 1) S.page = b.page - 1; }
-    rechnen(); alles();
+    if (e.target.matches('input')) { b.aktiv = e.target.checked; geaendert(); } else if (e.target.matches('.x')) { S.boxes.splice(S.boxes.indexOf(b), 1); geaendert(); } else { S.selBox = b.id; if (S.pdf && S.page !== b.page - 1) S.page = b.page - 1; S.ansicht = 'pdf'; }
+    alles();
   });
-  $('ftab').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; const m = S.merged[+tr.dataset.i]; S.selRow = +tr.dataset.i; S.selFeat = m.zid && m.zid.length ? m.zid : null;
-    if (S.selFeat && S.pdf) { const z = S.zfeats.find(x => x.id === S.selFeat[0]); if (z) { S.page = z.seite - 1; S.ansicht = 'pdf'; } } else if (m.inS && !m.inZ) { S.selFeat = ['-']; S.ansicht = S.pdf ? S.ansicht : 'step'; }
-    alles(); });
-  $('xPdf').onclick = pdfSpeichern; $('xPng').onclick = pngSpeichern;
-  $('xStep').onclick = async () => { if (await FS.speichern('Bauteil_anonym.step.txt'.replace('.txt', lokal ? '' : '.txt'), new Blob([S.stepAnon.text], { type: 'text/plain' }))) FS.toast(lokal ? 'Anonyme STEP gespeichert.' : 'Gespeichert als .step.txt. Die Endung .txt nach dem Speichern entfernen.', 7000); };
-  $('xFeat').onclick = async () => { if (await FS.speichern('Feature-Liste.xlsx', FS.xlsx([{ name: 'Features', cols: [9, 16, 46, 6, 9, 8, 16, 11, 14, 10, 7, 60], freeze: 1, rows: featRows() }]))) FS.toast('Feature-Liste gespeichert.'); };
-  $('xCsv').onclick = async () => { if (await FS.speichern('Feature-Liste.csv', FS.csv(featRows()))) FS.toast('CSV gespeichert.'); };
-  $('xXlsx').onclick = async () => { if (await FS.speichern('Projekt_Werkzeugliste_Entwurf.xlsx', FS.projektExcel(S))) FS.toast('Projekt-Excel gespeichert.'); };
+  $('xPdf').onclick = async () => { FS.toast('Erzeuge geschwärztes PDF …', 60000); const bl = await pdfBlob(); $('toast').hidden = true; if (await FS.speichern('Zeichnung_geschwaerzt.pdf', bl)) FS.toast('Gespeichert. Das PDF enthält nur noch Bilder, keinen Text.'); };
+  $('xPng').onclick = async () => { const c = await FS.seitePlatt(p0(), S.boxes, Math.max(p0().w, p0().h) / 72 * 200); if (await FS.speichern(`Zeichnung_geschwaerzt_S${S.page + 1}.png`, await FS.canvasBlob(c, 'image/png'))) FS.toast('PNG gespeichert.'); };
+  $('xStep').onclick = async () => { if (await FS.speichern(stepName(), stepBlob())) FS.toast(lokal ? 'STEP ohne Kundendaten gespeichert.' : 'Gespeichert als .step.txt. Claude liest die Datei so, wie sie ist.', 7000); };
   $('claudeBtn').onclick = claudeStart;
-  $('relOk').onchange = () => { $('relGo').disabled = $('relPc').disabled = !$('relOk').checked; };
-  $('relPc').onclick = gesamt;
-  $('chatNo').onclick = () => { $('chatDlg').hidden = true; }; $('chatLink').addEventListener('click', () => { setTimeout(() => { $('chatDlg').hidden = true; }, 400); });
-  $('dlAkt').onclick = aktuelleDateien; $('chatDl').onclick = aktuelleDateien;
+  $('relOk').onchange = () => { $('relPc').disabled = !$('relOk').checked; };
+  $('relPc').onclick = uebergeben; $('relNo').onclick = () => { $('relDlg').hidden = true; };
+  $('chatNo').onclick = () => { $('chatDlg').hidden = true; };
+  $('chatLink').addEventListener('click', () => { setTimeout(() => { $('chatDlg').hidden = true; schritt(4); window.scrollTo({ top: 0 }); }, 400); });
+  $('dlAkt').onclick = aktuelleDateien; $('chatDl').onclick = dlLos;
   $('dlOk').onclick = dlLos; $('dlNo').onclick = () => { $('dlDlg').hidden = true; };
   $('chatCopy').onclick = async () => { FS.toast(await FS.kopieren(chatText) ? 'Auftrag kopiert.' : 'Kopieren hat nicht geklappt. Bitte Auftrag_Claude.txt anhängen.'); };
-  $('relNo').onclick = () => { $('relDlg').hidden = true; }; $('relGo').onclick = senden;
-  $('mBild').onclick = async () => { if (!S.pdf) { FS.toast('Keine Zeichnung geladen.'); return; } const b = await claudeBilder(null, 3); for (let i = 0; i < b.length; i++) await FS.speichern(`Zeichnung_geschwaerzt_S${i + 1}.jpg`, b[i]); };
-  $('mAuftrag').onclick = async () => { FS.toast(await FS.kopieren(FS.claudeAuftrag(S, !!S.pdf)) ? 'Auftrag kopiert. Im Claude-Chat einfügen und das geschwärzte Bild anhängen.' : 'Kopieren hat nicht geklappt.'); };
-  $('gRun').onclick = async () => { if (!S.gesendet) { FS.toast('Bitte zuerst unter „Claude“ die Freigabe erteilen.'); schritt(4); return; } abbr = new AbortController(); schritt(4); await gegenClaude(); schritt(5); };
-  $('gAuftrag').onclick = async () => { FS.toast(await FS.kopieren(FS.gegenAuftrag(S, !!S.pdf)) ? 'Prüfauftrag kopiert. Im Claude-Chat mit dem geschwärzten Bild einfügen.' : 'Kopieren hat nicht geklappt.'); };
-  $('gUeber').onclick = () => { try { S.gegenClaude = FS.gegenAntwort($('gAntwort').value, S); listen(); FS.toast('Gegenprüfung übernommen.'); } catch (e) { FS.toast(e.message, 6000); } };
-  $('mUeber').onclick = () => { try { uebernehmen($('mAntwort').value); } catch (e) { FS.toast(e.message, 6000); } };
-  const gpsDa = () => !!S.gpsBenutzt || !!(S.plan && S.plan.werkzeuge.some(w => w.gps && w.gps.vc != null));
   const kopiert = async (text, ok) => { FS.toast(await FS.kopieren(text) ? ok : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
-  $('gpsBtn').onclick = async () => { S.gpsBenutzt = true; listen(); await kopiert(FS.gpsAuftrag(S), 'GPS-Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.'); };
+  const ZIEL = ' In den Chat zu diesem Bauteil einfügen.';
+  $('gpsBtn').onclick = async () => { const t = FS.gpsAuftrag(S); S.gpsBenutzt = true; listen(); await kopiert(t, 'GPS-Auftrag kopiert.' + ZIEL); };
   ['kdKunde', 'kdTeil', 'kdZng', 'kdProj'].forEach(i => { $(i).oninput = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); }; }); $('kdMit').onchange = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); };
   $('kdCopy').onclick = async () => { FS.toast(await FS.kopieren($('kdListe').textContent) ? 'Liste kopiert.' : 'Kopieren hat nicht geklappt.'); };
-  const cvStart = () => kopiert(FS.cutviewAuftrag(S), 'CutView-Auftrag kopiert. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.');
-  $('cvBtn').onclick = () => { if (gpsDa()) cvStart(); else { $('cvDlg').hidden = false; $('cvMit').focus(); } };
+  $('pptBtn').onclick = () => { kdLesen(); kopiert(FS.pptAuftrag(S), (S.kd.mit ? 'PPT-Auftrag mit Kundendaten kopiert.' : 'PPT-Auftrag ohne Kundendaten kopiert.') + ZIEL); };
+  const cvStart = () => kopiert(FS.cutviewAuftrag(S), 'CutView-Auftrag kopiert.' + ZIEL);
+  $('cvBtn').onclick = () => { if (S.gpsBenutzt) cvStart(); else { $('cvDlg').hidden = false; $('cvMit').focus(); } };
   $('cvNo').onclick = () => { $('cvDlg').hidden = true; };
   $('cvNur').onclick = () => { $('cvDlg').hidden = true; cvStart(); };
-  $('cvMit').onclick = async () => { $('cvDlg').hidden = true; S.gpsBenutzt = true; listen(); await kopiert(FS.gpsAuftrag(S) + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView. Am Windows-PC bei Claude einfügen und die Projekt-Excel anhängen.'); };
-  $('pptBtn').onclick = async () => { kdLesen(); FS.toast(await FS.kopieren(FS.pptAuftrag(S)) ? (S.kd.mit ? 'Auftrag mit Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.' : 'Auftrag ohne Kundendaten kopiert. Am Windows-PC bei Claude einfügen, Excel und geschwärztes PDF anhängen.') : 'Kopieren hat nicht geklappt. Den Text unter „Auftrag ansehen“ markieren.', 7000); };
-  $('gpsLoad').onclick = () => { try { const r = FS.gpsEinlesen($('gpsIn').value, S.plan.werkzeuge); $('gpsMsg').textContent = `${r.n} Pos. übernommen` + (r.fehlt.length ? `, unbekannt: ${r.fehlt.join(', ')}` : ''); listen(); } catch (e) { $('gpsMsg').textContent = e.message; } };
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('matDlg').hidden = true; $('relDlg').hidden = true; $('cvDlg').hidden = true; $('vorDlg').hidden = true; $('chatDlg').hidden = true; $('dlDlg').hidden = true; } if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; rechnen(); alles(); } } });
+  $('cvMit').onclick = async () => { $('cvDlg').hidden = true; const g = FS.gpsAuftrag(S); S.gpsBenutzt = true; listen(); await kopiert(g + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView.' + ZIEL); };
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') ['matDlg', 'relDlg', 'cvDlg', 'vorDlg', 'chatDlg', 'dlDlg'].forEach(i => { $(i).hidden = true; });
+    if ((e.key === 'Delete' || e.key === 'Backspace') && S.schritt === 2 && S.selBox && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = S.boxes.findIndex(b => b.id === S.selBox); if (i >= 0) { S.boxes.splice(i, 1); S.selBox = null; geaendert(); alles(); } }
+  });
 
   /* ================= Start ================= */
   $('begriffe').value = store.get('begriffe');
   $('ver').textContent = lokal ? 'lokale Datei' : '';
-  if (!lokal) FS.capBereit = Promise.all([window.claude.use('sample').then(s => { FS.cap.sample = s; }), window.claude.use('downloads').then(d => { FS.cap.downloads = d; })]).catch(() => {});
-  rechnen(); alles();
+  if (!lokal) FS.capBereit = window.claude.use('downloads').then(d => { FS.cap.downloads = d; }).catch(() => {});
+  alles();
 })();

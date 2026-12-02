@@ -8,11 +8,10 @@
   </header>
 
   <nav class="steps" role="tablist" aria-label="Schritte">
-    <button role="tab" data-step="1" id="tab1"><span class="no">1</span><span>Laden<small>PDF, STEP, Werkstoff</small></span></button>
-    <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span>Schwärzen<small id="tab2s">Kundendaten</small></span></button>
-    <button role="tab" data-step="3" id="tab3"><span class="no">3</span><span>Features<small id="tab3s">Bohrungen, Gewinde …</small></span></button>
-    <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Claude<small id="tab4s">Gesamten Prozess analysieren</small></span></button>
-    <button role="tab" data-step="5" id="tab5"><span class="no">5</span><span>Ausgabe<small>Excel, GPS, CutView, PPT</small></span></button>
+    <button role="tab" data-step="1" id="tab1"><span class="no">1</span><span>Hochladen<small id="tab1s">Zeichnung und STEP</small></span></button>
+    <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span>Schwärzen<small id="tab2s">Kundendaten entfernen</small></span></button>
+    <button role="tab" data-step="3" id="tab3"><span class="no">3</span><span>An Claude<small id="tab3s">Angaben und Übergabe</small></span></button>
+    <button role="tab" data-step="4" id="tab4"><span class="no">4</span><span>Danach<small id="tab4s">PPT, GPS oder CutView</small></span></button>
   </nav>
 
   <main class="work">
@@ -29,9 +28,9 @@
         <div class="sheet" id="sheet"><canvas id="cv"></canvas><canvas id="ov"></canvas></div>
       </div>
       <div class="leer" id="leer" hidden>
-        <button class="up" id="upPdf" type="button"><span class="ext">PDF</span><b>PDF hier hochladen</b><span class="muted">Bauteilzeichnung hineinziehen oder klicken</span></button>
+        <button class="up" id="upPdf" type="button"><span class="ext">PDF</span><b>Zeichnung hier hochladen</b><span class="muted">PDF hineinziehen oder klicken</span><span class="muted fmt">Auch mehrseitig, mehrere PDFs oder Bilder (PNG, JPG).</span></button>
         <button class="up" id="upStep" type="button"><span class="ext">STEP</span><b>STEP oder STP hier hochladen</b><span class="muted">3D-Modell hineinziehen oder klicken</span><span class="muted fmt">Nur STEP (.step, .stp). Andere CAD-Formate bitte als STEP exportieren.</span></button>
-        <input type="file" id="filePdf" accept=".pdf,application/pdf" hidden>
+        <input type="file" id="filePdf" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
         <input type="file" id="fileStep" accept=".step,.stp,.p21" hidden>
       </div>
       <canvas id="c3d" hidden></canvas>
@@ -45,32 +44,20 @@
           <b>Zeichnung (PDF) und Modell (STEP/STP) hierher ziehen</b>
           <span class="muted">Die Dateien werden nur in diesem Browserfenster gelesen.</span>
           <div class="row"><button class="btn pri" id="pick">Dateien wählen</button><button class="btn" id="bsp">Beispiel laden</button></div>
-          <input type="file" id="file" accept=".pdf,.step,.stp,.p21,application/pdf" multiple hidden>
+          <input type="file" id="file" accept=".pdf,.step,.stp,.p21,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
         </div>
         <ul class="files" id="files"></ul>
+        <p class="muted">Zeichnungen dürfen mehrere Seiten haben. Mehrere PDFs oder Bilder (PNG, JPG) werden hintereinander gehängt. Jede Seite wird einzeln geschwärzt.</p>
         <details id="fmt">
           <summary>Welche 3D-Formate gehen?</summary>
           <ul class="chk" style="margin-top:6px">
-            <li><b>STEP (.step, .stp)</b> wird gelesen. Das ist exakte Geometrie, daraus kommen Durchmesser, Tiefen und Anzahl.</li>
-            <li><b>IGES (.igs, .iges)</b> hätte ebenfalls exakte Geometrie, ist hier aber noch nicht eingebaut. Bitte als STEP exportieren.</li>
-            <li><b>STL, OBJ, 3MF</b> sind nur Dreiecksnetze. Daraus ließen sich Maße nur ungefähr schätzen, deshalb werden sie nicht gelesen.</li>
+            <li><b>STEP (.step, .stp)</b> wird gelesen. Kopfdaten und Namen werden entfernt, die Geometrie bleibt.</li>
+            <li><b>IGES (.igs, .iges)</b> ist hier noch nicht eingebaut. Bitte als STEP exportieren.</li>
+            <li><b>STL, OBJ, 3MF</b> sind nur Dreiecksnetze ohne exakte Maße. Sie werden nicht gelesen.</li>
             <li><b>3D-PDF</b> enthält die Maße im 3D-Modell statt als Text. Am PC in Acrobat lesen (Skill 3d-pdf-acrobat-lesen).</li>
             <li><b>SolidWorks, Inventor, CATIA, Parasolid</b> und andere native CAD-Dateien im CAD-System als STEP exportieren.</li>
           </ul>
         </details>
-        <div class="grp">
-          <h3>Werkstoff</h3>
-          <div class="row">
-            <label class="f">Werkstoff<input type="text" id="mat" list="matList" placeholder="z. B. 42CrMo4 oder 1.7225" autocomplete="off"></label>
-            <label class="f">Zustand / Härte<input type="text" id="matZ" placeholder="z. B. vergütet, 311 HB" autocomplete="off"></label>
-          </div>
-          <div class="row">
-            <label class="f" style="flex:0 1 130px">ISO-Gruppe<select id="iso"><option value="">offen</option><option>P</option><option>M</option><option>K</option><option>N</option><option>S</option><option>H</option></select></label>
-            <label class="f">Maschine (optional)<input type="text" id="masch" placeholder="z. B. 5-Achs-BAZ, HSK-A63" autocomplete="off"></label>
-          </div>
-          <datalist id="matList"><option value="C45 (1.0503)"><option value="42CrMo4 (1.7225)"><option value="16MnCr5 (1.7131)"><option value="S355J2 (1.0577)"><option value="1.1730 (C45U)"><option value="1.2312 (40CrMnMoS8-6)"><option value="X5CrNi18-10 (1.4301)"><option value="X2CrNiMo17-12-2 (1.4404)"><option value="EN-GJL-250"><option value="EN-GJS-400-15"><option value="AlZnMgCu1.5 (3.4365, 7075)"><option value="AlMgSi1 (3.2315, 6082)"><option value="TiAl6V4 (3.7165)"><option value="Inconel 718 (2.4668)"></datalist>
-          <p class="muted" id="matHint"></p>
-        </div>
         <button class="btn pri" data-go="2">Weiter zum Schwärzen</button>
       </div>
 
@@ -80,6 +67,7 @@
           <h2>Kundendaten schwärzen</h2>
           <p class="muted">Vorschläge kommen aus dem Text der Zeichnung. Logos, Stempel und alles Übersehene ziehst du mit der Maus als Rechteck auf.</p>
           <div class="sum" id="bSum"></div>
+          <div class="pgs" id="pgList" hidden></div>
         </div>
         <label class="f">Diese Begriffe immer schwärzen (Komma getrennt)<input type="text" id="begriffe" placeholder="Kundenname, Projektname …" autocomplete="off"></label>
         <div class="row"><button class="btn sm" id="bFeld">Ganzes Schriftfeld schwärzen</button><button class="btn sm" id="bAuto">Vorschläge neu suchen</button><button class="btn sm" id="bKeine">Alle aus</button></div>
@@ -89,99 +77,62 @@
           <dl class="kv" id="stepAnon"></dl>
           <p class="muted" id="stepAnonN"></p>
         </div>
-        <div class="grp">
-          <h3>Geschwärzt speichern</h3>
-          <p class="muted">Die Seiten werden zu Bildern. Unter den Balken bleibt kein Text und keine Linie erhalten.</p>
-          <div class="row"><button class="btn" id="xPdf">PDF speichern</button><button class="btn" id="xPng">PNG speichern</button><button class="btn" id="xStep">Anonyme STEP speichern</button></div>
-        </div>
-        <button class="btn pri" data-go="3">Weiter zu den Features</button>
+        <details>
+          <summary>Geschwärzte Dateien einzeln speichern</summary>
+          <div class="grp" style="margin-top:8px">
+            <p class="muted">Die Seiten werden zu Bildern. Unter den Balken bleibt kein Text und keine Linie erhalten.</p>
+            <div class="row"><button class="btn sm" id="xPdf">PDF speichern</button><button class="btn sm" id="xPng">Diese Seite als PNG</button><button class="btn sm" id="xStep">STEP ohne Kundendaten</button></div>
+          </div>
+        </details>
+        <button class="btn pri" data-go="3">Weiter zu Claude</button>
       </div>
 
       <!-- 3 -->
       <div class="pane" id="pane3" hidden>
         <div class="grp">
-          <h2>Features aus Zeichnung und Modell</h2>
-          <div class="sum" id="fSum"></div>
-          <p class="muted" id="fInfo"></p>
-        </div>
-        <div class="tw"><table id="ftab"><thead><tr><th>Status</th><th>Feature</th><th>Anz.</th><th>Quelle</th></tr></thead><tbody></tbody></table></div>
-        <div class="row"><button class="btn" id="xFeat">Feature-Liste als Excel</button><button class="btn" id="xCsv">als CSV</button></div>
-        <button class="btn pri" data-go="4">Weiter zu Claude</button>
-      </div>
-
-      <!-- 4 -->
-      <div class="pane" id="pane4" hidden>
-        <div class="grp">
-          <h2>Claude starten</h2>
-          <p>Claude analysiert den gesamten Prozess: Ablauf, Walter-Werkzeuge mit Prüfung auf walter-tools.com, Optimierung, Gegenprüfung gegen Zeichnung und STEP, bei Bedarf Rückfrage beim Sandvik-Claude. Es gehen nur das geschwärzte Bild und anonyme Daten hinaus, und erst nach deiner Freigabe.</p>
+          <h2>An Claude übergeben</h2>
+          <p>Claude bekommt die geschwärzte Zeichnung, das STEP ohne Kundendaten und deine Angaben. Die Features erkennt Claude selbst und arbeitet in einem eigenen Chat bis zur Excel mit dem Ablauf.</p>
+          <ul class="mit" id="mitList"></ul>
         </div>
         <div class="grp">
-          <h3>Vorgaben und Anmerkungen für Claude</h3>
+          <h3>Werkstoff</h3>
+          <div class="row">
+            <label class="f">Werkstoff<input type="text" id="mat" list="matList" placeholder="z. B. 42CrMo4 oder 1.7225" autocomplete="off"></label>
+            <label class="f">Zustand / Härte<input type="text" id="matZ" placeholder="z. B. vergütet, 311 HB" autocomplete="off"></label>
+            <label class="f" style="flex:0 1 110px">ISO-Gruppe<select id="iso"><option value="">offen</option><option>P</option><option>M</option><option>K</option><option>N</option><option>S</option><option>H</option></select></label>
+          </div>
+          <datalist id="matList"><option value="C45 (1.0503)"><option value="42CrMo4 (1.7225)"><option value="16MnCr5 (1.7131)"><option value="S355J2 (1.0577)"><option value="1.1730 (C45U)"><option value="1.2312 (40CrMnMoS8-6)"><option value="X5CrNi18-10 (1.4301)"><option value="X2CrNiMo17-12-2 (1.4404)"><option value="EN-GJL-250"><option value="EN-GJS-400-15"><option value="AlZnMgCu1.5 (3.4365, 7075)"><option value="AlMgSi1 (3.2315, 6082)"><option value="TiAl6V4 (3.7165)"><option value="Inconel 718 (2.4668)"></datalist>
+          <p class="muted" id="matHint"></p>
+        </div>
+        <div class="grp">
+          <h3>Zusätzliche Angaben für Claude</h3>
           <div class="vg" id="vgFelder"></div>
           <p class="muted" id="vgInfo"></p>
         </div>
-        <button class="btn pri big" id="claudeBtn">Claude starten</button>
+        <button class="btn pri big" id="claudeBtn">Prüfen und an Claude übergeben</button>
         <button class="btn big" id="dlAkt">Zeichnung (PDF) und STEP herunterladen</button>
-        <p class="muted">Aktueller Stand: Zeichnung geschwärzt, STEP anonymisiert.</p>
+        <p class="muted" id="claudeMode"></p>
         <ul class="skills">
           <li><b>drehfraes-bearbeitungsplan</b> Ablauf und Werkzeugliste</li>
           <li><b>walter-werkzeug-pruefen</b> Bezeichnungen und SAP auf walter-tools.com</li>
           <li><b>walter-werkzeuge-optimieren</b> Sonder erkennen, Prozess straffen</li>
           <li><b>bearbeitung-gegen-step-pruefen</b> Gegenprüfung</li>
           <li><b>sandvik-fable-onlinehilfe</b> Sandvik-Claude zu Rate ziehen</li>
+          <li><b>walter-projektliste-excel</b> Excel im Aufbau deiner Projektliste</li>
         </ul>
-        <p class="muted" id="claudeMode"></p>
-        <p class="muted">Claude soll mit Opus und Denkaufwand „Hoch“ arbeiten. Die Schnellanalyse hier fordert das selbst an, im neuen Chat wählst du es vor dem Absenden.</p>
-        <div class="note" id="claudeRun" hidden></div>
-        <div class="grp" id="claudeOut" hidden>
-          <h3>Ergebnis</h3>
-          <p id="cSum"></p>
-          <div id="cAnn"></div>
-          <div id="cPruef"></div>
-        </div>
-        <details id="manuell">
-          <summary>Schnellanalyse von Hand im Claude-Chat</summary>
-          <div class="grp" style="margin-top:8px">
-            <ol class="chk"><li>Geschwärztes Bild speichern und den Auftrag kopieren.</li><li>Beides im Claude-Chat einfügen.</li><li>Claudes Antwort (den JSON-Block) hier einfügen.</li></ol>
-            <div class="row"><button class="btn sm" id="mBild">Geschwärztes Bild speichern</button><button class="btn sm" id="mAuftrag">Auftrag kopieren</button></div>
-            <p class="muted">Auch die Antwort vom Gesamtablauf am PC gehört hier hinein.</p>
-            <textarea id="mAntwort" placeholder='Antwort von Claude hier einfügen: {"zusammenfassung": …}'></textarea>
-            <div class="row"><button class="btn sm" id="mUeber">Antwort übernehmen</button></div>
-          </div>
-        </details>
-        <button class="btn" data-go="5">Weiter zur Ausgabe</button>
+        <details><summary>Auftrag ansehen, der an Claude geht</summary><pre id="aufTxt"></pre></details>
+        <button class="btn" data-go="4">Weiter zu „Danach“</button>
       </div>
 
-      <!-- 5 -->
-      <div class="pane" id="pane5" hidden>
+      <!-- 4 -->
+      <div class="pane" id="pane4" hidden>
         <div class="grp">
-          <h2>Werkzeugliste</h2>
-          <p class="muted" id="planSrc"></p>
-        </div>
-        <div class="tw"><table id="ptab"><thead><tr><th>Pos</th><th>SAP Nummer</th><th>Stk.</th><th>Gruppen-Nr.</th><th>Bestellbezeichnung</th><th>Bemerkungen</th></tr></thead><tbody></tbody></table></div>
-        <div class="grp" id="gegenBox" hidden>
-          <h2>Gegenprüfung: Liste gegen Zeichnung und STEP</h2>
-          <div class="sum" id="gSum"></div>
-          <p class="muted" id="gInfo"></p>
-          <ol class="chk gl" id="gList"></ol>
-          <div class="row"><button class="btn sm" id="gRun" hidden>Gegenprüfung durch Claude starten</button></div>
-          <details><summary>Gegenprüfung selbst im Claude-Chat erledigen</summary>
-            <div class="grp" style="margin-top:8px">
-              <div class="row"><button class="btn sm" id="gAuftrag">Prüfauftrag kopieren</button></div>
-              <textarea id="gAntwort" placeholder='Antwort von Claude hier einfügen: {"ergebnis": …}'></textarea>
-              <div class="row"><button class="btn sm" id="gUeber">Prüfergebnis übernehmen</button></div>
-            </div>
-          </details>
-        </div>
-        <button class="btn pri big" id="xXlsx">Projekt-Excel speichern</button>
-        <p class="muted">Tabelle1 im Aufbau deiner Projektliste (Pos., SAP, Stk., Gruppennummer, Name, GPS-Daten), dazu Arbeitsplan, Schnittdaten, Features, Prüfung STEP und das Blatt Gegenprüfung.</p>
-        <hr>
-        <div class="grp">
-          <h2>Übergabe an Claude am Windows-PC</h2>
-          <p class="muted">Die drei Schritte laufen dort über deine Skills. Jeder Knopf kopiert den fertigen Auftrag. Am PC bei Claude einfügen und die Projekt-Excel anhängen.</p>
+          <h2>Wenn die Excel mit dem Ablauf steht</h2>
+          <p>Claude fragt im Chat selbst, womit es weitergeht. Du kannst dort einfach „PPT“, „GPS“ oder „CutView“ antworten. Die Knöpfe hier kopieren den ausführlichen Auftrag dafür, zum Einfügen in denselben Chat.</p>
+          <p class="muted">PPT, Walter GPS und CutView laufen an deinem Windows-PC über deine Skills.</p>
         </div>
         <div class="grp">
-          <button class="akt k-blau" id="pptBtn"><span class="no">1</span><span class="tx"><b>PPT generieren</b><small>Werkzeugplan als Walter-PPT, vorhandene GPS-Werte kommen in die Tabellen.</small></span><span class="pf" aria-hidden="true">›</span></button>
+          <button class="akt k-blau" id="pptBtn"><span class="no">A</span><span class="tx"><b>PPT erstellen</b><small>Werkzeugplan als Walter-PPT, vorhandene GPS-Werte kommen in die Tabellen.</small></span><span class="pf" aria-hidden="true">›</span></button>
           <details id="kdBox"><summary>Kundendaten für die PPT (optional)</summary>
             <div class="grp" style="margin-top:8px">
               <div class="row">
@@ -193,7 +144,7 @@
                 <label class="f">Projekt-Nr.<input type="text" id="kdProj" autocomplete="off"></label>
               </div>
               <p class="muted">Diese Angaben bleiben in diesem Fenster. Sie gehen nie in die Analyse und werden nicht gespeichert.</p>
-              <label class="checkline"><input type="checkbox" id="kdMit"><span>Kundendaten in den PPT-Auftrag schreiben. Dann liest Claude am PC sie mit.</span></label>
+              <label class="checkline"><input type="checkbox" id="kdMit"><span>Kundendaten in den PPT-Auftrag schreiben. Dann liest Claude sie mit.</span></label>
               <div id="kdOhne" class="note">
                 <b>Ohne KI:</b> Claude setzt in der PPT nur Platzhalter. Du ersetzt sie danach selbst in PowerPoint mit Strg+H:
                 <pre id="kdListe" style="margin-top:6px"></pre>
@@ -204,17 +155,14 @@
           <details><summary>Auftrag ansehen</summary><pre id="pptTxt"></pre></details>
         </div>
         <div class="grp">
-          <button class="akt k-gelb" id="gpsBtn"><span class="no">2</span><span class="tx"><b>GPS-Daten in Excel einfügen</b><small>Schnittdaten aus Walter GPS in die Excel und in eine vorhandene PPT.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
-          <details><summary>Auftrag ansehen und GPS-Werte hier einlesen</summary>
-            <pre id="gpsTxt"></pre>
-            <label class="f" style="margin-top:8px">GPS-Ergebnis einlesen (JSON-Block aus Claudes Antwort)<textarea id="gpsIn" placeholder='{"20":{"vc_gps":131,"f_gps":0.252,"vc":130,"f":0.25,"typ":"fn","art":"VHM"}}'></textarea></label>
-            <div class="row" style="margin-top:6px"><button class="btn sm" id="gpsLoad">Werte einlesen</button><span class="muted" id="gpsMsg"></span></div>
-          </details>
+          <button class="akt k-gelb" id="gpsBtn"><span class="no">B</span><span class="tx"><b>GPS-Schnittdaten holen</b><small>Schnittdaten aus Walter GPS in die Excel und in eine vorhandene PPT.</small></span><span class="tag" id="gpsTag">offen</span><span class="pf" aria-hidden="true">›</span></button>
+          <details><summary>Auftrag ansehen</summary><pre id="gpsTxt"></pre></details>
         </div>
         <div class="grp">
-          <button class="akt k-gruen" id="cvBtn"><span class="no">3</span><span class="tx"><b>Ablauf in CutView erstellen</b><small>Werkzeuge, Arbeitsplan und Zeitberechnung in CutView 5.</small></span><span class="pf" aria-hidden="true">›</span></button>
+          <button class="akt k-rot" id="cvBtn"><span class="no">C</span><span class="tx"><b>In CutView eintragen</b><small>Werkzeuge, Arbeitsplan und Zeitberechnung in CutView 5.</small></span><span class="pf" aria-hidden="true">›</span></button>
           <details><summary>Auftrag ansehen</summary><pre id="cvTxt"></pre></details>
         </div>
+        <p class="muted" id="danachInfo"></p>
       </div>
     </aside>
   </main>
@@ -223,7 +171,7 @@
 <div class="modal" id="matDlg" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="matDlgT">
     <h2 id="matDlgT">Welcher Werkstoff ist es?</h2>
-    <p class="muted" id="matDlgHint">Der Werkstoff bestimmt die Werkzeugsorte und später die GPS-Schnittdaten.</p>
+    <p class="muted" id="matDlgHint"></p>
     <div class="row">
       <label class="f">Werkstoff<input type="text" id="dMat" list="matList" autocomplete="off"></label>
       <label class="f">Zustand / Härte<input type="text" id="dMatZ" placeholder="z. B. geglüht, 230 HB" autocomplete="off"></label>
@@ -242,16 +190,17 @@
 </div>
 
 <div class="modal" id="relDlg" hidden>
-  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="relT">
+  <div class="dlg breit" role="dialog" aria-modal="true" aria-labelledby="relT">
     <h2 id="relT">Freigabe: Das geht an Claude</h2>
-    <p class="muted">Bitte prüfen, ob auf dem Bild noch Kundendaten zu sehen sind. Gesendet wird nur, was hier steht.</p>
-    <div id="relImgs" class="grp"></div>
-    <details open><summary>Deine Vorgaben und Anmerkungen</summary><pre id="relVor"></pre></details>
-    <details><summary>Anonyme Daten ansehen (<span id="relN"></span>)</summary><pre id="relData"></pre></details>
+    <p class="muted">Bitte jede Seite prüfen, ob noch Kundendaten zu sehen sind. Übergeben wird nur, was hier steht.</p>
+    <div id="relImgs" class="relpg"></div>
+    <div class="note" id="relStep"></div>
+    <details open><summary>Deine Angaben</summary><pre id="relVor"></pre></details>
+    <details><summary>Ganzen Auftrag ansehen</summary><pre id="relData"></pre></details>
     <div class="note warn" id="relWarn" hidden></div>
-    <label class="checkline"><input type="checkbox" id="relOk"><span>Ich habe das Bild geprüft. Es sind keine Kundendaten mehr zu sehen.</span></label>
-    <p class="muted" id="relHint"></p>
-    <div class="end"><button class="btn" id="relNo">Abbrechen</button><button class="btn" id="relGo" disabled>Schnellanalyse hier</button><button class="btn pri" id="relPc" disabled>Gesamtablauf in neuem Chat starten</button></div>
+    <label class="checkline"><input type="checkbox" id="relOk"><span id="relOkT">Ich habe alle Seiten geprüft. Es sind keine Kundendaten mehr zu sehen.</span></label>
+    <p class="muted">Der Knopf speichert die geschwärzte Zeichnung (PDF), das STEP ohne Kundendaten und den Auftrag, kopiert den Auftrag und zeigt den Link zum neuen Claude-Chat.</p>
+    <div class="end"><button class="btn" id="relNo">Abbrechen</button><button class="btn pri" id="relPc" disabled>Dateien speichern und Chat vorbereiten</button></div>
   </div>
 </div>
 <div class="modal" id="chatDlg" hidden>
@@ -261,13 +210,12 @@
     <ol class="chk">
       <li>„Neuen Chat öffnen“ drücken. Der Starttext steht dort schon im Eingabefeld.</li>
       <li><b>Vor dem Absenden unten im Eingabefeld Modell „Opus“ und Denkaufwand „Hoch“ wählen.</b> Das lässt sich über den Link nicht voreinstellen.</li>
-      <li>Absenden.</li>
-      <li>Claude fragt im Chat nach den Dateien. Dann diese hineinziehen: <span class="mono" id="chatFiles"></span></li>
-      <li>Claudes Antwort (JSON-Block) hier unter „Schnellanalyse von Hand“ einfügen.</li>
-      <li>Später PPT, GPS und CutView aus Schritt 5 in denselben Chat einfügen.</li>
+      <li>Diese Dateien hineinziehen und absenden: <span class="mono" id="chatFiles"></span></li>
+      <li>Claude erkennt die Features selbst und arbeitet bis zur Excel mit dem Ablauf.</li>
+      <li>Danach fragt Claude, ob es mit PPT, GPS oder CutView weitergeht.</li>
     </ol>
-    <p class="muted">Anhängen musst du die Dateien selbst, das kann der Scanner nicht für dich tun. Du kannst sie auch gleich an die erste Nachricht hängen. Ist das Eingabefeld im neuen Chat leer, dort Strg+V drücken.</p>
-    <div class="end"><button class="btn" id="chatNo">Schließen</button><button class="btn" id="chatDl">Zeichnung und STEP noch einmal herunterladen</button><button class="btn" id="chatCopy">Auftrag noch einmal kopieren</button><a class="btn pri" id="chatLink" target="_blank" rel="noopener noreferrer" href="https://claude.ai/new">Neuen Chat öffnen</a></div>
+    <p class="muted">Anhängen musst du die Dateien selbst, das kann der Scanner nicht für dich tun. Ist das Eingabefeld im neuen Chat leer, dort Strg+V drücken.</p>
+    <div class="end"><button class="btn" id="chatNo">Schließen</button><button class="btn" id="chatDl">Dateien noch einmal herunterladen</button><button class="btn" id="chatCopy">Auftrag noch einmal kopieren</button><a class="btn pri" id="chatLink" target="_blank" rel="noopener noreferrer" href="https://claude.ai/new">Neuen Chat öffnen</a></div>
   </div>
 </div>
 <div class="modal" id="dlDlg" hidden>
@@ -280,7 +228,7 @@
 <div class="modal" id="cvDlg" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="cvDlgT">
     <h2 id="cvDlgT">Zuerst die GPS-Schnittdaten holen?</h2>
-    <p class="muted">CutView rechnet die Zeiten aus vc und Vorschub. Bisher sind noch keine GPS-Werte da. Sinnvoll ist deshalb: erst Walter GPS, dann CutView.</p>
+    <p class="muted">CutView rechnet die Zeiten aus vc und Vorschub. Der GPS-Auftrag wurde hier noch nicht kopiert. Sinnvoll ist deshalb: erst Walter GPS, dann CutView.</p>
     <div class="end"><button class="btn" id="cvNo">Abbrechen</button><button class="btn" id="cvNur">Nur CutView, ohne GPS</button><button class="btn pri" id="cvMit">Erst GPS, dann CutView</button></div>
   </div>
 </div>

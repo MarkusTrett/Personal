@@ -34,7 +34,19 @@
     return { doc, pages };
   };
 
+  /* Bild (PNG, JPG …) als Zeichnungsseite: kein Text, Schwärzen nur von Hand. Größe so, als wäre es mit 150 dpi gescannt. */
+  FS.bildLaden = async function (blob) {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Das Bild kann der Browser nicht lesen.')); i.src = URL.createObjectURL(blob); });
+    const k = 72 / 150;
+    return { pages: [{ nr: 1, img, w: img.naturalWidth * k, h: img.naturalHeight * k, items: [], phrasen: [], bilder: [], gescannt: true }] };
+  };
+
   FS.seiteRendern = async function (p, scale, canvas) {
+    if (p.img) {
+      canvas.width = Math.round(p.w * scale); canvas.height = Math.round(p.h * scale);
+      const c = canvas.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, canvas.height); c.imageSmoothingQuality = 'high';
+      c.drawImage(p.img, 0, 0, canvas.width, canvas.height); return canvas;
+    }
     const vp = p.page.getViewport({ scale });
     canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
     const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -46,7 +58,7 @@
 
   /* Seite als Bild mit eingebrannten Balken. Danach gibt es unter dem Balken weder Text noch Linien. */
   FS.seitePlatt = async function (p, boxes, langeSeitePx) {
-    const scale = Math.min(langeSeitePx / Math.max(p.w, p.h), 6), c = document.createElement('canvas');
+    const scale = Math.min(Math.min(langeSeitePx, 6000) / Math.max(p.w, p.h), 6), c = document.createElement('canvas');
     await FS.seiteRendern(p, scale, c);
     const ctx = c.getContext('2d'); ctx.fillStyle = '#000';
     boxes.filter(b => b.aktiv && b.page === p.nr).forEach(b => ctx.fillRect(Math.floor(b.x * scale) - 1, Math.floor(b.y * scale) - 1, Math.ceil(b.w * scale) + 2, Math.ceil(b.h * scale) + 2));

@@ -1,29 +1,34 @@
-/* Layout: Arbeitsplatz wie am Zeichenbrett – links das Blatt, rechts die Schritte 1–5 als Positionsballons. */
 :root {
   --bg: #1f1e1d; --surface: #262624; --surface-2: #30302e; --ink: #f3f1ec; --muted: #b0aea5; --line: #43423e;
-  --accent: #5fb548; --accent-ink: #10140e; --accent-soft: #2a3a24; --band: #1f1e1d; --band-ink: #ffffff;
-  --gruen: #5fb548; --gelb: #fcc300; --blau: #3f9ad6; --rot: #f04a76; --auf-farbe: #141413; --auf-gelb: #141413;
+  --schwarz: #000; --blau: #3f9ad6; --gelb: #fcc300; --rot: #f04a76; --gruen: #5fb548; --auf-farbe: #141413;
+  --logo-blau: #0069ab; --logo-gelb: #fcc300; --logo-rot: #d20a42; --logo-gruen: #3c8326;
+  --accent: var(--blau); --accent-ink: var(--auf-farbe); --accent-soft: #24323c; --band: #000; --band-ink: #ffffff;
   --ok: #5fb548; --warn: #fcc300; --warn-soft: #403715; --bad: #f04a76; --redact: #000; color-scheme: dark;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, "SF Mono", Menlo, monospace;
   --r: 4px;
 }
+/* Die App ist immer dunkel (warmes Dunkelgrau), deshalb in beiden Themen dieselben Werte. */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #1f1e1d; --surface: #262624; --surface-2: #30302e; --ink: #f3f1ec; --muted: #b0aea5; --line: #43423e;
-  --accent: #5fb548; --accent-ink: #10140e; --accent-soft: #2a3a24; --band: #1f1e1d; --band-ink: #ffffff;
-  --gruen: #5fb548; --gelb: #fcc300; --blau: #3f9ad6; --rot: #f04a76; --auf-farbe: #141413; --auf-gelb: #141413;
+  --schwarz: #000; --blau: #3f9ad6; --gelb: #fcc300; --rot: #f04a76; --gruen: #5fb548; --auf-farbe: #141413;
+  --logo-blau: #0069ab; --logo-gelb: #fcc300; --logo-rot: #d20a42; --logo-gruen: #3c8326;
+  --accent: var(--blau); --accent-ink: var(--auf-farbe); --accent-soft: #24323c; --band: #000; --band-ink: #ffffff;
   --ok: #5fb548; --warn: #fcc300; --warn-soft: #403715; --bad: #f04a76; --redact: #000; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #1f1e1d; --surface: #262624; --surface-2: #30302e; --ink: #f3f1ec; --muted: #b0aea5; --line: #43423e;
-  --accent: #5fb548; --accent-ink: #10140e; --accent-soft: #2a3a24; --band: #1f1e1d; --band-ink: #ffffff;
-  --gruen: #5fb548; --gelb: #fcc300; --blau: #3f9ad6; --rot: #f04a76; --auf-farbe: #141413; --auf-gelb: #141413;
+  --schwarz: #000; --blau: #3f9ad6; --gelb: #fcc300; --rot: #f04a76; --gruen: #5fb548; --auf-farbe: #141413;
+  --logo-blau: #0069ab; --logo-gelb: #fcc300; --logo-rot: #d20a42; --logo-gruen: #3c8326;
+  --accent: var(--blau); --accent-ink: var(--auf-farbe); --accent-soft: #24323c; --band: #000; --band-ink: #ffffff;
   --ok: #5fb548; --warn: #fcc300; --warn-soft: #403715; --bad: #f04a76; --redact: #000; color-scheme: dark }
-/* Jeder Schritt hat seine Farbe: 1 Laden grün, 2 Schwärzen rot, 3 Features blau, 4 Claude gelb, 5 Ausgabe grün */
-.steps button:nth-child(1), body[data-step="1"] { --step: var(--gruen); --step-ink: var(--auf-farbe); }
-.steps button:nth-child(2), body[data-step="2"] { --step: var(--rot); --step-ink: var(--auf-farbe); }
-.steps button:nth-child(3), body[data-step="3"] { --step: var(--blau); --step-ink: var(--auf-farbe); }
-.steps button:nth-child(4), body[data-step="4"] { --step: var(--gelb); --step-ink: var(--auf-gelb); }
-.steps button:nth-child(5), body[data-step="5"] { --step: var(--gruen); --step-ink: var(--auf-farbe); }
+/* Farben in der Reihenfolge des Logos: Schwarz, Blau, Gelb, Rot, Grün, Schwarz.
+   Schwarz rahmt (Kopfband, Balken), dazwischen hat jeder Schritt seine Farbe: 1 Hochladen blau, 2 Schwärzen gelb, 3 An Claude rot, 4 Danach grün. */
+.steps button:nth-child(1), body[data-step="1"] { --step: var(--blau); }
+.steps button:nth-child(2), body[data-step="2"] { --step: var(--gelb); }
+.steps button:nth-child(3), body[data-step="3"] { --step: var(--rot); }
+.steps button:nth-child(4), body[data-step="4"] { --step: var(--gruen); }
+.steps button, body { --step-ink: var(--auf-farbe); }
+body[data-step] { --accent: var(--step); --accent-ink: var(--step-ink); --accent-soft: color-mix(in srgb, var(--step) 15%, var(--surface)); }
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); }
@@ -32,14 +37,14 @@ h1 { font-size: 19px; margin: 0; letter-spacing: -.01em; font-weight: 650; }
 h2 { font-size: 15px; margin: 0; font-weight: 650; text-wrap: balance; }
 h3 { font-size: 11px; margin: 0; font-weight: 650; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
 p { margin: 0; } .muted { color: var(--muted); } .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--band); color: var(--band-ink); padding: 10px 14px; border-radius: var(--r); border-bottom: 4px solid transparent; border-image: linear-gradient(90deg, var(--gruen) 0 55%, var(--gelb) 55% 70%, var(--blau) 70% 85%, var(--rot) 85% 100%) 1; }
-.top .muted { color: #cfe0c8; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--band); color: var(--band-ink); padding: 10px 14px; border-radius: var(--r); border-bottom: 5px solid transparent; border-image: linear-gradient(90deg, var(--schwarz) 0 16.66%, var(--logo-blau) 16.66% 33.33%, var(--logo-gelb) 33.33% 50%, var(--logo-rot) 50% 66.66%, var(--logo-gruen) 66.66% 83.33%, var(--schwarz) 83.33% 100%) 1; }
+.top .muted { color: #c9c7bf; }
 .top .chip { color: var(--ink); }
 .top .sp { flex: 1; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12.5px; white-space: nowrap; }
 .chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
 .chip.bsp::before { background: var(--warn); } .chip.bsp { border-color: var(--warn); }
-.chip.sent::before { background: var(--gelb); }
+.chip.sent::before { background: var(--gruen); }
 
 .steps { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
 .steps button { flex: 1 0 auto; display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--r); font: inherit; cursor: pointer; text-align: left; }
@@ -95,7 +100,8 @@ textarea { font: 12px/1.4 var(--mono); min-height: 90px; resize: vertical; }
 .note b { font-weight: 650; }
 .files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .files li { display: flex; gap: 8px; align-items: baseline; } .files .t { font: 600 11px var(--mono); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; }
-.files .n { overflow-wrap: anywhere; }
+.files .n { overflow-wrap: anywhere; flex: 1; min-width: 0; }
+.files .x, .files .x:hover, .blist .x:hover { color: var(--ink); }
 
 .blist { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r); }
 .blist li { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
@@ -103,7 +109,6 @@ textarea { font: 12px/1.4 var(--mono); min-height: 90px; resize: vertical; }
 .blist li.sel { background: var(--warn-soft); }
 .blist .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
 .blist .gr { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
-.blist .x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 4px; }
 .kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; font-size: 13px; }
 .kv dt { color: var(--muted); } .kv dd { margin: 0; overflow-wrap: anywhere; text-decoration: line-through; text-decoration-color: var(--bad); }
 
@@ -140,26 +145,38 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 
 .skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
 .skills li { padding-left: 12px; border-left: 3px solid var(--step, var(--accent)); } .skills b { font: 600 12px var(--mono); color: var(--ink); margin-right: 6px; }
-#ptab { min-width: 720px; } #ptab td:nth-child(5) { min-width: 220px; } #ptab td:nth-child(6) { min-width: 200px; }
-#ptab tr.grpz td { background: var(--surface-2); border-top: 2px solid var(--line); }
 /* Übergabe-Knöpfe am Schluss */
-.akt { --k: var(--gruen); --ki: var(--auf-farbe); appearance: none; display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-left: 5px solid var(--k); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(11, 26, 31, .08); transition: background .12s, border-color .12s, box-shadow .12s, transform .12s; }
-.akt.k-blau { --k: var(--blau); } .akt.k-gelb { --k: var(--gelb); --ki: var(--auf-gelb); } .akt.k-gruen { --k: var(--gruen); }
+.akt { --k: var(--blau); --ki: var(--auf-farbe); appearance: none; display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-left: 5px solid var(--k); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(11, 26, 31, .08); transition: background .12s, border-color .12s, box-shadow .12s, transform .12s; }
+.akt.k-blau { --k: var(--blau); } .akt.k-gelb { --k: var(--gelb); } .akt.k-rot { --k: var(--rot); }
 .akt:hover:not(:disabled) { border-color: var(--k); background: color-mix(in srgb, var(--k) 9%, var(--surface)); box-shadow: 0 3px 10px rgba(11, 26, 31, .14); transform: translateY(-1px); }
 .akt:active:not(:disabled) { transform: none; box-shadow: none; }
 .akt:disabled { opacity: .5; cursor: not-allowed; }
 .akt .no { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--k); color: var(--ki); font: 700 15px var(--mono); }
 .akt .tx { display: grid; gap: 2px; min-width: 0; } .akt .tx b { font-size: 15px; font-weight: 650; } .akt .tx small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
 .akt .pf { font-size: 24px; line-height: 1; color: var(--k); }
-.akt.k-gelb .pf { color: var(--warn); }
 .akt .tag { font: 600 11px var(--mono); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .akt .tag.da { border-color: var(--ok); color: var(--ok); }
 @media (prefers-reduced-motion: reduce) { .akt { transition: none; } .akt:hover:not(:disabled) { transform: none; } }
-/* Schritt 5: mehr Platz für die Werkzeugliste */
-@media (min-width: 1100px) { body[data-step="5"] .work { grid-template-columns: minmax(0, 1fr) minmax(460px, 780px); } }
 .vg { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 10px; }
 .vg .breit { grid-column: 1 / -1; }
 .vg textarea { font: inherit; min-height: 70px; }
 .vg .da { border-color: var(--step, var(--accent)); }
 #relVor { white-space: pre-wrap; margin-top: 6px; }
 a.btn { text-decoration: none; display: inline-block; }
+/* Seiten einer mehrseitigen Zeichnung: Zahl der geschwärzten Stellen je Seite */
+.pgs { display: flex; flex-wrap: wrap; gap: 5px; }
+.pg { appearance: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 5px 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: 500 12.5px var(--font); cursor: pointer; }
+.pg b { min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--surface-2); font: 600 11.5px/18px var(--mono); text-align: center; }
+.pg.sel { border-color: var(--step); box-shadow: inset 0 0 0 1px var(--step); }
+.pg.leer b { background: var(--warn-soft); color: var(--warn); }
+/* Schritt 3: was mitgeht */
+.mit { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13px; }
+.mit li { padding: 6px 9px; border-left: 3px solid var(--ok); background: var(--surface-2); border-radius: 0 var(--r) var(--r) 0; overflow-wrap: anywhere; }
+.mit li.warn { border-left-color: var(--warn); } .mit li.fehlt { border-left-color: var(--line); color: var(--muted); }
+.mit b { font-weight: 650; margin-right: 4px; }
+/* Freigabe: jede Seite groß genug zum Prüfen */
+.dlg.breit { width: min(980px, 100%); }
+.relpg { display: grid; gap: 12px; }
+.relpg figure { margin: 0; display: grid; gap: 4px; }
+.relpg figcaption { font: 600 12px var(--mono); color: var(--muted); }
+.relpg figcaption.leer { color: var(--warn); }
