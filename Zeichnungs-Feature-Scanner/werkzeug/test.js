@@ -66,3 +66,10 @@ const TS = FS.tabellenSeiten(FS.csvTabelle('OP;Werkzeug;vc\n10;"Bohrer Ø8; Must
 assert(TS.length === 1 && TS[0].phrasen.some(p => p.text === 'Bohrer Ø8; Musterbau') && TS[0].phrasen.length === 9);
 assert.strictEqual(FS.tabellenSeiten([{ name: 'x', zeilen: Array.from({ length: 100 }, (_, i) => ['Zeile ' + i]) }]).pages.length, 3);
 console.log('Ablauf-Tests bestanden');
+
+// Nur Ablauf, ohne Zeichnung und STEP: eigener Teil 1, keine Feature-/STEP-Schritte
+const NA = FS.gesamtAuftrag({ pdf: { pages: [{ art: 'ablauf' }, { art: 'ablauf' }] }, vorgaben: {} });
+assert(NA.includes('NUR AUS DEM BESTEHENDEN ABLAUF') && NA.includes('Ablauf_geschwaerzt.pdf, 2 Seiten') && NA.includes('walter-werkzeugvergleich') && NA.includes('Vergleich Ablauf'));
+assert(!NA.includes('bearbeitung-gegen-step-pruefen') && !NA.includes('Es gibt keine Zeichnung. Passungen') && NA.includes('im Ablauf geschwärzt.'));
+assert(FS.chatStart({ pdf: { pages: [{ art: 'ablauf' }] } }, ['Ablauf_geschwaerzt.pdf']).includes('nur aus dem Ablauf'));
+console.log('Nur-Ablauf-Tests bestanden');

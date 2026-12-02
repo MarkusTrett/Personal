@@ -152,8 +152,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 @keyframes sp { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 
-.skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
-.skills li { padding-left: 12px; border-left: 3px solid var(--step, var(--accent)); } .skills b { font: 600 12px var(--mono); color: var(--ink); margin-right: 6px; }
+.skills { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px; font-size: 12.5px; color: var(--muted); }
+.skills li { display: grid; gap: 1px; padding: 7px 10px; border: 1px solid var(--line); border-left: 3px solid var(--step, var(--accent)); border-radius: 6px; background: var(--surface-2); line-height: 1.35; } .skills b { font: 600 11.5px var(--mono); color: var(--ink); overflow-wrap: anywhere; }
 /* Übergabe-Knöpfe am Schluss */
 .akt { --k: var(--blau); --ki: var(--auf-farbe); appearance: none; display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-left: 5px solid var(--k); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(11, 26, 31, .08); transition: background .12s, border-color .12s, box-shadow .12s, transform .12s; }
 .akt.k-blau { --k: var(--blau); } .akt.k-gelb { --k: var(--gelb); } .akt.k-rot { --k: var(--rot); }
@@ -172,15 +172,16 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 .vgr > header .no { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--step); color: var(--ink); font: 600 12px var(--mono); flex: none; }
 .vgr.voll > header .no { background: var(--step); color: var(--step-ink); }
 .vgr > header b { font-size: 13.5px; font-weight: 650; flex: 1; min-width: 0; }
-.vgr > header .cnt { font: 600 11px var(--mono); color: var(--muted); white-space: nowrap; }
-.vgr > header .cnt.da { color: var(--ok); }
+.vgr > header .cnt { font: 600 11px var(--mono); color: var(--muted); white-space: nowrap; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; }
+.vgr > header .cnt.da { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 40%, var(--line)); }
+.bst > header .cnt.da { color: var(--gruen); border-color: color-mix(in srgb, var(--gruen) 60%, var(--line)); }
 .vgr > .vg { padding: 10px 11px 12px; }
 .vgr > p { padding: 0 11px 10px; font-size: 12.5px; }
 .vg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; align-items: end; }
 @media (max-width: 420px) { .vg { grid-template-columns: minmax(0, 1fr); } }
 .vg .breit { grid-column: 1 / -1; }
 .vg textarea { font: inherit; min-height: 78px; }
-.vg .da { border-color: color-mix(in srgb, var(--step, var(--accent)) 70%, var(--line)); }
+.vg .da { border-color: color-mix(in srgb, var(--ink) 30%, var(--line)); background: color-mix(in srgb, var(--ink) 3%, var(--surface)); }
 #vorFelder { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 #relVor { white-space: pre-wrap; margin-top: 6px; }
 a.btn { text-decoration: none; display: inline-block; }
@@ -190,11 +191,22 @@ a.btn { text-decoration: none; display: inline-block; }
 .pg b { min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--surface-2); font: 600 11.5px/18px var(--mono); text-align: center; }
 .pg.sel { border-color: var(--step); box-shadow: inset 0 0 0 1px var(--step); }
 .pg.leer b { background: var(--warn-soft); color: var(--warn); }
-/* Schritt 3: was mitgeht */
-.mit { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13px; }
-.mit li { padding: 6px 9px; border-left: 3px solid var(--ok); background: var(--surface-2); border-radius: 0 var(--r) var(--r) 0; overflow-wrap: anywhere; }
-.mit li.warn { border-left-color: var(--warn); } .mit li.fehlt { border-left-color: var(--line); color: var(--muted); }
-.mit b { font-weight: 650; margin-right: 4px; }
+/* Schritt 3: was mitgeht, als ruhige Kacheln im SKORTOOL-Stil (Häkchen hell, Hinweise gelb, Fehlendes grau) */
+.mitT { margin: 4px 0 0; }
+.mit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.mit li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); min-width: 0; }
+.mit .ic { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 700 12px var(--mono); margin-top: 1px; }
+.mit li.ok .ic { background: var(--ink); color: var(--bg); }
+.mit li.warn { border-color: color-mix(in srgb, var(--gelb) 55%, var(--line)); background: color-mix(in srgb, var(--gelb) 7%, var(--surface-2)); }
+.mit li.warn .ic { background: var(--gelb); color: var(--auf-farbe); }
+.mit li.fehlt { background: transparent; border-style: dashed; }
+.mit li.fehlt .ic { border: 1.5px solid var(--line); color: var(--muted); }
+.mit li.fehlt .t b, .mit li.fehlt .t span { color: var(--muted); }
+.mit .t { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.mit .t b { font-size: 13px; font-weight: 650; } .mit .t span { font-size: 13px; color: var(--ink); } .mit .t small { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+.mit li.vorg { grid-column: 1 / -1; grid-template-columns: 1fr minmax(90px, 34%); align-items: center; }
+.mit .bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; } .mit .bar i { display: block; height: 100%; background: var(--step); border-radius: inherit; transition: width .2s; }
+@media (prefers-reduced-motion: reduce) { .mit .bar i { transition: none; } }
 /* Freigabe: jede Seite groß genug zum Prüfen */
 .dlg.breit { width: min(980px, 100%); }
 .relpg { display: grid; gap: 12px; }
@@ -337,7 +349,8 @@ input.falsch { border-color: var(--bad); }
       <div class="pane" id="pane3" hidden>
         <div class="grp">
           <h2>An Claude übergeben</h2>
-          <p>Claude bekommt die geschwärzte Zeichnung, das STEP ohne Kundendaten und deine Angaben. Die Features erkennt Claude selbst und arbeitet in einem eigenen Chat bis zur Excel mit dem Ablauf.</p>
+          <p>Claude bekommt die geschwärzte Zeichnung, das STEP ohne Kundendaten, einen bestehenden Ablauf und deine Angaben. Die Features erkennt Claude selbst und arbeitet in einem eigenen Chat bis zur fertigen Excel.</p>
+          <h3 class="mitT">Das geht an Claude</h3>
           <ul class="mit" id="mitList"></ul>
         </div>
         <div class="grp" id="vgFelder">
@@ -361,6 +374,7 @@ input.falsch { border-color: var(--bad); }
         <button class="btn pri big" id="claudeBtn">Prüfen und an Claude übergeben</button>
         <button class="btn big" id="dlAkt">Zeichnung (PDF) und STEP herunterladen</button>
         <p class="muted" id="claudeMode"></p>
+        <h3 class="mitT">Skills, die Claude dafür nutzt</h3>
         <ul class="skills">
           <li><b>drehfraes-bearbeitungsplan</b> Ablauf und Werkzeugliste</li>
           <li><b>walter-werkzeug-pruefen</b> Bezeichnungen und SAP auf walter-tools.com</li>
@@ -1243,17 +1257,24 @@ C) Ablauf in CutView 5 eintragen: Werkzeuge, Arbeitsplan, Zeitberechnung (Skill 
   FS.zeichnungSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf').length : 0;
   FS.ablaufSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf').length : 0;
   FS.gesamtAuftrag = function (S) {
-    const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S), inv = FS.stepInventar(S.step);
+    const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S), inv = FS.stepInventar(S.step); const nurAblauf = !n && !S.stepAnon && na > 0;
     const anbei = [n ? `die geschwärzte Zeichnung als PDF (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, nur Bilder, kein Text)` : '', S.stepAnon ? 'das STEP-Modell ohne Kundendaten (Bauteil_anonym.step)' : '', na ? `der bestehende Ablauf des Kunden, ebenfalls geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'})` : ''].filter(Boolean);
     return `Starte den Gesamtablauf für dieses Bauteil. Dieser Chat gehört nur zu diesem Bauteil.
 
 Anbei: ${anbei.join(' und ') || 'keine Datei'}.
-${n && S.stepAnon ? '' : (n ? 'Es gibt kein STEP-Modell. Anzahlen und Tiefen kommen nur aus der Zeichnung, was dort nicht eindeutig ist, bleibt offen.\n' : 'Es gibt keine Zeichnung. Passungen, Gewinde, Toleranzen und Oberflächen sind nicht bekannt und bleiben offen.\n')}${na ? `BESTEHENDER ABLAUF: Der angehängte Ablauf (Arbeitsplan, Werkzeugliste oder Zeitstudie des Kunden) ist der Ausgangsstand. Lies ihn vor Schritt 1 ganz: Aufspannungen, Reihenfolge, Werkzeuge mit Schnittdaten und Zeiten. Übernimm, was gut ist, und begründe jede Abweichung. Für Fremdwerkzeuge darin den passenden Walter-Ersatz suchen (Skills walter-werkzeugvergleich und walter-werkzeuge-optimieren). Lege in der Excel ein Blatt „Vergleich Ablauf“ an (Pos. alt, Werkzeug alt, Walter neu, Änderung, Begründung). Was im Ablauf fehlt oder nicht zur Zeichnung passt, kommt auf die Liste der offenen Punkte.
-` : ''}Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt: in der Zeichnung${na ? ' und im Ablauf' : ''} geschwärzt, im STEP geleert. Frag nicht danach, suche nicht danach und versuche nicht, Geschwärztes zu erraten.
+${n && S.stepAnon ? '' : nurAblauf ? 'Es gibt weder Zeichnung noch STEP. Die Excel-Ausarbeitung entsteht nur aus dem bestehenden Ablauf.\n' : (n ? 'Es gibt kein STEP-Modell. Anzahlen und Tiefen kommen nur aus der Zeichnung, was dort nicht eindeutig ist, bleibt offen.\n' : 'Es gibt keine Zeichnung. Passungen, Gewinde, Toleranzen und Oberflächen sind nicht bekannt und bleiben offen.\n')}${na ? `BESTEHENDER ABLAUF: Der angehängte Ablauf (Arbeitsplan, Werkzeugliste oder Zeitstudie des Kunden) ist der Ausgangsstand. Lies ihn ${nurAblauf ? 'ganz' : 'vor Schritt 1 ganz'}: Aufspannungen, Reihenfolge, Werkzeuge mit Schnittdaten und Zeiten. Übernimm, was gut ist, und begründe jede Abweichung. Für Fremdwerkzeuge darin den passenden Walter-Ersatz suchen (Skills walter-werkzeugvergleich und walter-werkzeuge-optimieren). Lege in der Excel ein Blatt „Vergleich Ablauf“ an (Pos. alt, Werkzeug alt, Walter neu, Änderung, Begründung). Was im Ablauf fehlt oder nicht zur Zeichnung passt, kommt auf die Liste der offenen Punkte.
+` : ''}Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt: ${nurAblauf ? 'im Ablauf geschwärzt.' : `in der Zeichnung${na ? ' und im Ablauf' : ''} geschwärzt, im STEP geleert.`} Frag nicht danach, suche nicht danach und versuche nicht, Geschwärztes zu erraten.
 
 ${FS.vorgabenText(S)}
 
-TEIL 1: ANALYSE BIS ZUR EXCEL MIT ABLAUF
+${nurAblauf ? `TEIL 1: EXCEL-AUSARBEITUNG NUR AUS DEM BESTEHENDEN ABLAUF
+Es gibt keine Zeichnung und kein STEP. Grundlage ist allein der angehängte Ablauf. Arbeite ohne Zwischenfragen bis zur fertigen Excel durch. Rate nichts.
+1. Ablauf vollständig lesen: Aufspannungen, Reihenfolge, Bearbeitungen, Werkzeuge (Bezeichnung, Hersteller, Ø, Schneidenzahl, Länge), Schnittdaten und Zeiten. Übernimm Maße und Anzahlen unverändert. Was nicht im Ablauf steht (z. B. Tiefen, Toleranzen, Oberflächen), bleibt offen und kommt auf die Liste der offenen Punkte.
+2. Skill walter-werkzeugvergleich: für jedes Fremdwerkzeug den passenden Walter-Ersatz finden. Walter-Werkzeuge im Ablauf auf Nachfolger und Alternativen prüfen.
+3. Skill walter-werkzeuge-optimieren: den ganzen Prozess durchgehen, Sonderwerkzeuge erkennen, Werkzeuge zusammenlegen, wo es sicher geht. Jede Änderung gegenüber dem Ablauf begründen.
+4. Skill walter-werkzeug-pruefen: jede Bestellbezeichnung und jede SAP-Nummer auf walter-tools.com im Browser prüfen. Nichts aus dem Gedächtnis, keine SAP-Nummer raten. Was sich nicht bestätigen lässt, bleibt leer und kommt auf die Liste der offenen Punkte.
+5. Skill sandvik-fable-onlinehilfe: bei Unsicherheit, wiederholten Fehlern oder Sandvik-internen Fragen den Sandvik-Claude zu Rate ziehen. Dorthin nur anonyme Daten geben.
+6. Skill walter-projektliste-excel: das geprüfte Ergebnis als Projekt-Excel im Referenz-Aufbau anlegen. Tabelle1 mit Kopf in Zeile 2 und den Spalten B Pos., C SAP, D Stk., E Gruppennummer, G Name, H Name - Überarbeitet, I GPS - Daten. Je Werkzeug eine fette Gruppenzeile (SAP 5168847), darunter die Komponenten mit der Gruppennummer. Pos. in Zehnerschritten. Dazu die Blätter Arbeitsplan (Nr., OP, Bearbeitung, Anzahl, Pos., Bemerkung), Vergleich Ablauf (Pos. alt, Werkzeug alt, Walter neu, Änderung, Begründung) und Annahmen / offene Punkte. Ohne Geometrie gibt es kein Blatt Features und keine Gegenprüfung. Spalte I bleibt leer, bis GPS gelaufen ist. Schnittdaten aus dem Ablauf nur im Blatt Vergleich Ablauf als „alt“ nennen.` : `TEIL 1: ANALYSE BIS ZUR EXCEL MIT ABLAUF
 Es gibt keine vorbereitete Feature-Liste. Du erkennst die Features selbst und arbeitest ohne Zwischenfragen bis zur fertigen Excel durch. Rate nichts.
 1. Features erkennen. Lies jede Seite der Zeichnung${n > 1 ? ' (alle ' + n + ' Seiten, auch Schnitte, Details und Tabellen)' : ''} und werte das STEP aus (Zylinder-, Kegel- und ebene Flächen, am besten per Code). Erfasse jede Bohrung, Senkung, jedes Gewinde, jedes Passmaß, jede Tasche, Nut, Kontur und Fase mit Durchmesser, Tiefe, Anzahl, Toleranz und Oberfläche. Zähle jede Bohrung einzeln nach, bevor du eine Anzahl schreibst. Gewinde stehen im STEP als Kern-Ø (6,8 = M8, 8,5 = M10, 10,2 = M12, 11,45 = G1/4 …). Sehr flache Zylinder (ca. 0,5 mm) sind Planansenkungen. L/D über 30 als offene Frage markieren.
 2. Zeichnung gegen STEP abgleichen. Übernimm Durchmesser, Tiefen und Anzahlen unverändert und runde nichts. Wo sich beide widersprechen oder etwas nicht sicher lesbar ist, schreib es als offenen Punkt auf.
@@ -1262,7 +1283,7 @@ Es gibt keine vorbereitete Feature-Liste. Du erkennst die Features selbst und ar
 5. Skill walter-werkzeuge-optimieren: den ganzen Prozess durchgehen, Sonderwerkzeuge erkennen, Werkzeuge zusammenlegen, wo es sicher geht.
 6. Skill bearbeitung-gegen-step-pruefen: die fertige Liste rückwärts gegen STEP und Zeichnung prüfen (fehlende Bearbeitungen, Durchmesser, Tiefen, Anzahl).
 7. Skill sandvik-fable-onlinehilfe: bei Unsicherheit, wiederholten Fehlern oder Sandvik-internen Fragen den Sandvik-Claude zu Rate ziehen. Dorthin nur anonyme Daten geben.
-8. Skill walter-projektliste-excel: das geprüfte Ergebnis als Projekt-Excel im Referenz-Aufbau anlegen. Tabelle1 mit Kopf in Zeile 2 und den Spalten B Pos., C SAP, D Stk., E Gruppennummer, G Name, H Name - Überarbeitet, I GPS - Daten. Je Werkzeug eine fette Gruppenzeile (SAP 5168847), darunter die Komponenten mit der Gruppennummer. Pos. in Zehnerschritten. Dazu die Blätter Arbeitsplan (Nr., OP, Bearbeitung, Feature, Anzahl, Pos., Bemerkung), Features, Gegenprüfung und Annahmen / offene Punkte. Spalte I bleibt leer, bis GPS gelaufen ist. Gib keine Schnittdaten aus dem Gedächtnis an.
+8. Skill walter-projektliste-excel: das geprüfte Ergebnis als Projekt-Excel im Referenz-Aufbau anlegen. Tabelle1 mit Kopf in Zeile 2 und den Spalten B Pos., C SAP, D Stk., E Gruppennummer, G Name, H Name - Überarbeitet, I GPS - Daten. Je Werkzeug eine fette Gruppenzeile (SAP 5168847), darunter die Komponenten mit der Gruppennummer. Pos. in Zehnerschritten. Dazu die Blätter Arbeitsplan (Nr., OP, Bearbeitung, Feature, Anzahl, Pos., Bemerkung), Features, Gegenprüfung und Annahmen / offene Punkte. Spalte I bleibt leer, bis GPS gelaufen ist. Gib keine Schnittdaten aus dem Gedächtnis an.`}
 
 Werkzeuge: nur Walter, Standard vor Sonder. Bewährte Familien als Startpunkt: Bohren VHM DC160 Advance, Wendeplattenbohrer D4140, Fräsen VHM MD340 Supreme / MC230 Xill·tec / MC326 Supreme, Eckfräser Xtra·tec XT M5130, Gewindefräser TD610 / TC620, Gewindebohrer TD117, Reibahle F2171, Feinbohren B5115, Fasen MC500 / MC501, Drehen Tiger·tec Gold. MC232 Perform ist ausgelaufen. Passbohrungen bis ca. 3xD vorbohren und zirkular fräsen, zu klein für den Fräser: reiben.
 
@@ -1286,8 +1307,8 @@ Dieser Chat soll mit Opus und Denkaufwand „Hoch“ laufen. Bist du ein anderes
 
 Bevor du anfängst: Bitte mich hier im Chat, dir diese Dateien anzuhängen, und warte, bis sie da sind:
 ${dateien.map(d => '- ' + d).join('\n')}
-Die Zeichnung ist geschwärzt, im STEP-Modell sind die Kundendaten entfernt. Fehlt danach noch eine Datei, frag gezielt nach genau dieser. Sind alle schon an dieser Nachricht angehängt, frag nicht noch einmal.
-Der vollständige Auftrag steht in Auftrag_Claude.txt. Lies ihn ganz, sag mir kurz, welche Dateien angekommen sind, und arbeite ihn dann ab: Features selbst erkennen, Ablauf und Werkzeuge festlegen, Excel anlegen.
+${FS.zeichnungSeiten(S) || S.stepAnon ? 'Die Zeichnung ist geschwärzt, im STEP-Modell sind die Kundendaten entfernt.' : 'Der Ablauf ist geschwärzt. Es gibt keine Zeichnung und kein STEP, die Excel entsteht nur aus dem Ablauf.'} Fehlt danach noch eine Datei, frag gezielt nach genau dieser. Sind alle schon an dieser Nachricht angehängt, frag nicht noch einmal.
+Der vollständige Auftrag steht in Auftrag_Claude.txt. Lies ihn ganz, sag mir kurz, welche Dateien angekommen sind, und arbeite ihn dann ab: ${FS.zeichnungSeiten(S) || S.stepAnon ? 'Features selbst erkennen, Ablauf und Werkzeuge festlegen, Excel anlegen.' : 'Ablauf lesen, Walter-Werkzeuge festlegen, Excel anlegen.'}
 Sobald die Excel mit dem Ablauf steht, fragst du mich, ob es mit PPT, GPS-Schnittdaten oder CutView weitergeht. Kundendaten sind absichtlich entfernt, frag nicht danach.`;
   };
   FS.chatUrl = text => 'https://claude.ai/new?q=' + encodeURIComponent(text);
@@ -1749,12 +1770,16 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     // 3
     vgZeigen();
     const ohne = zSeiten().filter(p => !aktivAuf(p.nr)).map(p => p.nr), fr = FS.VORGABEN.filter(f => f.frag), nf = FS.vorgabenFehlt(S).length;
-    $('mitList').innerHTML = [
-      np ? [ohne.length ? 'warn' : 'ok', `<b>Zeichnung</b> ${seiten(np)}, ${stellen(zSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0))} geschwärzt` + (ohne.length ? `. Nichts geschwärzt auf Seite ${ohne.join(', ')}.` : '')] : ['fehlt', '<b>Zeichnung</b> nicht geladen'],
-      ...(na ? [[aSeiten().some(p => !aktivAuf(p.nr)) ? 'warn' : 'ok', `<b>Bestehender Ablauf</b> ${seiten(na)}, ${stellen(aSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0))} geschwärzt, geht als eigene Datei mit`]] : []),
-      S.stepAnon ? ['ok', `<b>STEP</b> ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt`] : ['fehlt', '<b>STEP</b> nicht geladen'],
-      [S.werkstoff ? 'ok' : 'warn', `<b>Angaben</b> Werkstoff ${S.werkstoff ? esc(S.werkstoff) : 'offen'}, ${fr.length - nf} von ${fr.length} Vorgaben`],
-    ].map(x => `<li class="${x[0]}">${x[1]}</li>`).join('');
+    const gz = zSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0), ga = aSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0), fertig = fr.length - nf;
+    const kacheln = [                                          // [Zustand, Titel, Zeile, Zusatz]
+      np ? [ohne.length ? 'warn' : 'ok', 'Zeichnung', `${seiten(np)} · ${stellen(gz)} geschwärzt`, ohne.length ? `Nichts geschwärzt auf Seite ${ohne.join(', ')}` : 'als Bild-PDF, ohne Text'] : ['fehlt', 'Zeichnung', 'nicht geladen', na ? 'Excel entsteht aus dem Ablauf' : ''],
+      ...(na ? [[aSeiten().some(p => !aktivAuf(p.nr)) ? 'warn' : 'ok', 'Bestehender Ablauf', `${seiten(na)} · ${stellen(ga)} geschwärzt`, 'geht als eigene Datei mit']] : []),
+      S.stepAnon ? ['ok', 'STEP-Modell', 'ohne Kundendaten', `${S.stepAnon.gefunden.length} Kopfeinträge, ${S.stepAnon.namenEntfernt} Namen entfernt`] : ['fehlt', 'STEP-Modell', 'nicht geladen', ''],
+      [S.werkstoff ? 'ok' : 'warn', 'Werkstoff', S.werkstoff ? esc(S.werkstoff) : 'noch offen', S.werkstoff ? (S.iso ? 'ISO-Gruppe ' + S.iso : '') : 'bestimmt Sorte und Schnittdaten'],
+    ];
+    const zeichen = { ok: '✓', warn: '!', fehlt: '–' };
+    $('mitList').innerHTML = kacheln.map(k => `<li class="${k[0]}"><span class="ic" aria-hidden="true">${zeichen[k[0]]}</span><span class="t"><b>${k[1]}</b><span>${k[2]}</span>${k[3] ? `<small>${k[3]}</small>` : ''}</span></li>`).join('')
+      + `<li class="vorg ${nf ? '' : 'ok'}"><span class="t"><b>Vorgaben für Claude</b><span>${fertig} von ${fr.length} angegeben${nf ? ' · den Rest entscheidet Claude' : ''}</span></span><span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${fr.length}" aria-valuenow="${fertig}"><i style="width:${Math.round(fertig / fr.length * 100)}%"></i></span></li>`;
     $('tab3s').textContent = S.uebergeben ? 'Dateien gespeichert' : 'Angaben und Übergabe';
     $('claudeBtn').disabled = !S.pdf && !S.stepAnon;
     $('claudeMode').textContent = 'Vor dem Speichern siehst du jede Seite und den ganzen Auftrag und musst alles freigeben. ' + (lokal ? 'Diese lokale Datei baut keine Verbindung auf.' : 'Der Scanner sendet selbst nichts.') + ' Den Chat öffnest du mit einem Klick und hängst die Dateien dort an.';
@@ -1848,7 +1873,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   async function dlLos() { $('dlDlg').hidden = true; const n = await dateienSpeichern(); FS.toast(n.length ? 'Gespeichert: ' + n.join(', ') + '.' : 'Es wurde nichts gespeichert.', 7000); }
   function aktuelleDateien() {
     if (!S.pdf && !S.stepAnon) { FS.toast('Es ist noch nichts geladen.'); return; }
-    if (S.pdf && S.stepAnon) { dlLos(); return; }
+    if ((S.pdf && S.stepAnon) || (S.pdf && !zSeiten().length)) { dlLos(); return; }
     $('dlDlgT').textContent = S.pdf ? 'Es wird nur die Zeichnung heruntergeladen' : 'Es wird nur das STEP-Modell heruntergeladen';
     $('dlDlgP').textContent = S.pdf ? 'Es ist kein 3D-Modell geladen. Heruntergeladen wird deshalb nur die geschwärzte Zeichnung als PDF. Claude fehlen dann Anzahl und Tiefen aus dem STEP.' : 'Es ist keine Zeichnung geladen. Heruntergeladen wird deshalb nur das STEP-Modell ohne Kundendaten. Claude fehlen dann Passungen, Gewinde und Toleranzen aus der Zeichnung.';
     $('dlDlg').hidden = false; $('dlOk').focus();
@@ -1866,13 +1891,13 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     const n = FS.vorgabenFehlt(S).length;
     document.querySelectorAll('#vgFelder .vgr').forEach(sec => {                    // je Gruppe: wie viele Felder sind ausgefüllt
       const fs = [...sec.querySelectorAll('input,select,textarea')].filter(el => el.id !== 'iso'), da = fs.filter(el => el.value.trim()).length, c = sec.querySelector('.cnt');
-      c.textContent = da === fs.length ? 'vollständig' : sec.dataset.g === 'frei' ? 'optional' : da + ' von ' + fs.length; c.classList.toggle('da', da === fs.length); sec.classList.toggle('voll', da === fs.length);
+      c.textContent = da === fs.length ? '✓ ' + (sec.dataset.g === 'frei' ? 'ausgefüllt' : 'vollständig') : sec.dataset.g === 'frei' ? 'optional' : da + ' / ' + fs.length; c.classList.toggle('da', da === fs.length); sec.classList.toggle('voll', da === fs.length);
     });
     ['mat', 'matZ'].forEach(i => $(i).classList.toggle('da', !!$(i).value.trim())); $('iso').classList.toggle('da', !!$('iso').value);
     $('vgInfo').textContent = (n ? 'Bei der Übergabe frage ich einmal nach dem, was fehlt. Den Rest entscheidet Claude.' : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.';
   }
   function claudeStart() {
-    if (!S.pdf && !S.stepAnon) { FS.toast('Bitte zuerst eine Zeichnung oder ein STEP hochladen.'); schritt(1); return; }
+    if (!S.pdf && !S.stepAnon) { FS.toast('Bitte zuerst eine Zeichnung, ein STEP oder einen bestehenden Ablauf hochladen.'); schritt(1); return; }
     const fehlt = (S.werkstoff ? [] : WS).concat(FS.vorgabenFehlt(S)); if (!fehlt.length) { freigabeOeffnen(); return; }
     $('vorFelder').innerHTML = fehlt.map(f => feld(f, 'vd_')).join(''); $('vorDlg').hidden = false;
     const erst = $('vorFelder').querySelector('select,input'); if (erst) erst.focus();
@@ -1898,7 +1923,8 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
       }
       $('toast').hidden = true;
     } else box.innerHTML = '<p class="note">Keine Zeichnung geladen. Übergeben wird nur das STEP ohne Kundendaten.</p>';
-    $('relStep').textContent = S.stepAnon ? `STEP ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt, Geometrie unverändert.` : 'Kein STEP geladen. Übergeben wird nur die Zeichnung.';
+    if (S.pdf && !zSeiten().length) box.insertAdjacentHTML('afterbegin', '<p class="note">Keine Zeichnung geladen. Claude erstellt die Excel nur aus dem Ablauf.</p>');
+    $('relStep').textContent = S.stepAnon ? `STEP ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt, Geometrie unverändert.` : (zSeiten().length ? 'Kein STEP geladen. Übergeben wird nur die Zeichnung.' : 'Kein STEP geladen.');
     const ang = Object.assign({ Werkstoff: S.werkstoff ? S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO ' + S.iso : '') : 'nicht angegeben' }, FS.vorgabenDaten(S));
     $('relVor').textContent = Object.entries(ang).map(([k, v]) => k + ': ' + v).join('\n');
     $('relData').textContent = relModus ? FS.umarbeitenAuftrag(S, S.dD) : FS.gesamtAuftrag(S);
@@ -1908,7 +1934,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
     { const vt = (Object.values(ang).join(' ') + (relModus ? ' ' + S.dD.text : '')).toLowerCase(), tr = $('begriffe').value.split(/[,;]/).map(x => x.trim()).filter(x => x.length > 1 && vt.includes(x.toLowerCase())); if (tr.length) w.push('In deinen Angaben steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.'); }
     $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
-    $('relOkT').textContent = S.pdf ? (S.pdf.pages.length > 1 ? `Ich habe alle ${S.pdf.pages.length} Seiten geprüft. Es sind keine Kundendaten mehr zu sehen.` : 'Ich habe die Zeichnung geprüft. Es sind keine Kundendaten mehr zu sehen.') : 'Ich habe die Angaben geprüft. Es stehen keine Kundendaten darin.';
+    $('relOkT').textContent = S.pdf ? (S.pdf.pages.length > 1 ? `Ich habe alle ${S.pdf.pages.length} Seiten geprüft. Es sind keine Kundendaten mehr zu sehen.` : (zSeiten().length ? 'Ich habe die Zeichnung geprüft.' : 'Ich habe den Ablauf geprüft.') + ' Es sind keine Kundendaten mehr zu sehen.') : 'Ich habe die Angaben geprüft. Es stehen keine Kundendaten darin.';
     $('relOk').checked = false; $('relPc').disabled = true; $('relDlg').hidden = false; $('relDlg').querySelector('.dlg').scrollTop = 0;
   }
   let chatText = '';

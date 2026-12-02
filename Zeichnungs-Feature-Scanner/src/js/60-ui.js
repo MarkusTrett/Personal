@@ -212,12 +212,16 @@
     // 3
     vgZeigen();
     const ohne = zSeiten().filter(p => !aktivAuf(p.nr)).map(p => p.nr), fr = FS.VORGABEN.filter(f => f.frag), nf = FS.vorgabenFehlt(S).length;
-    $('mitList').innerHTML = [
-      np ? [ohne.length ? 'warn' : 'ok', `<b>Zeichnung</b> ${seiten(np)}, ${stellen(zSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0))} geschwärzt` + (ohne.length ? `. Nichts geschwärzt auf Seite ${ohne.join(', ')}.` : '')] : ['fehlt', '<b>Zeichnung</b> nicht geladen'],
-      ...(na ? [[aSeiten().some(p => !aktivAuf(p.nr)) ? 'warn' : 'ok', `<b>Bestehender Ablauf</b> ${seiten(na)}, ${stellen(aSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0))} geschwärzt, geht als eigene Datei mit`]] : []),
-      S.stepAnon ? ['ok', `<b>STEP</b> ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt`] : ['fehlt', '<b>STEP</b> nicht geladen'],
-      [S.werkstoff ? 'ok' : 'warn', `<b>Angaben</b> Werkstoff ${S.werkstoff ? esc(S.werkstoff) : 'offen'}, ${fr.length - nf} von ${fr.length} Vorgaben`],
-    ].map(x => `<li class="${x[0]}">${x[1]}</li>`).join('');
+    const gz = zSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0), ga = aSeiten().reduce((a, p) => a + aktivAuf(p.nr), 0), fertig = fr.length - nf;
+    const kacheln = [                                          // [Zustand, Titel, Zeile, Zusatz]
+      np ? [ohne.length ? 'warn' : 'ok', 'Zeichnung', `${seiten(np)} · ${stellen(gz)} geschwärzt`, ohne.length ? `Nichts geschwärzt auf Seite ${ohne.join(', ')}` : 'als Bild-PDF, ohne Text'] : ['fehlt', 'Zeichnung', 'nicht geladen', na ? 'Excel entsteht aus dem Ablauf' : ''],
+      ...(na ? [[aSeiten().some(p => !aktivAuf(p.nr)) ? 'warn' : 'ok', 'Bestehender Ablauf', `${seiten(na)} · ${stellen(ga)} geschwärzt`, 'geht als eigene Datei mit']] : []),
+      S.stepAnon ? ['ok', 'STEP-Modell', 'ohne Kundendaten', `${S.stepAnon.gefunden.length} Kopfeinträge, ${S.stepAnon.namenEntfernt} Namen entfernt`] : ['fehlt', 'STEP-Modell', 'nicht geladen', ''],
+      [S.werkstoff ? 'ok' : 'warn', 'Werkstoff', S.werkstoff ? esc(S.werkstoff) : 'noch offen', S.werkstoff ? (S.iso ? 'ISO-Gruppe ' + S.iso : '') : 'bestimmt Sorte und Schnittdaten'],
+    ];
+    const zeichen = { ok: '✓', warn: '!', fehlt: '–' };
+    $('mitList').innerHTML = kacheln.map(k => `<li class="${k[0]}"><span class="ic" aria-hidden="true">${zeichen[k[0]]}</span><span class="t"><b>${k[1]}</b><span>${k[2]}</span>${k[3] ? `<small>${k[3]}</small>` : ''}</span></li>`).join('')
+      + `<li class="vorg ${nf ? '' : 'ok'}"><span class="t"><b>Vorgaben für Claude</b><span>${fertig} von ${fr.length} angegeben${nf ? ' · den Rest entscheidet Claude' : ''}</span></span><span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${fr.length}" aria-valuenow="${fertig}"><i style="width:${Math.round(fertig / fr.length * 100)}%"></i></span></li>`;
     $('tab3s').textContent = S.uebergeben ? 'Dateien gespeichert' : 'Angaben und Übergabe';
     $('claudeBtn').disabled = !S.pdf && !S.stepAnon;
     $('claudeMode').textContent = 'Vor dem Speichern siehst du jede Seite und den ganzen Auftrag und musst alles freigeben. ' + (lokal ? 'Diese lokale Datei baut keine Verbindung auf.' : 'Der Scanner sendet selbst nichts.') + ' Den Chat öffnest du mit einem Klick und hängst die Dateien dort an.';
@@ -311,7 +315,7 @@
   async function dlLos() { $('dlDlg').hidden = true; const n = await dateienSpeichern(); FS.toast(n.length ? 'Gespeichert: ' + n.join(', ') + '.' : 'Es wurde nichts gespeichert.', 7000); }
   function aktuelleDateien() {
     if (!S.pdf && !S.stepAnon) { FS.toast('Es ist noch nichts geladen.'); return; }
-    if (S.pdf && S.stepAnon) { dlLos(); return; }
+    if ((S.pdf && S.stepAnon) || (S.pdf && !zSeiten().length)) { dlLos(); return; }
     $('dlDlgT').textContent = S.pdf ? 'Es wird nur die Zeichnung heruntergeladen' : 'Es wird nur das STEP-Modell heruntergeladen';
     $('dlDlgP').textContent = S.pdf ? 'Es ist kein 3D-Modell geladen. Heruntergeladen wird deshalb nur die geschwärzte Zeichnung als PDF. Claude fehlen dann Anzahl und Tiefen aus dem STEP.' : 'Es ist keine Zeichnung geladen. Heruntergeladen wird deshalb nur das STEP-Modell ohne Kundendaten. Claude fehlen dann Passungen, Gewinde und Toleranzen aus der Zeichnung.';
     $('dlDlg').hidden = false; $('dlOk').focus();
@@ -329,13 +333,13 @@
     const n = FS.vorgabenFehlt(S).length;
     document.querySelectorAll('#vgFelder .vgr').forEach(sec => {                    // je Gruppe: wie viele Felder sind ausgefüllt
       const fs = [...sec.querySelectorAll('input,select,textarea')].filter(el => el.id !== 'iso'), da = fs.filter(el => el.value.trim()).length, c = sec.querySelector('.cnt');
-      c.textContent = da === fs.length ? 'vollständig' : sec.dataset.g === 'frei' ? 'optional' : da + ' von ' + fs.length; c.classList.toggle('da', da === fs.length); sec.classList.toggle('voll', da === fs.length);
+      c.textContent = da === fs.length ? '✓ ' + (sec.dataset.g === 'frei' ? 'ausgefüllt' : 'vollständig') : sec.dataset.g === 'frei' ? 'optional' : da + ' / ' + fs.length; c.classList.toggle('da', da === fs.length); sec.classList.toggle('voll', da === fs.length);
     });
     ['mat', 'matZ'].forEach(i => $(i).classList.toggle('da', !!$(i).value.trim())); $('iso').classList.toggle('da', !!$('iso').value);
     $('vgInfo').textContent = (n ? 'Bei der Übergabe frage ich einmal nach dem, was fehlt. Den Rest entscheidet Claude.' : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.';
   }
   function claudeStart() {
-    if (!S.pdf && !S.stepAnon) { FS.toast('Bitte zuerst eine Zeichnung oder ein STEP hochladen.'); schritt(1); return; }
+    if (!S.pdf && !S.stepAnon) { FS.toast('Bitte zuerst eine Zeichnung, ein STEP oder einen bestehenden Ablauf hochladen.'); schritt(1); return; }
     const fehlt = (S.werkstoff ? [] : WS).concat(FS.vorgabenFehlt(S)); if (!fehlt.length) { freigabeOeffnen(); return; }
     $('vorFelder').innerHTML = fehlt.map(f => feld(f, 'vd_')).join(''); $('vorDlg').hidden = false;
     const erst = $('vorFelder').querySelector('select,input'); if (erst) erst.focus();
@@ -361,7 +365,8 @@
       }
       $('toast').hidden = true;
     } else box.innerHTML = '<p class="note">Keine Zeichnung geladen. Übergeben wird nur das STEP ohne Kundendaten.</p>';
-    $('relStep').textContent = S.stepAnon ? `STEP ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt, Geometrie unverändert.` : 'Kein STEP geladen. Übergeben wird nur die Zeichnung.';
+    if (S.pdf && !zSeiten().length) box.insertAdjacentHTML('afterbegin', '<p class="note">Keine Zeichnung geladen. Claude erstellt die Excel nur aus dem Ablauf.</p>');
+    $('relStep').textContent = S.stepAnon ? `STEP ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt, Geometrie unverändert.` : (zSeiten().length ? 'Kein STEP geladen. Übergeben wird nur die Zeichnung.' : 'Kein STEP geladen.');
     const ang = Object.assign({ Werkstoff: S.werkstoff ? S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO ' + S.iso : '') : 'nicht angegeben' }, FS.vorgabenDaten(S));
     $('relVor').textContent = Object.entries(ang).map(([k, v]) => k + ': ' + v).join('\n');
     $('relData').textContent = relModus ? FS.umarbeitenAuftrag(S, S.dD) : FS.gesamtAuftrag(S);
@@ -371,7 +376,7 @@
     if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
     { const vt = (Object.values(ang).join(' ') + (relModus ? ' ' + S.dD.text : '')).toLowerCase(), tr = $('begriffe').value.split(/[,;]/).map(x => x.trim()).filter(x => x.length > 1 && vt.includes(x.toLowerCase())); if (tr.length) w.push('In deinen Angaben steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.'); }
     $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
-    $('relOkT').textContent = S.pdf ? (S.pdf.pages.length > 1 ? `Ich habe alle ${S.pdf.pages.length} Seiten geprüft. Es sind keine Kundendaten mehr zu sehen.` : 'Ich habe die Zeichnung geprüft. Es sind keine Kundendaten mehr zu sehen.') : 'Ich habe die Angaben geprüft. Es stehen keine Kundendaten darin.';
+    $('relOkT').textContent = S.pdf ? (S.pdf.pages.length > 1 ? `Ich habe alle ${S.pdf.pages.length} Seiten geprüft. Es sind keine Kundendaten mehr zu sehen.` : (zSeiten().length ? 'Ich habe die Zeichnung geprüft.' : 'Ich habe den Ablauf geprüft.') + ' Es sind keine Kundendaten mehr zu sehen.') : 'Ich habe die Angaben geprüft. Es stehen keine Kundendaten darin.';
     $('relOk').checked = false; $('relPc').disabled = true; $('relDlg').hidden = false; $('relDlg').querySelector('.dlg').scrollTop = 0;
   }
   let chatText = '';
