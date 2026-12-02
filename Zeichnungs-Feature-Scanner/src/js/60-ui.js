@@ -261,18 +261,23 @@
       FS.toast((art === 'excel' ? 'Lese Excel' : 'Lese PPT') + ' …', 30000);
       const buf = await f.arrayBuffer(), r = art === 'excel' ? await FS.excelLesen(buf, kundenBegriffe()) : await FS.pptLesen(buf, kundenBegriffe());
       r.name = f.name; S.best[art] = r; $('toast').hidden = true;
-      if (art === 'ppt') $('dZppt').checked = true;
       listen();
       FS.toast(art === 'excel' ? (r.referenz ? `Excel gelesen: ${r.pos} Pos.${r.gps ? ', GPS-Werte vorhanden' : ''}.` : 'Excel gelesen, aber Tabelle1 hat nicht den Referenz-Aufbau (Pos. in B, SAP in C). Claude bekommt sie trotzdem als Grundlage.') : `PPT gelesen: ${r.folien} Folien.`, 6000);
     } catch (e) { console.error(e); FS.toast(f.name + ' ließ sich nicht lesen: ' + (e.message || e), 8000); }
   }
   /* ---- Punkt D ---- */
-  let dNeuBeruehrt = false;
+  let dNeuBeruehrt = false; const dZBeruehrt = {};
+  function dVorhanden() {                                     // was gibt es zu diesem Bauteil schon? Text = woher wir es wissen, leer = noch nicht erstellt
+    const b = S.best, chat = S.uebergeben || FS.chatVerbunden(S);
+    return { excel: b.excel ? 'hochgeladen' : chat ? 'im Chat angelegt' : '', ppt: b.ppt ? 'hochgeladen' : S.pptBenutzt ? 'Auftrag A kopiert' : '', cv: FS.cvNummer(S) ? 'Datei-Nr. ' + FS.cvNummer(S) : S.cvBenutzt ? 'Auftrag C kopiert' : '' };
+  }
   function dZeigen(frei) {
     const hat = !!(S.pdf || S.stepAnon);
     if (!dNeuBeruehrt) $('dNeu').checked = hat && !S.uebergeben;
     $('dNeu').disabled = !hat; if (!hat) $('dNeu').checked = false;
     $('dNeuT').textContent = hat ? 'Aktuelle Zeichnung und STEP neu mitgeben (mit Freigabe wie in Schritt 3)' : 'Neue Zeichnung oder neues STEP mitgeben: zuerst in Schritt 1 hochladen und in Schritt 2 schwärzen';
+    const da = dVorhanden();                                  // Häkchen folgen dem, was es schon gibt, solange man sie nicht selbst setzt
+    Object.keys(da).forEach(k => { const el = $('dZ' + k); if (!dZBeruehrt[k]) el.checked = !!da[k]; $('dZ' + k + 'S').textContent = da[k] ? '· ' + da[k] : '· noch nicht erstellt'; });
     S.dD = { text: $('dText').value, ziele: { excel: $('dZexcel').checked, ppt: $('dZppt').checked, cv: $('dZcv').checked }, neu: $('dNeu').checked };
     const g = FS.vorhandenListe(S, S.dD.neu);
     $('dGrund').textContent = 'Grundlage: ' + (g.length ? g.join(', ') : 'was im Chat vorliegt') + '.';
@@ -430,20 +435,21 @@
   $('gpsBtn').onclick = async () => { const t = FS.gpsAuftrag(S); S.gpsBenutzt = true; listen(); await kopiert(t, 'GPS-Auftrag kopiert.' + ziel()); };
   ['kdKunde', 'kdTeil', 'kdZng', 'kdProj'].forEach(i => { $(i).oninput = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); }; }); $('kdMit').onchange = () => { kdLesen(); $('pptTxt').textContent = FS.pptAuftrag(S); };
   $('kdCopy').onclick = async () => { FS.toast(await FS.kopieren($('kdListe').textContent) ? 'Liste kopiert.' : 'Kopieren hat nicht geklappt.'); };
-  $('pptBtn').onclick = () => { kdLesen(); kopiert(FS.pptAuftrag(S), (S.kd.mit ? 'PPT-Auftrag mit Kundendaten kopiert.' : 'PPT-Auftrag ohne Kundendaten kopiert.') + ziel()); };
-  const cvStart = () => kopiert(FS.cutviewAuftrag(S), 'CutView-Auftrag kopiert.' + ziel());
+  $('pptBtn').onclick = () => { kdLesen(); S.pptBenutzt = true; listen(); kopiert(FS.pptAuftrag(S), (S.kd.mit ? 'PPT-Auftrag mit Kundendaten kopiert.' : 'PPT-Auftrag ohne Kundendaten kopiert.') + ziel()); };
+  const cvStart = () => { S.cvBenutzt = true; listen(); return kopiert(FS.cutviewAuftrag(S), 'CutView-Auftrag kopiert.' + ziel()); };
   $('cvBtn').onclick = () => { if (FS.gpsDa(S) || FS.cvNummer(S)) cvStart(); else { $('cvDlg').hidden = false; $('cvMit').focus(); } };
   $('cvNo').onclick = () => { $('cvDlg').hidden = true; };
   $('cvNur').onclick = () => { $('cvDlg').hidden = true; cvStart(); };
-  $('cvMit').onclick = async () => { $('cvDlg').hidden = true; const g = FS.gpsAuftrag(S); S.gpsBenutzt = true; listen(); await kopiert(g + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView.' + ziel()); };
+  $('cvMit').onclick = async () => { $('cvDlg').hidden = true; const g = FS.gpsAuftrag(S); S.gpsBenutzt = true; S.cvBenutzt = true; listen(); await kopiert(g + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView.' + ziel()); };
   $('w4Verb').onclick = () => { $('bstBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('bChat').focus(), 350); };
   $('bChat').addEventListener('input', () => { S.best.chat = $('bChat').value; listen(); });
-  $('bCv').addEventListener('input', () => { const vorher = !!FS.cvNummer(S); S.best.cv = $('bCv').value; if (!vorher && FS.cvNummer(S)) $('dZcv').checked = true; listen(); });
+  $('bCv').addEventListener('input', () => { const vorher = !!FS.cvNummer(S); S.best.cv = $('bCv').value; listen(); });
   $('bXlsxW').onclick = () => $('fileXlsx').click(); $('bPptxW').onclick = () => $('filePptx').click();
   $('fileXlsx').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) bestandLaden(f); };
   $('filePptx').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) bestandLaden(f); };
   $('bXlsxX').onclick = () => { S.best.excel = null; listen(); }; $('bPptxX').onclick = () => { S.best.ppt = null; listen(); };
-  ['dText', 'dZexcel', 'dZppt', 'dZcv'].forEach(i => $(i).addEventListener('input', () => dZeigen(FS.weiterFrei(S))));
+  $('dText').addEventListener('input', () => dZeigen(FS.weiterFrei(S)));
+  ['excel', 'ppt', 'cv'].forEach(k => $('dZ' + k).addEventListener('change', () => { dZBeruehrt[k] = true; dZeigen(FS.weiterFrei(S)); }));
   $('dNeu').addEventListener('change', () => { dNeuBeruehrt = true; dZeigen(FS.weiterFrei(S)); });
   $('dBtn').onclick = () => { dZeigen(FS.weiterFrei(S)); if (!S.dD.text.trim()) { FS.toast('Bitte zuerst die Anweisungen an Claude eintragen.'); $('dText').focus(); return; } if (S.dD.neu) { freigabeOeffnen('D'); return; } kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag D kopiert.' + ziel()); };
   document.addEventListener('keydown', e => {
