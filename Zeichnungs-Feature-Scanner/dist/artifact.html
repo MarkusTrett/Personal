@@ -282,6 +282,28 @@ input.falsch { box-shadow: inset 0 0 0 1.5px var(--bad); }
 @keyframes sp { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 @media (max-width: 700px) { .vbody.mitThumbs { grid-template-columns: minmax(0, 1fr); } .vbody .thumbs { display: none; } .stage, .v3d { height: 62vh; padding: 8px; } .blatt .pn { font-size: 10px; } }
+/* Kompakte Upload-Felder */
+.leer { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; align-content: start; }
+.up { min-height: 0; flex-direction: row; justify-content: flex-start; text-align: left; gap: 12px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; }
+.up .ext { grid-row: 1 / 3; margin: 0; min-width: 58px; text-align: center; }
+.up b { font-size: 14.5px; } .up > .muted:not(.fmt) { display: none; } .up .fmt { margin: 0; max-width: none; font-size: 12px; }
+.drop { padding: 14px 16px; gap: 8px; flex-direction: row; flex-wrap: wrap; justify-content: space-between; text-align: left; }
+.drop > b { font-size: 14px; flex: 1 1 200px; } .drop > .muted { display: none; }
+/* Punkt D: Einstellungs-Liste mit Schaltern */
+.izgrp { display: grid; gap: 8px; }
+.iliste { background: var(--c3); border-radius: var(--r); overflow: hidden; }
+.izeile { display: flex; align-items: center; gap: 12px; padding: 10px 12px; cursor: pointer; position: relative; }
+.izeile + .izeile::before { content: ""; position: absolute; left: 52px; right: 0; top: 0; height: 1px; background: var(--line); }
+.izeile .ii { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; font: 700 12px var(--font); background: var(--step); color: var(--step-ink); flex: none; }
+.izeile.fehlt .ii { background: var(--c4); color: var(--muted); }
+.izeile .tx { flex: 1; min-width: 0; display: grid; gap: 1px; } .izeile .tx b { font-size: 14.5px; font-weight: 500; } .izeile .tx small { font-size: 12.5px; color: var(--muted); }
+.izeile.fehlt .tx small { color: var(--ter); }
+input.schalter { appearance: none; -webkit-appearance: none; width: 44px; height: 26px; border-radius: 99px; background: var(--c4); position: relative; cursor: pointer; flex: none; margin: 0; transition: background .2s; }
+input.schalter::before { content: ""; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, .35); transition: transform .2s; }
+input.schalter:checked { background: var(--step); }
+input.schalter:checked::before { transform: translateX(18px); }
+input.schalter:disabled { opacity: .4; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { input.schalter, input.schalter::before { transition: none; } }
 </style>
 <div class="wrap">
   <header class="top">
@@ -495,12 +517,16 @@ input.falsch { box-shadow: inset 0 0 0 1.5px var(--bad); }
         <section class="dpanel" id="dBox" aria-labelledby="dTitel">
           <div class="dkopf"><span class="no">D</span><span class="tx"><b id="dTitel">Weiter umarbeiten</b><small>Bestehende Daten mit eigenen Anweisungen von Claude überarbeiten lassen, mit neu hochgeladenen oder den noch eingelesenen Dateien.</small></span></div>
           <label class="f">Deine Anweisungen an Claude<textarea id="dText" placeholder="z. B. OP20 entfällt, Bohrbild von 6 auf 8 Bohrungen ändern, Gewinde fräsen statt bohren, Pos. 40 durch Katalogwerkzeug ersetzen"></textarea></label>
-          <div class="dziele" role="group" aria-label="Was angepasst wird"><span class="muted">Anpassen in:</span>
-            <label class="checkline"><input type="checkbox" id="dZexcel"><span>Projekt-Excel <small class="muted" id="dZexcelS"></small></span></label>
-            <label class="checkline"><input type="checkbox" id="dZppt"><span>PPT <small class="muted" id="dZpptS"></small></span></label>
-            <label class="checkline"><input type="checkbox" id="dZcv"><span>CutView <small class="muted" id="dZcvS"></small></span></label>
+          <div class="izgrp"><h3>Anpassen in</h3>
+            <div class="iliste" role="group" aria-label="Was angepasst wird">
+              <label class="izeile"><span class="ii" aria-hidden="true">X</span><span class="tx"><b>Projekt-Excel</b><small id="dZexcelS"></small></span><input type="checkbox" class="schalter" id="dZexcel"></label>
+              <label class="izeile"><span class="ii" aria-hidden="true">P</span><span class="tx"><b>PPT</b><small id="dZpptS"></small></span><input type="checkbox" class="schalter" id="dZppt"></label>
+              <label class="izeile"><span class="ii" aria-hidden="true">C</span><span class="tx"><b>CutView</b><small id="dZcvS"></small></span><input type="checkbox" class="schalter" id="dZcv"></label>
+            </div>
           </div>
-          <label class="checkline"><input type="checkbox" id="dNeu"><span id="dNeuT">Aktuelle Zeichnung und STEP neu mitgeben (mit Freigabe wie in Schritt 3)</span></label>
+          <div class="iliste">
+            <label class="izeile"><span class="ii" aria-hidden="true">↻</span><span class="tx"><b>Aktuelle Dateien neu mitgeben</b><small id="dNeuT"></small></span><input type="checkbox" class="schalter" id="dNeu"></label>
+          </div>
           <p class="muted" id="dGrund"></p>
           <div class="row"><button class="btn pri" id="dBtn">Auftrag D kopieren</button></div>
           <details><summary>Auftrag ansehen</summary><pre id="dTxt"></pre></details>
@@ -1951,9 +1977,9 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     const hat = !!(S.pdf || S.stepAnon);
     if (!dNeuBeruehrt) $('dNeu').checked = hat && !S.uebergeben;
     $('dNeu').disabled = !hat; if (!hat) $('dNeu').checked = false;
-    $('dNeuT').textContent = hat ? 'Aktuelle ' + [zSeiten().length ? 'Zeichnung' : '', aSeiten().length ? 'Ablauf' : '', S.stepAnon ? 'STEP' : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' und $1') + ' neu mitgeben (mit Freigabe wie in Schritt 3)' : 'Neue Zeichnung oder neues STEP mitgeben: zuerst in Schritt 1 hochladen und in Schritt 2 schwärzen';
+    $('dNeuT').textContent = hat ? [zSeiten().length ? 'Zeichnung' : '', aSeiten().length ? 'Ablauf' : '', S.stepAnon ? 'STEP' : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' und $1') + ', mit Freigabe wie in Schritt 3' : 'Zuerst in Schritt 1 hochladen und in Schritt 2 schwärzen'; $('dNeu').closest('.izeile').classList.toggle('fehlt', !hat);
     const da = dVorhanden();                                  // Häkchen folgen dem, was es schon gibt, solange man sie nicht selbst setzt
-    Object.keys(da).forEach(k => { const el = $('dZ' + k); if (!dZBeruehrt[k]) el.checked = !!da[k]; $('dZ' + k + 'S').textContent = da[k] ? '· ' + da[k] : '· noch nicht erstellt'; });
+    Object.keys(da).forEach(k => { const el = $('dZ' + k); if (!dZBeruehrt[k]) el.checked = !!da[k]; $('dZ' + k + 'S').textContent = da[k] || 'noch nicht erstellt'; $('dZ' + k).closest('.izeile').classList.toggle('fehlt', !da[k]); });
     S.dD = { text: $('dText').value, ziele: { excel: $('dZexcel').checked, ppt: $('dZppt').checked, cv: $('dZcv').checked }, neu: $('dNeu').checked };
     const g = FS.vorhandenListe(S, S.dD.neu);
     $('dGrund').textContent = 'Grundlage: ' + (g.length ? g.join(', ') : 'was im Chat vorliegt') + '.';

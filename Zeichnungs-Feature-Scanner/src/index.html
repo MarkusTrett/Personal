@@ -210,12 +210,16 @@
         <section class="dpanel" id="dBox" aria-labelledby="dTitel">
           <div class="dkopf"><span class="no">D</span><span class="tx"><b id="dTitel">Weiter umarbeiten</b><small>Bestehende Daten mit eigenen Anweisungen von Claude überarbeiten lassen, mit neu hochgeladenen oder den noch eingelesenen Dateien.</small></span></div>
           <label class="f">Deine Anweisungen an Claude<textarea id="dText" placeholder="z. B. OP20 entfällt, Bohrbild von 6 auf 8 Bohrungen ändern, Gewinde fräsen statt bohren, Pos. 40 durch Katalogwerkzeug ersetzen"></textarea></label>
-          <div class="dziele" role="group" aria-label="Was angepasst wird"><span class="muted">Anpassen in:</span>
-            <label class="checkline"><input type="checkbox" id="dZexcel"><span>Projekt-Excel <small class="muted" id="dZexcelS"></small></span></label>
-            <label class="checkline"><input type="checkbox" id="dZppt"><span>PPT <small class="muted" id="dZpptS"></small></span></label>
-            <label class="checkline"><input type="checkbox" id="dZcv"><span>CutView <small class="muted" id="dZcvS"></small></span></label>
+          <div class="izgrp"><h3>Anpassen in</h3>
+            <div class="iliste" role="group" aria-label="Was angepasst wird">
+              <label class="izeile"><span class="ii" aria-hidden="true">X</span><span class="tx"><b>Projekt-Excel</b><small id="dZexcelS"></small></span><input type="checkbox" class="schalter" id="dZexcel"></label>
+              <label class="izeile"><span class="ii" aria-hidden="true">P</span><span class="tx"><b>PPT</b><small id="dZpptS"></small></span><input type="checkbox" class="schalter" id="dZppt"></label>
+              <label class="izeile"><span class="ii" aria-hidden="true">C</span><span class="tx"><b>CutView</b><small id="dZcvS"></small></span><input type="checkbox" class="schalter" id="dZcv"></label>
+            </div>
           </div>
-          <label class="checkline"><input type="checkbox" id="dNeu"><span id="dNeuT">Aktuelle Zeichnung und STEP neu mitgeben (mit Freigabe wie in Schritt 3)</span></label>
+          <div class="iliste">
+            <label class="izeile"><span class="ii" aria-hidden="true">↻</span><span class="tx"><b>Aktuelle Dateien neu mitgeben</b><small id="dNeuT"></small></span><input type="checkbox" class="schalter" id="dNeu"></label>
+          </div>
           <p class="muted" id="dGrund"></p>
           <div class="row"><button class="btn pri" id="dBtn">Auftrag D kopieren</button></div>
           <details><summary>Auftrag ansehen</summary><pre id="dTxt"></pre></details>

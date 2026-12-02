@@ -352,9 +352,9 @@
     const hat = !!(S.pdf || S.stepAnon);
     if (!dNeuBeruehrt) $('dNeu').checked = hat && !S.uebergeben;
     $('dNeu').disabled = !hat; if (!hat) $('dNeu').checked = false;
-    $('dNeuT').textContent = hat ? 'Aktuelle ' + [zSeiten().length ? 'Zeichnung' : '', aSeiten().length ? 'Ablauf' : '', S.stepAnon ? 'STEP' : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' und $1') + ' neu mitgeben (mit Freigabe wie in Schritt 3)' : 'Neue Zeichnung oder neues STEP mitgeben: zuerst in Schritt 1 hochladen und in Schritt 2 schwärzen';
+    $('dNeuT').textContent = hat ? [zSeiten().length ? 'Zeichnung' : '', aSeiten().length ? 'Ablauf' : '', S.stepAnon ? 'STEP' : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' und $1') + ', mit Freigabe wie in Schritt 3' : 'Zuerst in Schritt 1 hochladen und in Schritt 2 schwärzen'; $('dNeu').closest('.izeile').classList.toggle('fehlt', !hat);
     const da = dVorhanden();                                  // Häkchen folgen dem, was es schon gibt, solange man sie nicht selbst setzt
-    Object.keys(da).forEach(k => { const el = $('dZ' + k); if (!dZBeruehrt[k]) el.checked = !!da[k]; $('dZ' + k + 'S').textContent = da[k] ? '· ' + da[k] : '· noch nicht erstellt'; });
+    Object.keys(da).forEach(k => { const el = $('dZ' + k); if (!dZBeruehrt[k]) el.checked = !!da[k]; $('dZ' + k + 'S').textContent = da[k] || 'noch nicht erstellt'; $('dZ' + k).closest('.izeile').classList.toggle('fehlt', !da[k]); });
     S.dD = { text: $('dText').value, ziele: { excel: $('dZexcel').checked, ppt: $('dZppt').checked, cv: $('dZcv').checked }, neu: $('dNeu').checked };
     const g = FS.vorhandenListe(S, S.dD.neu);
     $('dGrund').textContent = 'Grundlage: ' + (g.length ? g.join(', ') : 'was im Chat vorliegt') + '.';
