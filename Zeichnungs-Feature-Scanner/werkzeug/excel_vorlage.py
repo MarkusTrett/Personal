@@ -48,7 +48,7 @@ def dformel(r):
 def leer_vorbereiten(ws,archiv=False):
     """Leere Vorlage: Formeln und Formate in allen Datenzeilen, Gruppen per bedingter Formatierung."""
     for r in range(D0,END+1):
-        ws[f"D{r}"].value=f'=IF($B{r}="","",IF(OR(AND(ISNUMBER($B{r}),MOD($B{r},10)=0),AND($C{r}=5168847,$E{r}="")),1,{"0" if archiv else dformel(r)}))'
+        ws[f"D{r}"].value=f'=IF($B{r}="","",IF($E{r}="",1,{"0" if archiv else dformel(r)}))'
         for c,_,_ in COLS:
             x=ws[f"{c}{r}"]; x.font=fnt(color="515154"); x.alignment=Alignment(horizontal="center" if c in CENTER else "left",vertical="center")
         ws[f"D{r}"].font=fnt(bold=True); ws[f"D{r}"].number_format='0;-0;"–"'
@@ -104,15 +104,15 @@ def regeln(ws,last):
     cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Richtwerte"',font=Font(color=AMBER)))
     cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Manuell eingefügt"',font=Font(color="6E6E73")))
     cf.add(f"N{D0}:N{END}",rule(f'$N{D0}="☑"',font=Font(color=BLUE,bold=True)))
-    # Übergruppe = Pos. ist Zehnerzahl (10, 20 …) oder Sonderfall SAP 5168847 mit leerem Gr. (z. B. 195); alle anderen Pos. sind Unterpositionen
-    istg=f'OR(AND(ISNUMBER($B{D0}),MOD($B{D0},10)=0),AND($C{D0}=5168847,$E{D0}=""))'
+    # Übergruppe = Pos. eingetragen und Gr. leer; Gr. befüllt = Unterposition (egal welche Pos.-Nummer)
+    istg=f'$E{D0}=""'
     grp=lambda f=None: dict(fill=PatternFill(bgColor=GRP),font=f or Font(bold=True),border=Border(top=Side(style="thin",color=HL),bottom=thin))
     for z in (f"B{D0}:L{END}",f"N{D0}:R{END}"): cf.add(z,rule(f'AND($B{D0}<>"",{istg})',**grp()))
     cf.add(f"M{D0}:M{END}",rule(f'AND($B{D0}<>"",{istg},NOT(EXACT(LEFT(TRIM($M{D0}),1),"G")))',**grp(Font(color=INK))))
     cf.add(f"B{D0}:R{END}",rule(f'$B{D0}<>""',border=Border(bottom=thin)))
     cf.add(f"G{D0}:G{END}",rule(f'AND($B{D0}<>"",NOT({istg}))',font=Font(color=INK)))
     # G = vom Nutzer geprüft und freigegeben: „G“ allein oder „G / Bemerkung“ (großes G, danach Leerzeichen oder /)
-    gok=f'AND($B{D0}<>"",OR(AND(ISNUMBER($B{D0}),MOD($B{D0},10)=0),AND($C{D0}=5168847,$E{D0}="")),EXACT(LEFT(TRIM($M{D0}),1),"G"),OR(LEN(TRIM($M{D0}))=1,MID(TRIM($M{D0}),2,1)=" ",MID(TRIM($M{D0}),2,1)="/"))'
+    gok=f'AND($B{D0}<>"",$E{D0}="",EXACT(LEFT(TRIM($M{D0}),1),"G"),OR(LEN(TRIM($M{D0}))=1,MID(TRIM($M{D0}),2,1)=" ",MID(TRIM($M{D0}),2,1)="/"))'
     cf.add(f"M{D0}:M{END}",rule(gok,fill=PatternFill(bgColor="E6F4EA"),font=Font(color="1E5E2E"),stopIfTrue=True))
     cf.add(f"J{D0}:J{END}",rule(f'$J{D0}="Sonder"',font=Font(color=RED,bold=True)))
     plz=f'OR(LEFT($J{D0},11)="Platzhalter",AND($E{D0}<>"",COUNTIFS($B${D0}:$B${END},$E{D0},$J${D0}:$J${END},"Platzhalter*")>0))'
@@ -259,7 +259,7 @@ lg=wb.create_sheet("Legende"); lg.sheet_view.showGridLines=False
 for c,w in (("A",2),("B",26),("C",30),("D",80)): lg.column_dimensions[c].width=w
 lg["B1"]="Legende"; lg["B1"].font=fnt(size=18,bold=True)
 L=[("Spalte / Feld","Wert","Bedeutung"),
- ("Pos.","10, 20 … / 11, 12 …","Zehnerzahlen sind Übergruppen (grau, fett, Stk. 1), alle anderen Unterpositionen der Gruppe darüber (z. B. 11, 21, 35). Ausnahme: Ist keine Zehnerzahl frei, eine 5er-Pos. (z. B. 195) mit SAP 5168847 und leerem Gr. wird ebenfalls Übergruppe."),
+ ("Pos.","10, 20 … / 11, 12 …","Übergruppen in Zehnerschritten (10, 20 …), Unterpositionen darunter (11, 21, 35 …). Ob eine Zeile Übergruppe ist, entscheidet nur Gr.: leer = Übergruppe (grau, fett, Stk. 1), befüllt = Unterposition. Leere Zeilen bleiben weiß."),
  ("Gr.","Pos. der Gruppe","Zeigt, zu welcher Gruppe eine Komponente gehört (für Formeln und Archiv)."),
  ("Typ","Bohrer, Fräser, WP-Halter, Wendeplatte, Aufnahme, Sonstiges","Bestimmt die Mengenformel. Igelfräser = WP-Halter; bei der Platte steht unter je Wkz. die Zahl aller Plattensitze."),
  ("GPS-Daten","leer / „Z … · vc … · fz/fn … · ap … · ae …“","Leer = noch keine GPS-Werte. Bei Fräsern und Bohrern steht die Zähnezahl Z vorne, bei Fräsern am Ende die Eingriffsbreite ae (mm)."),
