@@ -630,10 +630,6 @@ body[data-step="4"] .work { grid-template-columns: minmax(0, 760px); justify-con
           <button class="akt k-rot" id="cvBtn"><span class="no">C</span><span class="tx"><b>In CutView eintragen lassen</b><small>Werkzeuge, Arbeitsplan und Zeitberechnung in CutView 5. Klick kopiert den Auftrag, dann im Chat einfügen.</small></span><span class="pf" aria-hidden="true">›</span></button>
           <details><summary>Text ansehen, der kopiert wird</summary><pre id="cvTxt"></pre></details>
         </div>
-        <div class="grp">
-          <button class="akt k-grau" id="teilBtn"><span class="no">E</span><span class="tx"><b>Teilen-Fassung der Excel</b><small>Kopie für Kollegen: nur bis Bemerkungen, Mengen als Werte, ohne Claude-Spalten, geschützt. Klick kopiert den Auftrag.</small></span><span class="pf" aria-hidden="true">›</span></button>
-          <details><summary>Text ansehen, der kopiert wird</summary><pre id="teilTxt"></pre></details>
-        </div>
         <section class="dpanel" id="dBox" aria-labelledby="dTitel">
           <div class="dkopf"><span class="no">D</span><span class="tx"><b id="dTitel">Weiter umarbeiten</b><small>Bestehende Daten mit eigenen Anweisungen von Claude überarbeiten lassen, mit neu hochgeladenen oder den noch eingelesenen Dateien.</small></span></div>
           <label class="f">Deine Anweisungen an Claude<textarea id="dText" placeholder="z. B. OP20 entfällt, Bohrbild von 6 auf 8 Bohrungen ändern, Gewinde fräsen statt bohren, Pos. 40 durch Katalogwerkzeug ersetzen"></textarea></label>
@@ -1451,20 +1447,8 @@ Tabelle1: Zeile 1 „Werkzeugempfehlung“, Zeile 2 nur „Projekt <Nr.>“, Zei
 - Stk. der Komponenten ist die fertige Bestellmenge als Formel: je Wkz. × Werkzeugsätze × Faktor des Typs, Wendeplatten je Wkz. (Plattensitze, beim Igelfräser alle) × Halter der Gruppe × Plattensätze, aufgerundet auf die Min.-menge. Menge manuell ersetzt die Rechnung.
 - Schnittdaten setzt du: Richtwerte, Katalogwerte, nach GPS „GPS geprüft“. GPS-Daten als „Z … · vc … · fz/fn … · ap …“ (Z bei Fräsern und Bohrern), Leistung und Drehmoment in K mit Quelle („GPS“ oder „CV“), Standzeit in Minuten in L. Eigene Hinweise in „✦ für Claude“.
 - Bemerkung (M) mit „G“ am Anfang, z. B. „G / Werkzeug passt“: Diese Position habe ich selbst geprüft und freigegeben (Zelle per bedingter Formatierung hellgrün, Eingabemeldung erklärt es). Das G setze nur ich. Änderst du an so einer Position etwas am Werkzeug (Bestellbezeichnung, SAP, Komponenten), nimm das G samt „ / “ heraus, der Text danach bleibt, und nenn es mir.
-- Spalten N bis R sind intern und als Gruppe ausblendbar; zum Teilen gibt es eine eigene Fassung „<Projekt> (Teilen).xlsx“ ohne diese Spalten (erstelle ich nur auf Auftrag). Eingabefelder sind für einen Blattschutz entsperrt, das Kennwort setze ich selbst.
 - ✦ in N setzt nur ich: in jeder Zeile ☐, du setzt nie ☑. Werkzeuge, die nicht mehr gebraucht werden, kommen ins Blatt Archiv.
 - Hell, Apple-like, wenig Farbe; Platzhalter grau kursiv, Sonder rot.`;
-  FS.teilenAuftrag = function (S) {
-    const n = FS.projName(S);
-    return `Teilen-Fassung der Projekt-Excel für Kollegen erstellen.
-${FS.rahmenKurz(S)}${FS.excelQuelle(S)}
-Bitte:
-1. Nimm die neueste Projekt-Excel und speichere daraus eine Kopie „${n} (Teilen).xlsx“ in denselben Ordner. Die Hauptdatei bleibt unverändert.
-2. In der Kopie: Stk. (D) und die Übersicht als Werte statt Formeln, Spalten N bis R (✦, ✦ für Claude, je Wkz., Min.-menge, Menge manuell) leeren und ausblenden, interne Kachel „✦ manuell geändert“ und Einstellungen B5:F10 entfernen (stattdessen „Bestellmengen für <n> Werkzeugsätze“), Blätter Archiv und Legende durch eine kurze Legende ohne Claude-Hinweise ersetzen, Dropdowns und Eingabemeldungen entfernen.
-3. Blattschutz für Tabelle1 und Legende sowie Arbeitsmappenschutz einschalten, Filtern und Sortieren erlaubt. Ein Kennwort setze ich selbst, setz keins, außer ich nenne dir eins.
-Am schnellsten mit dem Generator aus dem Skill walter-projektliste-excel: python3 excel_teilen.py "${n}.xlsx" (Mengen kommen aus den in Excel gespeicherten Werten). Geht das am PC nicht, die Schritte per Computer Use in Excel machen.
-4. Kurz melden: Dateiname, Anzahl Positionen, und dass die Claude-Spalten wirklich leer sind. Hinweis an mich: Excel-Schutz verhindert nur versehentliches Ändern, die Teilen-Fassung enthält deshalb gar keine internen Daten.`;
-  };
   FS.dateinamen = S => `DATEINAMEN: Excel „${FS.projName(S)}.xlsx“, PPT „${FS.projName(S)} Werkzeugplan V1.pptx“, neue Fassungen als V2, V3 …${FS.projNr(S) ? '' : ' Die Projekt-Nr. kenne ich noch nicht, nimm xxxx, ich benenne um.'}`;
   FS.zeichnungSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf' && p.art !== 'referenz').length : 0;
   FS.ablaufSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf').length : 0;
@@ -2168,7 +2152,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     bestandZeigen();
     { const z = S.gesperrt; $('bChat').closest('.f').hidden = z; $('bstBox').querySelector('header b').textContent = z ? 'Stand ergänzen' : 'Bestehenden Chat verbinden';
       $('bstInfo').textContent = z ? 'Der Chat aus der Übergabe ist schon verbunden: alle Aufträge hier gehören in diesen Chat. Gib am besten den Projektordner an, dann holt Claude die neueste Excel und PPT dort selbst. Hochgeladene Dateien werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.' : 'Ein Chat-Link, der Projektordner oder eine fertige Excel schaltet die Weiterbearbeitung frei. Hochgeladene Dateien werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.'; }
-    kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S); $('teilTxt').textContent = FS.teilenAuftrag(S);
+    kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
     dZeigen(frei);
   }
   /* ---- Bestehender Chat, Excel, PPT, CutView-Nummer ---- */
@@ -2391,7 +2375,6 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   $('pptBtn').onclick = () => { kdLesen(); S.pptBenutzt = true; listen(); kopiert(FS.pptAuftrag(S), (S.kd.mit ? 'PPT-Auftrag mit Kundendaten kopiert.' : 'PPT-Auftrag ohne Kundendaten kopiert.') + ziel()); };
   const cvStart = () => { S.cvBenutzt = true; listen(); return kopiert(FS.cutviewAuftrag(S), 'CutView-Auftrag kopiert.' + ziel()); };
   $('cvBtn').onclick = () => { if (FS.gpsDa(S) || FS.cvNummer(S)) cvStart(); else { $('cvDlg').hidden = false; $('cvMit').focus(); } };
-  $('teilBtn').onclick = () => kopiert(FS.teilenAuftrag(S), 'Auftrag für die Teilen-Fassung kopiert.' + ziel());
   $('cvNo').onclick = () => { $('cvDlg').hidden = true; };
   $('cvNur').onclick = () => { $('cvDlg').hidden = true; cvStart(); };
   $('cvMit').onclick = async () => { $('cvDlg').hidden = true; const g = FS.gpsAuftrag(S); S.gpsBenutzt = true; S.cvBenutzt = true; listen(); await kopiert(g + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView.' + ziel()); };

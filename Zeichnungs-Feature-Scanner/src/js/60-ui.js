@@ -349,7 +349,7 @@
     bestandZeigen();
     { const z = S.gesperrt; $('bChat').closest('.f').hidden = z; $('bstBox').querySelector('header b').textContent = z ? 'Stand ergänzen' : 'Bestehenden Chat verbinden';
       $('bstInfo').textContent = z ? 'Der Chat aus der Übergabe ist schon verbunden: alle Aufträge hier gehören in diesen Chat. Gib am besten den Projektordner an, dann holt Claude die neueste Excel und PPT dort selbst. Hochgeladene Dateien werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.' : 'Ein Chat-Link, der Projektordner oder eine fertige Excel schaltet die Weiterbearbeitung frei. Hochgeladene Dateien werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.'; }
-    kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S); $('teilTxt').textContent = FS.teilenAuftrag(S);
+    kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
     dZeigen(frei);
   }
   /* ---- Bestehender Chat, Excel, PPT, CutView-Nummer ---- */
@@ -572,7 +572,6 @@
   $('pptBtn').onclick = () => { kdLesen(); S.pptBenutzt = true; listen(); kopiert(FS.pptAuftrag(S), (S.kd.mit ? 'PPT-Auftrag mit Kundendaten kopiert.' : 'PPT-Auftrag ohne Kundendaten kopiert.') + ziel()); };
   const cvStart = () => { S.cvBenutzt = true; listen(); return kopiert(FS.cutviewAuftrag(S), 'CutView-Auftrag kopiert.' + ziel()); };
   $('cvBtn').onclick = () => { if (FS.gpsDa(S) || FS.cvNummer(S)) cvStart(); else { $('cvDlg').hidden = false; $('cvMit').focus(); } };
-  $('teilBtn').onclick = () => kopiert(FS.teilenAuftrag(S), 'Auftrag für die Teilen-Fassung kopiert.' + ziel());
   $('cvNo').onclick = () => { $('cvDlg').hidden = true; };
   $('cvNur').onclick = () => { $('cvDlg').hidden = true; cvStart(); };
   $('cvMit').onclick = async () => { $('cvDlg').hidden = true; const g = FS.gpsAuftrag(S); S.gpsBenutzt = true; S.cvBenutzt = true; listen(); await kopiert(g + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView.' + ziel()); };

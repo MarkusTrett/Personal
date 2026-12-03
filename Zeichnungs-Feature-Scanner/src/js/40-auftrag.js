@@ -58,20 +58,8 @@ Tabelle1: Zeile 1 „Werkzeugempfehlung“, Zeile 2 nur „Projekt <Nr.>“, Zei
 - Stk. der Komponenten ist die fertige Bestellmenge als Formel: je Wkz. × Werkzeugsätze × Faktor des Typs, Wendeplatten je Wkz. (Plattensitze, beim Igelfräser alle) × Halter der Gruppe × Plattensätze, aufgerundet auf die Min.-menge. Menge manuell ersetzt die Rechnung.
 - Schnittdaten setzt du: Richtwerte, Katalogwerte, nach GPS „GPS geprüft“. GPS-Daten als „Z … · vc … · fz/fn … · ap …“ (Z bei Fräsern und Bohrern), Leistung und Drehmoment in K mit Quelle („GPS“ oder „CV“), Standzeit in Minuten in L. Eigene Hinweise in „✦ für Claude“.
 - Bemerkung (M) mit „G“ am Anfang, z. B. „G / Werkzeug passt“: Diese Position habe ich selbst geprüft und freigegeben (Zelle per bedingter Formatierung hellgrün, Eingabemeldung erklärt es). Das G setze nur ich. Änderst du an so einer Position etwas am Werkzeug (Bestellbezeichnung, SAP, Komponenten), nimm das G samt „ / “ heraus, der Text danach bleibt, und nenn es mir.
-- Spalten N bis R sind intern und als Gruppe ausblendbar; zum Teilen gibt es eine eigene Fassung „<Projekt> (Teilen).xlsx“ ohne diese Spalten (erstelle ich nur auf Auftrag). Eingabefelder sind für einen Blattschutz entsperrt, das Kennwort setze ich selbst.
 - ✦ in N setzt nur ich: in jeder Zeile ☐, du setzt nie ☑. Werkzeuge, die nicht mehr gebraucht werden, kommen ins Blatt Archiv.
 - Hell, Apple-like, wenig Farbe; Platzhalter grau kursiv, Sonder rot.`;
-  FS.teilenAuftrag = function (S) {
-    const n = FS.projName(S);
-    return `Teilen-Fassung der Projekt-Excel für Kollegen erstellen.
-${FS.rahmenKurz(S)}${FS.excelQuelle(S)}
-Bitte:
-1. Nimm die neueste Projekt-Excel und speichere daraus eine Kopie „${n} (Teilen).xlsx“ in denselben Ordner. Die Hauptdatei bleibt unverändert.
-2. In der Kopie: Stk. (D) und die Übersicht als Werte statt Formeln, Spalten N bis R (✦, ✦ für Claude, je Wkz., Min.-menge, Menge manuell) leeren und ausblenden, interne Kachel „✦ manuell geändert“ und Einstellungen B5:F10 entfernen (stattdessen „Bestellmengen für <n> Werkzeugsätze“), Blätter Archiv und Legende durch eine kurze Legende ohne Claude-Hinweise ersetzen, Dropdowns und Eingabemeldungen entfernen.
-3. Blattschutz für Tabelle1 und Legende sowie Arbeitsmappenschutz einschalten, Filtern und Sortieren erlaubt. Ein Kennwort setze ich selbst, setz keins, außer ich nenne dir eins.
-Am schnellsten mit dem Generator aus dem Skill walter-projektliste-excel: python3 excel_teilen.py "${n}.xlsx" (Mengen kommen aus den in Excel gespeicherten Werten). Geht das am PC nicht, die Schritte per Computer Use in Excel machen.
-4. Kurz melden: Dateiname, Anzahl Positionen, und dass die Claude-Spalten wirklich leer sind. Hinweis an mich: Excel-Schutz verhindert nur versehentliches Ändern, die Teilen-Fassung enthält deshalb gar keine internen Daten.`;
-  };
   FS.dateinamen = S => `DATEINAMEN: Excel „${FS.projName(S)}.xlsx“, PPT „${FS.projName(S)} Werkzeugplan V1.pptx“, neue Fassungen als V2, V3 …${FS.projNr(S) ? '' : ' Die Projekt-Nr. kenne ich noch nicht, nimm xxxx, ich benenne um.'}`;
   FS.zeichnungSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf' && p.art !== 'referenz').length : 0;
   FS.ablaufSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf').length : 0;

@@ -115,6 +115,5 @@ console.log('Referenz-Tests bestanden');
     [FS.pptAuftrag(O), FS.gpsAuftrag(O), FS.cutviewAuftrag(O), FS.umarbeitenAuftrag(O, { text: 'x', ziele: { excel: true } })].forEach((t, i) => assert(t.includes('PROJEKTORDNER an meinem PC: C:\\Projekte\\Projekt 4711'), 'Ordner fehlt in Auftrag ' + i));
     assert(FS.umarbeitenAuftrag(O, {}).includes('neueste Projekt-Excel im Projektordner') && FS.umarbeitenAuftrag(O, {}).includes('das G samt'));
     assert(!FS.pptAuftrag({ uebergeben: true, vorgaben: {}, best: {} }).includes('PROJEKTORDNER')); }
-  { const T = FS.teilenAuftrag({ uebergeben: true, vorgaben: {}, projnr: '4711', best: { ordner: 'C:\\P' } }); assert(T.includes('„Projekt 4711 (Teilen).xlsx“') && T.includes('PROJEKTORDNER') && T.includes('Spalten N bis R')); }
   console.log('Projektnummer-Tests bestanden');
 }

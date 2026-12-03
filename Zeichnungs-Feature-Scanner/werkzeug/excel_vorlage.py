@@ -178,16 +178,14 @@ kpis=[("H","=COUNTIF(C12:C300,5168847)","Gruppen"),("I",'=COUNTIF(I12:I300,"GPS 
       ("J",'=COUNTIF(I12:I300,"Katalogwerte")',"Katalogwerte"),("K",'=COUNTIF(I12:I300,"Richtwerte")',"Richtwerte"),
       ("L",'=COUNTIF(J12:J300,"Sonder")',"Sonder"),("M",'=SUMPRODUCT(--EXACT(LEFT(TRIM(M12:M300),1),"G"),--((LEN(TRIM(M12:M300))=1)+(MID(TRIM(M12:M300),2,1)=" ")+(MID(TRIM(M12:M300),2,1)="/")>0))',"G geprüft"),
       ("N",'=COUNTIF(N12:N300,"☑")',"✦ manuell geändert")]
-# H:M = Übersicht für alle (auch Teilen-Fassung), N:R = intern (Claude-Spalten)
+# Übersicht: Kacheln H–M, ✦ in N:R
 for c in "HIJKLMNOPQR":
     for r in (5,6):
         ws[f"{c}{r}"].fill=fill(GRP); ws[f"{c}{r}"].border=Border(left=Side(style="thick",color="FFFFFF")) if c in "HIJKLMN" else Border()
 ws.merge_cells("N5:R5"); ws.merge_cells("N6:R6")
-ws["N4"]="INTERN"; ws["N4"].font=fnt(size=8,bold=True,color="8E8E93")
 for c,f,lab in kpis:
     ws[f"{c}5"]=f; ws[f"{c}5"].font=fnt(size=16,bold=True,color=GREEN if c=="M" else INK); ws[f"{c}6"]=lab.strip(" ·"); ws[f"{c}6"].font=fnt(size=9,color=SEC)
     for r in (5,6): ws[f"{c}{r}"].alignment=Alignment(horizontal="left",vertical="center",indent=1)
-ws["N7"]="Spalten N–R nur intern. Zum Teilen „Projekt … (Teilen).xlsx“ erzeugen."; ws["N7"].font=fnt(size=9,color=SEC)
 ws["H7"]='="Werkzeugsätze: "&Saetze'; ws["H7"].font=fnt(size=9,color=SEC)
 ws.row_dimensions[5].height=24
 ws["H8"]='=IF(COUNTA(Archiv!C12:C300)>0,"Archiv: "&COUNTIF(Archiv!C12:C300,5168847)&" Gruppe(n) – Claude fragt, ob die Pos.-Nummern neu vergeben werden sollen","")'
@@ -211,7 +209,6 @@ L=[("Spalte / Feld","Wert","Bedeutung"),
  ("GPS-Daten","leer / „Z … · vc … · fz/fn … · ap …“","Leer = noch keine GPS-Werte. Bei Fräsern und Bohrern steht die Zähnezahl Z vorne."),
  ("Schnittdaten","Richtwerte · Katalogwerte · GPS geprüft","Herkunft der Schnittwerte; füllt Claude."),
  ("","Manuell eingefügt","Sie haben die Werte selbst eingetragen; Claude lässt sie stehen."),
- ("Spalten N–R","intern","✦, ✦ für Claude und Mengenspalten sind gruppiert (Knopf − oben blendet sie aus). Zum Teilen nicht diese Datei weitergeben, sondern „Projekt <Nr.> (Teilen).xlsx“ erzeugen: nur B bis Bemerkungen, Mengen als Werte, geschützt."),
  ("✦ geändert","☐ / ☑","☑ = Claude prüft diese Position bei Punkt D neu. Nur Sie setzen den Haken (von Hand)."),
  ("Auswahl","Standard · aus Katalog · Sonder","Sonder ist rot."),
  ("","wird nicht mehr gebraucht","Claude verschiebt die Gruppe samt Komponenten ins Blatt „Archiv“ und fragt danach, ob die Pos.-Nummern neu vergeben werden sollen."),
@@ -233,14 +230,4 @@ for i,row in enumerate(L):
         c.font=fnt(size=8 if i==0 else 10,bold=(i==0 or j==0),color="8E8E93" if i==0 else INK)
         c.alignment=Alignment(vertical="center",wrap_text=True); c.border=Border(bottom=thin)
     lg.row_dimensions[3+i].height=44 if len(row[2])>160 else (30 if len(row[2])>80 else 18)
-from openpyxl.styles import Protection
-for sh in (ws,ar):
-    for c in "NOPQR": sh.column_dimensions[c].outline_level=1
-    sh.sheet_properties.outlinePr.summaryRight=False
-    for r in range(D0,END+1):
-        for c,_,_ in COLS:
-            if c=="D" and sh[f"E{r}"].value is not None: continue   # Mengenformel bleibt gesperrt
-            sh[f"{c}{r}"].protection=Protection(locked=False)
-    sh.protection.autoFilter=False; sh.protection.sort=False; sh.protection.formatColumns=True
-for r in range(5,11): ws[f"F{r}"].protection=Protection(locked=False)
 wb.save(AUS)
