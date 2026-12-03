@@ -16,7 +16,7 @@
   }
   function kurzSetzen(el, text) { const [k, r] = teilen(esc(text)); kurzBauen(el, k, r); }
   const S = FS.S = { pdf: null, dateien: [], stepName: '', page: 0, zoom: 1, fit: true, boxes: [], bid: 1, did: 1, step: null, stepAnon: null, zinfo: {},
-    projnr: '', werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', excel: null, ppt: null, cv: '' }, herkunft: { chats: '', ordner: '', datei: '', aehnlich: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, rot: { a: -0.6, b: 1.05 } };
+    projnr: '', kundennr: '', werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', excel: null, ppt: null, cv: '' }, herkunft: { chats: '', ordner: '', datei: '', aehnlich: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, rot: { a: -0.6, b: 1.05 } };
   const lokal = !(window.claude && typeof window.claude.use === 'function');
   const store = { get: k => { try { return localStorage.getItem('fs.' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem('fs.' + k, v); } catch (e) { /* ohne Speicher geht es auch */ } } };
 
@@ -476,7 +476,7 @@
     } else box.innerHTML = '<p class="note">Keine Zeichnung geladen. Übergeben wird nur das STEP ohne Kundendaten.</p>';
     if (S.pdf && !zSeiten().length) box.insertAdjacentHTML('afterbegin', '<p class="note">Keine Zeichnung geladen. Claude erstellt die Excel nur aus dem Ablauf.</p>');
     $('relStep').textContent = S.stepAnon ? `STEP ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt, Geometrie unverändert.` : (zSeiten().length ? 'Kein STEP geladen. Übergeben wird nur die Zeichnung.' : 'Kein STEP geladen.');
-    const ang = Object.assign({ 'Projekt-Nr.': FS.projNr(S) || 'noch keine', Werkstoff: S.werkstoff ? S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO ' + S.iso : '') : 'nicht angegeben' }, FS.vorgabenDaten(S));
+    const ang = Object.assign({ 'Projekt-Nr.': FS.projNr(S) || 'noch keine', 'Kunden-Nr.': FS.kundenNr(S) || 'keine', Werkstoff: S.werkstoff ? S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO ' + S.iso : '') : 'nicht angegeben' }, FS.vorgabenDaten(S));
     $('relVor').textContent = Object.entries(ang).map(([k, v]) => k + ': ' + v).join('\n');
     $('relData').textContent = relModus ? FS.umarbeitenAuftrag(S, S.dD) : FS.gesamtAuftrag(S);
     $('relPc').textContent = relModus ? 'Dateien speichern und Auftrag kopieren' : 'Dateien speichern und Chat vorbereiten';
@@ -514,6 +514,7 @@
   ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); $('upPdf').classList.add('over'); $('upStep').classList.add('over'); }));
   ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.relatedTarget === null) [drop, $('upPdf'), $('upStep')].forEach(x => x.classList.remove('over')); }));
   document.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { const fl = [...e.dataTransfer.files]; if (!fl.every(f => istXlsx(f) || istPptx(f))) schritt(1); dateien(fl); } });
+  $('kdNr').oninput = () => { S.kundennr = $('kdNr').value.trim(); listen(); };
   $('projNr').oninput = () => { S.projnr = $('projNr').value.trim(); if (!$('kdProj').value) $('kdProj').placeholder = FS.projNr(S); listen(); };
   $('mat').onchange = () => { S.werkstoff = $('mat').value.trim(); S.iso = FS.isoGruppe(S.werkstoff) || $('iso').value; $('iso').value = S.iso; store.set('mat', S.werkstoff); matHint(); listen(); };
   $('matZ').onchange = () => { S.zustand = $('matZ').value.trim(); listen(); }; $('iso').onchange = () => { S.iso = $('iso').value; matHint(); listen(); };

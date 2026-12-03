@@ -1,4 +1,4 @@
-# Erzeugt die Walter-Projekt-Excel im Aufbau vom 03.12.2026 (Beispieldaten). Aufruf: python3 werkzeug/excel_vorlage.py [Projekt-Nr.] [Ausgabe.xlsx] [CutView-Nr.]  -> „Projekt <Nr.>.xlsx“
+# Erzeugt die Walter-Projekt-Excel im Aufbau vom 03.12.2026 (Beispieldaten). Aufruf: python3 werkzeug/excel_vorlage.py [Projekt-Nr.] [Ausgabe.xlsx] [CutView-Nr.] [Kunden-Nr.]  -> „Projekt <Nr.>.xlsx“
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -139,12 +139,13 @@ import sys
 PROJ=sys.argv[1] if len(sys.argv)>1 else "xxxx"
 AUS=sys.argv[2] if len(sys.argv)>2 else f"Projekt {PROJ}.xlsx"
 CV=sys.argv[3] if len(sys.argv)>3 else ""   # CutView-Datei-Nr., leer = keine CutView
+KD=sys.argv[4] if len(sys.argv)>4 else ""   # Kunden-Nr. (nur Nummer), leer = keine
 wb=Workbook(); ws=wb.active; ws.title="Tabelle1"
 kopf(ws,"Werkzeugempfehlung","Projekt "+PROJ)
 if CV: ws["B3"]="CutView "+CV; ws["B3"].font=fnt(size=10,color=SEC)
+if KD: ws["B4"]="Kunden-Nr. "+KD; ws["B4"].font=fnt(size=10,color=SEC)
 
 # Einstellungen (links)
-ws["B4"]="EINSTELLUNGEN"; ws["B4"].font=fnt(size=8,bold=True,color="8E8E93")
 sets=[("Saetze","Werkzeugsätze",3,"Anzahl kompletter Sätze"),
       ("Faktor_Bohrer","Bohrer je Satz",2,"Alternativmenge Bohrer"),
       ("Faktor_Fraeser","Fräser je Satz",1,"Alternativmenge VHM-/HSS-Fräser"),

@@ -106,5 +106,6 @@ console.log('Referenz-Tests bestanden');
   assert(FS.gpsAuftrag(P).includes('Projekt-Nr. 1234'));
   assert(FS.cutviewAuftrag(P).includes('Tabelle1 Zeile 3 unter der Projekt-Nr. als „CutView <Nr.>“') && T.includes('Zeile 3 „CutView <Nr.>“'));
   assert(FS.gesamtAuftrag({ pdf: { pages: [{}] }, vorgaben: {} }).includes('„Projekt xxxx.xlsx“'));
+  assert(FS.gesamtAuftrag(Object.assign({}, P, { kundennr: '98765' })).includes('- Kunden-Nr.: 98765') && !T.includes('- Kunden-Nr.:'));
   console.log('Projektnummer-Tests bestanden');
 }
