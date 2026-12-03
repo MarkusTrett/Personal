@@ -17,7 +17,7 @@ def rule(f,**k): return FormulaRule(formula=[f],**k)
 H=11; D0=12; END=300   # Kopfzeile, erste Datenzeile
 COLS=[("B","Pos.",8),("C","SAP",10),("D","Stk.",8),("E","Gr.",7),("F","Typ",12),("G","Bestellbezeichnung",36),
       ("H","GPS-Daten",42),("I","Schnittdaten",17),("J","Auswahl",14),("K","kW · Nm",17),("L","Standzeit\nmin",10),
-      ("M","Bemerkungen",28),("N","✦",7),("O","✦ für Claude",28),("P","je\nWkz.",9),("Q","Min.-\nmenge",10),("R","Menge\nmanuell",11)]
+      ("M","Bemerkungen",28),("N","✦",7),("O","✦ Arbeitsschritte",28),("P","je\nWkz.",9),("Q","Min.-\nmenge",10),("R","Menge\nmanuell",11)]
 CENTER=set("BDELNPQR")
 
 def rng(c): return f"${c}${D0}:${c}${END}"
@@ -98,12 +98,12 @@ def regeln(ws,last):
     # Validierungen
     for col,lst,tit,msg in [
         ("I",'"Richtwerte,Katalogwerte,GPS geprüft,Manuell eingefügt"',"Schnittdaten",""),
-        ("N",'"☐,☑"',"✦ geändert","☑ = Claude prüft diese Position bei Punkt D neu."),
-        ("J",'"Standard,aus Katalog,Sonder,wird nicht mehr gebraucht,Platzhalter (in PPT ausgeblendet)"',"Werkzeugauswahl","„wird nicht mehr gebraucht“: Claude verschiebt die Gruppe ins Archiv und fragt nach neuer Pos.-Nummerierung."),
+        ("N",'"☐,☑"',"✦ geändert","☑ = SKORTOOL prüft diese Position bei Punkt D neu."),
+        ("J",'"Standard,aus Katalog,Sonder,wird nicht mehr gebraucht,Platzhalter (in PPT ausgeblendet)"',"Werkzeugauswahl","„wird nicht mehr gebraucht“: SKORTOOL verschiebt die Gruppe ins Archiv und fragt nach neuer Pos.-Nummerierung."),
         ("F",'"Bohrer,Fräser,WP-Halter,Wendeplatte,Aufnahme,Sonstiges"',"Typ","Bestimmt die Mengenformel. Igelfräser = WP-Halter, Stk. der Platte = alle Plattensitze.")]:
         dv=DataValidation(type="list",formula1=lst,allow_blank=True,showInputMessage=bool(msg),showErrorMessage=True,promptTitle=tit,prompt=msg,errorTitle="Ungültig",error="Bitte aus der Liste wählen.")
         ws.add_data_validation(dv); dv.add(f"{col}{D0}:{col}{END}")
-    dvm=DataValidation(allow_blank=True,showInputMessage=True,promptTitle="Bemerkung · G = geprüft",prompt="Nur in der Gruppenzeile: „G“ am Anfang = Gruppe zur Bearbeitung von dir geprüft (grün, zählt im Fortschritt). Komponenten gehören zur Gruppe, dort kein G. Bemerkung mit /, z. B. „G / Werkzeug passt“. Ändert Claude die Gruppe, nimmt es das G heraus.")
+    dvm=DataValidation(allow_blank=True,showInputMessage=True,promptTitle="Bemerkung · G = geprüft",prompt="Nur in der Gruppenzeile: „G“ am Anfang = Gruppe zur Bearbeitung von dir geprüft (grün, zählt im Fortschritt). Komponenten gehören zur Gruppe, dort kein G. Bemerkung mit /, z. B. „G / Werkzeug passt“. Ändert SKORTOOL die Gruppe, nimmt es das G heraus.")
     ws.add_data_validation(dvm); dvm.add(f"M{D0}:M{END}")
     for col,tit,msg in [("P","Stk. je Werkzeug","Wie viele je Werkzeug: Bohrer/Halter meist 1, Wendeplatte = Plattensitze (Igelfräser: alle Sitze)."),("Q","Mindestbestellmenge","Stk. wird auf ein Vielfaches davon aufgerundet (z. B. Platten 10)."),
                         ("R","Menge manuell","Leer = Formel. Eine Zahl ersetzt die gerechnete Menge (Stk.) dieser Zeile (bei WP-Haltern auch für die Platten).")]:
@@ -203,7 +203,7 @@ cf.add("H3:R3",rule("$Q$2>0",font=Font(color=RED),stopIfTrue=True))
 ws.row_dimensions[3].height=18
 ws["H7"]='="Werkzeugsätze: "&Saetze'; ws["H7"].font=fnt(size=9,color=SEC)
 ws.row_dimensions[5].height=24
-ws["H8"]='=IF(COUNTA(Archiv!C12:C300)>0,"Archiv: "&COUNTIF(Archiv!C12:C300,5168847)&" Gruppe(n) – Claude fragt, ob die Pos.-Nummern neu vergeben werden sollen","")'
+ws["H8"]='=IF(COUNTA(Archiv!C12:C300)>0,"Archiv: "&COUNTIF(Archiv!C12:C300,5168847)&" Gruppe(n) – SKORTOOL fragt, ob die Pos.-Nummern neu vergeben werden sollen","")'
 ws["H8"].font=fnt(size=9,color=SEC)
 
 # Archiv
@@ -222,17 +222,17 @@ L=[("Spalte / Feld","Wert","Bedeutung"),
  ("Gr.","Pos. der Gruppe","Zeigt, zu welcher Gruppe eine Komponente gehört (für Formeln und Archiv)."),
  ("Typ","Bohrer, Fräser, WP-Halter, Wendeplatte, Aufnahme, Sonstiges","Bestimmt die Mengenformel. Igelfräser = WP-Halter; bei der Platte steht unter je Wkz. die Zahl aller Plattensitze."),
  ("GPS-Daten","leer / „Z … · vc … · fz/fn … · ap … · ae …“","Leer = noch keine GPS-Werte. Bei Fräsern und Bohrern steht die Zähnezahl Z vorne, bei Fräsern am Ende die Eingriffsbreite ae (mm)."),
- ("Schnittdaten","Richtwerte · Katalogwerte · GPS geprüft","Herkunft der Schnittwerte; füllt Claude."),
- ("","Manuell eingefügt","Sie haben die Werte selbst eingetragen; Claude lässt sie stehen."),
- ("✦ geändert","☐ / ☑","☑ = Claude prüft diese Position bei Punkt D neu. Nur Sie setzen den Haken (von Hand)."),
+ ("Schnittdaten","Richtwerte · Katalogwerte · GPS geprüft","Herkunft der Schnittwerte; füllt SKORTOOL."),
+ ("","Manuell eingefügt","Sie haben die Werte selbst eingetragen; SKORTOOL lässt sie stehen."),
+ ("✦ geändert","☐ / ☑","☑ = SKORTOOL prüft diese Position bei Punkt D neu. Nur Sie setzen den Haken (von Hand)."),
  ("Auswahl","Standard · aus Katalog · Sonder","Sonder ist rot."),
- ("","wird nicht mehr gebraucht","Claude verschiebt die Gruppe samt Komponenten ins Blatt „Archiv“ und fragt danach, ob die Pos.-Nummern neu vergeben werden sollen."),
+ ("","wird nicht mehr gebraucht","SKORTOOL verschiebt die Gruppe samt Komponenten ins Blatt „Archiv“ und fragt danach, ob die Pos.-Nummern neu vergeben werden sollen."),
  ("","Platzhalter (in PPT ausgeblendet)","Bleibt in der Liste (grau kursiv), wird nicht bestellt und in der PPT ausgeblendet."),
  ("kW · Nm","GPS … / CV …","Schnittleistung und Drehmoment, Quelle GPS oder CutView davor."),
  ("Standzeit min","Zahl","Standzeit je Schneide bzw. Werkzeug in Minuten (aus GPS, Katalog oder CutView)."),
- ("Bemerkungen","Freitext · G / …","Normale Bemerkungen. „G“ am Anfang (z. B. „G / Werkzeug passt“) nur in der Gruppenzeile = Werkzeuggruppe zur Bearbeitung von Ihnen geprüft und freigegeben, Zelle wird hellgrün. Komponenten gehören zur Gruppe und bekommen kein G (zählt dort nicht). Nur Sie setzen das G. Ändert Claude später etwas an der Gruppe, nimmt es das G heraus, der Text nach / bleibt."),
+ ("Bemerkungen","Freitext · G / …","Normale Bemerkungen. „G“ am Anfang (z. B. „G / Werkzeug passt“) nur in der Gruppenzeile = Werkzeuggruppe zur Bearbeitung von Ihnen geprüft und freigegeben, Zelle wird hellgrün. Komponenten gehören zur Gruppe und bekommen kein G (zählt dort nicht). Nur Sie setzen das G. Ändert SKORTOOL später etwas an der Gruppe, nimmt es das G heraus, der Text nach / bleibt."),
  ("Freigabe mit G","Balken über der Übersicht","Anteil der aktiven Gruppen (ohne Platzhalter und Archiv) mit G: unter 50 % rot, ab 50 % gelb, 100 % grün."),
- ("✦ für Claude","Freitext","Hinweise nur für Claude (blau), kommen nicht in die PPT."),
+ ("✦ Arbeitsschritte","Freitext","Arbeitsschritte und Hinweise für SKORTOOL (blau), kommen nicht in die PPT."),
  ("Werkzeugsätze","Einstellung","Anzahl kompletter Sätze; alle Mengen rechnen damit."),
  ("… je Satz","Einstellung","Alternativmenge je Typ (z. B. 2 Bohrer je Satz als Reserve)."),
  ("Stk.","Gruppe: immer 1 · Komponente: Formel","Bestellmenge, fertig für Copy & Paste ins SAP (Block Pos. / SAP / Stk. / Gr.). Bohrer/Fräser/Halter/Aufnahme: je Wkz. × Sätze × Faktor des Typs. Wendeplatte: je Wkz. (Plattensitze) × Halter der Gruppe × Plattensätze. Dann auf Min.-menge aufgerundet."),
