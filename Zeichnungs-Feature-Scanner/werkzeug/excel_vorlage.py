@@ -87,7 +87,7 @@ def regeln(ws,last):
     cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Manuell eingefügt"',font=Font(color="6E6E73")))
     cf.add(f"N{D0}:N{END}",rule(f'$N{D0}="☑"',font=Font(color=BLUE,bold=True)))
     # G = vom Nutzer geprüft und freigegeben: „G“ allein oder „G / Bemerkung“ (großes G, danach Leerzeichen oder /)
-    gok=f'AND(EXACT(LEFT(TRIM($M{D0}),1),"G"),OR(LEN(TRIM($M{D0}))=1,MID(TRIM($M{D0}),2,1)=" ",MID(TRIM($M{D0}),2,1)="/"))'
+    gok=f'AND($B{D0}<>"",$E{D0}="",EXACT(LEFT(TRIM($M{D0}),1),"G"),OR(LEN(TRIM($M{D0}))=1,MID(TRIM($M{D0}),2,1)=" ",MID(TRIM($M{D0}),2,1)="/"))'
     cf.add(f"M{D0}:M{END}",rule(gok,fill=PatternFill(bgColor="E6F4EA"),font=Font(color="1E5E2E"),stopIfTrue=True))
     cf.add(f"J{D0}:J{END}",rule(f'$J{D0}="Sonder"',font=Font(color=RED,bold=True)))
     plz=f'OR(LEFT($J{D0},11)="Platzhalter",AND($E{D0}<>"",COUNTIFS($B${D0}:$B${END},$E{D0},$J${D0}:$J${END},"Platzhalter*")>0))'
@@ -103,7 +103,7 @@ def regeln(ws,last):
         ("F",'"Bohrer,Fräser,WP-Halter,Wendeplatte,Aufnahme,Sonstiges"',"Typ","Bestimmt die Mengenformel. Igelfräser = WP-Halter, Stk. der Platte = alle Plattensitze.")]:
         dv=DataValidation(type="list",formula1=lst,allow_blank=True,showInputMessage=bool(msg),showErrorMessage=True,promptTitle=tit,prompt=msg,errorTitle="Ungültig",error="Bitte aus der Liste wählen.")
         ws.add_data_validation(dv); dv.add(f"{col}{D0}:{col}{END}")
-    dvm=DataValidation(allow_blank=True,showInputMessage=True,promptTitle="Bemerkung · G = geprüft",prompt="„G“ am Anfang = Werkzeug zur Bearbeitung von dir geprüft, passt (Zelle wird grün). Bemerkung mit /, z. B. „G / Werkzeug passt“. Ändert Claude später etwas an dieser Position, nimmt es das G wieder heraus.")
+    dvm=DataValidation(allow_blank=True,showInputMessage=True,promptTitle="Bemerkung · G = geprüft",prompt="Nur in der Gruppenzeile: „G“ am Anfang = Gruppe zur Bearbeitung von dir geprüft (grün, zählt im Fortschritt). Komponenten gehören zur Gruppe, dort kein G. Bemerkung mit /, z. B. „G / Werkzeug passt“. Ändert Claude die Gruppe, nimmt es das G heraus.")
     ws.add_data_validation(dvm); dvm.add(f"M{D0}:M{END}")
     for col,tit,msg in [("P","Stk. je Werkzeug","Wie viele je Werkzeug: Bohrer/Halter meist 1, Wendeplatte = Plattensitze (Igelfräser: alle Sitze)."),("Q","Mindestbestellmenge","Stk. wird auf ein Vielfaches davon aufgerundet (z. B. Platten 10)."),
                         ("R","Menge manuell","Leer = Formel. Eine Zahl ersetzt die gerechnete Menge (Stk.) dieser Zeile (bei WP-Haltern auch für die Platten).")]:
@@ -176,7 +176,7 @@ regeln(ws,last)
 ws["H4"]="ÜBERSICHT"; ws["H4"].font=fnt(size=8,bold=True,color="8E8E93")
 kpis=[("H","=COUNTIF(C12:C300,5168847)","Gruppen"),("I",'=COUNTIF(I12:I300,"GPS geprüft")',"GPS geprüft"),
       ("J",'=COUNTIF(I12:I300,"Katalogwerte")',"Katalogwerte"),("K",'=COUNTIF(I12:I300,"Richtwerte")',"Richtwerte"),
-      ("L",'=COUNTIF(J12:J300,"Sonder")',"Sonder"),("M",'=SUMPRODUCT(--EXACT(LEFT(TRIM(M12:M300),1),"G"),--((LEN(TRIM(M12:M300))=1)+(MID(TRIM(M12:M300),2,1)=" ")+(MID(TRIM(M12:M300),2,1)="/")>0))',"G geprüft"),
+      ("L",'=COUNTIF(J12:J300,"Sonder")',"Sonder"),("M",'=SUMPRODUCT((C12:C300=5168847)*(E12:E300="")*(LEFT(J12:J300,11)<>"Platzhalter")*(J12:J300<>"wird nicht mehr gebraucht")*EXACT(LEFT(TRIM(M12:M300),1),"G")*(((LEN(TRIM(M12:M300))=1)+(MID(TRIM(M12:M300),2,1)=" ")+(MID(TRIM(M12:M300),2,1)="/"))>0))',"G geprüft"),
       ("N",'=COUNTIF(N12:N300,"☑")',"✦ manuell geändert")]
 # Übersicht: Kacheln H–M, ✦ in N:R
 for c in "HIJKLMNOPQR":
@@ -186,6 +186,21 @@ ws.merge_cells("N5:R5"); ws.merge_cells("N6:R6")
 for c,f,lab in kpis:
     ws[f"{c}5"]=f; ws[f"{c}5"].font=fnt(size=16,bold=True,color=GREEN if c=="M" else INK); ws[f"{c}6"]=lab.strip(" ·"); ws[f"{c}6"].font=fnt(size=9,color=SEC)
     for r in (5,6): ws[f"{c}{r}"].alignment=Alignment(horizontal="left",vertical="center",indent=1)
+# Fortschritt G: Anteil aktiver Gruppen (ohne Platzhalter/Archiv) mit G in der Gruppenzeile
+ws["H2"]="FREIGABE MIT G"; ws["H2"].font=fnt(size=8,bold=True,color="8E8E93")
+ws["Q2"]='=SUMPRODUCT((C12:C300=5168847)*(E12:E300="")*(LEFT(J12:J300,11)<>"Platzhalter")*(J12:J300<>"wird nicht mehr gebraucht"))'; ws["Q2"].font=fnt(size=8,color="FFFFFF")   # Hilfswert: aktive Gruppen
+ws["R2"]='=IF(Q2=0,0,M5/Q2)'; ws["R2"].font=fnt(size=8,color="FFFFFF")      # Hilfswert: Anteil
+ws.merge_cells("H3:M3")
+ws["H3"]='=REPT("█",ROUND(R2*112,0))&REPT("░",112-ROUND(R2*112,0))'
+ws["H3"].font=Font(name="Consolas",size=9,color=TER); ws["H3"].alignment=Alignment(vertical="center",shrink_to_fit=True)
+ws.merge_cells("N3:R3")
+ws["N3"]='=TEXT(R2,"0 %")&"  ·  "&M5&" von "&Q2&" Gruppen geprüft"'
+ws["N3"].font=fnt(size=9,bold=True,color=SEC); ws["N3"].alignment=Alignment(vertical="center",indent=1)
+cf=ws.conditional_formatting
+cf.add("H3:R3",rule("$R$2>=1",font=Font(color=GREEN),stopIfTrue=True))
+cf.add("H3:R3",rule("$R$2>=0.5",font=Font(color=AMBER),stopIfTrue=True))
+cf.add("H3:R3",rule("$Q$2>0",font=Font(color=RED),stopIfTrue=True))
+ws.row_dimensions[3].height=18
 ws["H7"]='="Werkzeugsätze: "&Saetze'; ws["H7"].font=fnt(size=9,color=SEC)
 ws.row_dimensions[5].height=24
 ws["H8"]='=IF(COUNTA(Archiv!C12:C300)>0,"Archiv: "&COUNTIF(Archiv!C12:C300,5168847)&" Gruppe(n) – Claude fragt, ob die Pos.-Nummern neu vergeben werden sollen","")'
@@ -215,7 +230,8 @@ L=[("Spalte / Feld","Wert","Bedeutung"),
  ("","Platzhalter (in PPT ausgeblendet)","Bleibt in der Liste (grau kursiv), wird nicht bestellt und in der PPT ausgeblendet."),
  ("kW · Nm","GPS … / CV …","Schnittleistung und Drehmoment, Quelle GPS oder CutView davor."),
  ("Standzeit min","Zahl","Standzeit je Schneide bzw. Werkzeug in Minuten (aus GPS, Katalog oder CutView)."),
- ("Bemerkungen","Freitext · G / …","Normale Bemerkungen. „G“ am Anfang (z. B. „G / Werkzeug passt“) = Werkzeug zur Bearbeitung von Ihnen geprüft und freigegeben, Zelle wird hellgrün. Nur Sie setzen das G. Ändert Claude später etwas an dieser Position, nimmt es das G heraus, der Text nach / bleibt."),
+ ("Bemerkungen","Freitext · G / …","Normale Bemerkungen. „G“ am Anfang (z. B. „G / Werkzeug passt“) nur in der Gruppenzeile = Werkzeuggruppe zur Bearbeitung von Ihnen geprüft und freigegeben, Zelle wird hellgrün. Komponenten gehören zur Gruppe und bekommen kein G (zählt dort nicht). Nur Sie setzen das G. Ändert Claude später etwas an der Gruppe, nimmt es das G heraus, der Text nach / bleibt."),
+ ("Freigabe mit G","Balken über der Übersicht","Anteil der aktiven Gruppen (ohne Platzhalter und Archiv) mit G: unter 50 % rot, ab 50 % gelb, 100 % grün."),
  ("✦ für Claude","Freitext","Hinweise nur für Claude (blau), kommen nicht in die PPT."),
  ("Werkzeugsätze","Einstellung","Anzahl kompletter Sätze; alle Mengen rechnen damit."),
  ("… je Satz","Einstellung","Alternativmenge je Typ (z. B. 2 Bohrer je Satz als Reserve)."),
