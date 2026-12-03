@@ -372,3 +372,8 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 .mehrbtn { appearance: none; border: 0; background: none; padding: 0 0 0 4px; font: inherit; color: var(--blau); cursor: pointer; white-space: nowrap; }
 .mehrbtn:hover { text-decoration: underline; }
 .hRefUp { padding: 0 14px 14px; } .vgr .cnt:empty { display: none; }
+
+.steps button.lock { opacity: .38; cursor: not-allowed; }
+.steps button.lock small::after { content: " · gesperrt"; }
+.note.ueb { border-left: 3px solid var(--gruen); }
+.note.ueb b { color: var(--gruen); }

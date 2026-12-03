@@ -16,7 +16,7 @@
   }
   function kurzSetzen(el, text) { const [k, r] = teilen(esc(text)); kurzBauen(el, k, r); }
   const S = FS.S = { pdf: null, dateien: [], stepName: '', page: 0, zoom: 1, fit: true, boxes: [], bid: 1, did: 1, step: null, stepAnon: null, zinfo: {},
-    projnr: '', kundennr: '', werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', excel: null, ppt: null, cv: '' }, herkunft: { chats: '', ordner: '', datei: '', aehnlich: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, rot: { a: -0.6, b: 1.05 } };
+    projnr: '', kundennr: '', gesperrt: false, neuFrei: false, werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', excel: null, ppt: null, cv: '' }, herkunft: { chats: '', ordner: '', datei: '', aehnlich: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, rot: { a: -0.6, b: 1.05 } };
   const lokal = !(window.claude && typeof window.claude.use === 'function');
   const store = { get: k => { try { return localStorage.getItem('fs.' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem('fs.' + k, v); } catch (e) { /* ohne Speicher geht es auch */ } } };
 
@@ -29,7 +29,7 @@
 
   /* ================= Hochladen ================= */
   let warSchon = false;                                       // es gab schon eine Übergabe, der Stand wurde danach geändert
-  function neuerStand() { S.uebergeben = false; S.gpsBenutzt = false; }
+  function neuerStand() { if (S.gesperrt) return; S.uebergeben = false; S.gpsBenutzt = false; }
   function seitenAnhaengen(pages, name, art) {                // mehrere PDFs und Bilder werden hintereinander gehängt; ein bestehender Ablauf ebenso, aber als eigene Datei
     if (!S.pdf) S.pdf = { pages: [] }; art = art === 'ablauf' || art === 'referenz' ? art : 'zeichnung';
     const d = { id: S.did++, name, n: pages.length, art }; S.dateien.push(d);
@@ -129,7 +129,7 @@
     addBox(p.nr, Math.max(0, x0), Math.max(0, y0), Math.min(p.w, x1) - Math.max(0, x0), Math.min(p.h, y1) - Math.max(0, y0), 'Schriftfeld', 'feld', 'Ganzes Schriftfeld');
     geaendert(); alles();
   }
-  const geaendert = () => { S.uebergeben = false; };          // nach jeder Änderung am Schwärzen gilt eine frühere Übergabe nicht mehr
+  const geaendert = () => { if (!S.gesperrt) S.uebergeben = false; };          // nach jeder Änderung am Schwärzen gilt eine frühere Übergabe nicht mehr
   const aktivAuf = nr => S.boxes.filter(b => b.aktiv && b.page === nr).length;
 
   /* ================= Ansicht: alle Blätter und der Ablauf untereinander zum Durchscrollen, links Vorschaubilder ================= */
@@ -139,7 +139,8 @@
   async function zeichne() {
     const hat = !!S.pdf, hatS = !!S.step, pdfAn = S.ansicht !== 'step';
     const tPdf = pdfAn && !hat, tStep = (!pdfAn && !hatS) || (tPdf && !hatS);
-    $('leer').hidden = !(tPdf || tStep); $('upPdf').hidden = !tPdf; $('upAbl').hidden = !tPdf; $('upStep').hidden = !tStep;
+    const zu = S.gesperrt && !S.neuFrei; $('leerZu').hidden = !zu || !(tPdf || tStep);
+    $('leer').hidden = zu || !(tPdf || tStep); $('upPdf').hidden = !tPdf; $('upAbl').hidden = !tPdf; $('upStep').hidden = !tStep;
     stage.hidden = thumbsEl.hidden = !pdfAn || !hat; $('v3d').hidden = pdfAn || !hatS;
     $('vbody').classList.toggle('mitThumbs', pdfAn && hat && S.pdf.pages.length > 1);
     $('pgNav').hidden = !pdfAn || !hat || S.pdf.pages.length < 2; $('zoomBar').hidden = !pdfAn || !hat; $('d3Bar').hidden = pdfAn || !hatS;
@@ -296,6 +297,8 @@
     $('chipBsp').hidden = !S.beispiel;
     $('chipNet').textContent = S.uebergeben ? 'Dateien für Claude gespeichert' : lokal ? 'Lokal: diese Datei kann keine Verbindung aufbauen' : 'Lokal im Browser: nichts wird gesendet';
     $('chipNet').classList.toggle('sent', S.uebergeben);
+    [1, 2, 3].forEach(i => { $('tab' + i).classList.toggle('lock', gesperrtSchritt(i)); $('tab' + i).setAttribute('aria-disabled', gesperrtSchritt(i)); });
+    $('w4Ueb').hidden = !S.gesperrt; $('w4UebT').textContent = (S.uebergebenAm ? 'Übergeben am ' + S.uebergebenAm + '. ' : '') + 'Originale, Schwärzungen und Schwärz-Begriffe sind aus SKORTOOL gelöscht. Im Chat liegen nur die geschwärzten Dateien. Für Schritt 4 bleiben Projekt-Nr., Werkstoff, Vorgaben und Chat. Schritt 1 bis 3 sind für dieses Projekt gesperrt.'; $('w4Neu').hidden = S.neuFrei;
     [1, 2, 3, 4].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('tab' + i).classList.toggle('done', S.schritt !== i && ((i < 3 && !!(S.pdf || S.step) && i < S.schritt) || (i === 3 && S.uebergeben))); $('pane' + i).hidden = S.schritt !== i; });
     // 1
     $('tab1s').textContent = np || na || S.step ? [np ? 'Zeichnung ' + seiten(np) : '', S.step ? 'STEP' : '', na ? 'Ablauf' : ''].filter(Boolean).join(' + ') : 'Zeichnung und STEP';
@@ -489,20 +492,27 @@
     $('relOk').checked = false; $('relPc').disabled = true; $('relDlg').hidden = false; $('relDlg').querySelector('.dlg').scrollTop = 0;
   }
   let chatText = '';
+  /* Nach der Übergabe bleibt nur, was Schritt 4 braucht (Projekt-Nr., Werkstoff, Vorgaben, Chat). Originale, Schwärzungen und Schwärz-Begriffe werden vergessen. */
+  function gesperrtSchritt(n) { return S.gesperrt && (n === 3 || (n < 3 && !S.neuFrei)); }
+  function nachUebergabe() {
+    leeren(); S.uebergeben = true; S.gesperrt = true; S.neuFrei = false; warSchon = false; dNeuBeruehrt = false; $('dNeu').checked = false; S.dD.neu = false;
+    $('begriffe').value = ''; store.set('begriffe', ''); S.uebergebenAm = new Date().toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' });
+    if (S.schritt < 4) S.schritt = 4; listen(); zeichne();
+  }
   async function uebergeben() {                               // Dateien speichern, Auftrag kopieren, Fenster mit Link zum neuen Chat zeigen
     $('relDlg').hidden = true;
-    if (relModus) { const n = await dateienSpeichern(); await kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag zum Umarbeiten kopiert' + (n.length ? ', gespeichert: ' + n.join(', ') : '') + '.' + ziel()); return; }
+    if (relModus) { const n = await dateienSpeichern(); await kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag zum Umarbeiten kopiert' + (n.length ? ', gespeichert: ' + n.join(', ') : '') + '.' + ziel()); if (S.gesperrt && S.dD.neu) nachUebergabe(); return; }
     const auftrag = FS.gesamtAuftrag(S), namen = await dateienSpeichern();
     if (await FS.speichern('Auftrag_Claude.txt', new Blob([auftrag], { type: 'text/plain' }))) namen.push('Auftrag_Claude.txt');
     chatText = auftrag; const ok = await FS.kopieren(auftrag);
     $('chatFiles').textContent = namen.join(', ') || 'keine Datei gespeichert, bitte den Auftrag mit Strg+V einfügen';
     $('chatLink').href = FS.chatUrl(FS.chatStart(S, namen.length ? namen : ['der Auftrag als Text']));
-    S.uebergeben = true; warSchon = true; listen(); $('chatDlg').hidden = false; $('chatLink').focus();
+    nachUebergabe(); $('chatDlg').hidden = false; $('chatLink').focus();
     if (!ok) FS.toast('Kopieren in die Zwischenablage hat nicht geklappt. Der Auftrag liegt als Auftrag_Claude.txt bei den Dateien.', 8000);
   }
 
   /* ================= Ereignisse ================= */
-  function schritt(n) { S.schritt = n; if (n === 2 && S.pdf) S.ansicht = 'pdf'; listen(); zeichne(); if (n === 4 && !FS.weiterFrei(S)) FS.toast('Es wurde noch nichts an Claude übergeben. Schritt 3 abschließen oder in Schritt 4 einen bestehenden Chat verbinden.', 6000); }
+  function schritt(n) { if (gesperrtSchritt(n)) { FS.toast(n === 3 ? 'Schritt 3 ist nach der Übergabe gesperrt. Für eine neue Zeichnung in Schritt 4 bei D „Neue Zeichnung hochladen“.' : 'Die Originale sind nach der Übergabe gelöscht. Für eine neue Zeichnung in Schritt 4 auf „Neue Zeichnung hochladen“ klicken.', 7000); return; } S.schritt = n; if (n === 2 && S.pdf) S.ansicht = 'pdf'; listen(); zeichne(); if (n === 4 && !FS.weiterFrei(S)) FS.toast('Es wurde noch nichts an Claude übergeben. Schritt 3 abschließen oder in Schritt 4 einen bestehenden Chat verbinden.', 6000); }
   document.querySelectorAll('.steps button').forEach(b => b.addEventListener('click', () => schritt(+b.dataset.step)));
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { schritt(+b.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   $('pick').onclick = () => $('file').click(); $('bsp').onclick = () => beispielLaden();
@@ -513,7 +523,7 @@
   const drop = $('drop');
   ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); $('upPdf').classList.add('over'); $('upStep').classList.add('over'); }));
   ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.relatedTarget === null) [drop, $('upPdf'), $('upStep')].forEach(x => x.classList.remove('over')); }));
-  document.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { const fl = [...e.dataTransfer.files]; if (!fl.every(f => istXlsx(f) || istPptx(f))) schritt(1); dateien(fl); } });
+  document.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { const fl = [...e.dataTransfer.files]; if (S.gesperrt && !S.neuFrei && !fl.every(f => istXlsx(f) || istPptx(f))) { FS.toast('Nach der Übergabe zuerst in Schritt 4 „Neue Zeichnung hochladen“ wählen.', 6000); return; } if (!fl.every(f => istXlsx(f) || istPptx(f))) schritt(1); dateien(fl); } });
   $('kdNr').oninput = () => { S.kundennr = $('kdNr').value.trim(); listen(); };
   $('projNr').oninput = () => { S.projnr = $('projNr').value.trim(); if (!$('kdProj').value) $('kdProj').placeholder = FS.projNr(S); listen(); };
   $('mat').onchange = () => { S.werkstoff = $('mat').value.trim(); S.iso = FS.isoGruppe(S.werkstoff) || $('iso').value; $('iso').value = S.iso; store.set('mat', S.werkstoff); matHint(); listen(); };
@@ -570,6 +580,7 @@
   $('bXlsxX').onclick = () => { S.best.excel = null; listen(); }; $('bPptxX').onclick = () => { S.best.ppt = null; listen(); };
   $('dText').addEventListener('input', () => dZeigen(FS.weiterFrei(S)));
   ['excel', 'ppt', 'cv'].forEach(k => $('dZ' + k).addEventListener('change', () => { dZBeruehrt[k] = true; dZeigen(FS.weiterFrei(S)); }));
+  $('w4Neu').onclick = () => { S.neuFrei = true; dNeuBeruehrt = true; $('dNeu').checked = true; schritt(1); window.scrollTo({ top: 0 }); FS.toast('Neue Zeichnung oder STEP laden, in Schritt 2 schwärzen, dann in Schritt 4 bei D freigeben.', 7000); };
   $('dNeu').addEventListener('change', () => { dNeuBeruehrt = true; dZeigen(FS.weiterFrei(S)); });
   $('dBtn').onclick = () => { dZeigen(FS.weiterFrei(S)); if (!S.dD.text.trim()) { FS.toast('Bitte zuerst die Anweisungen an Claude eintragen.'); $('dText').focus(); return; } if (S.dD.neu) { freigabeOeffnen('D'); return; } kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag zum Umarbeiten kopiert.' + ziel()); };
   document.addEventListener('keydown', e => {

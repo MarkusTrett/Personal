@@ -30,6 +30,7 @@
       <div class="vbody" id="vbody">
         <div class="thumbs" id="thumbs" aria-label="Seiten"></div>
         <div class="stage" id="stage"><div class="blaetter" id="blaetter"></div></div>
+        <div class="note" id="leerZu" hidden>An Claude übergeben. Zeichnung, STEP und Schwärzungen sind aus SKORTOOL gelöscht. Es bleiben nur die geschwärzten Dateien im Chat.</div>
         <div class="leer" id="leer" hidden>
           <div class="up" id="upPdf" role="button" tabindex="0"><span class="ext">PDF</span><b>Zeichnung hier hochladen</b><span class="muted">PDF hineinziehen oder klicken</span><span class="muted fmt">Auch mehrseitig, mehrere PDFs oder Bilder (PNG, JPG).</span></div>
           <div class="up" id="upStep" role="button" tabindex="0"><span class="ext">STEP</span><b>STEP oder STP hier hochladen</b><span class="muted">3D-Modell hineinziehen oder klicken</span><span class="muted fmt">Nur STEP (.step, .stp). Andere CAD-Formate bitte als STEP exportieren.</span></div>
@@ -171,6 +172,7 @@
 
       <!-- 4 -->
       <div class="pane" id="pane4" hidden>
+        <div class="note ueb" id="w4Ueb" hidden><b>✓ An Claude übergeben</b> <span id="w4UebT"></span><div class="row"><button class="btn sm" id="w4Neu">Neue Zeichnung hochladen (für D)</button></div></div>
         <div class="note err" id="w4Err" role="alert" hidden>
           <b>Fehler: Es wurde noch nichts an Claude übergeben.</b>
           <span id="w4ErrT"></span>
