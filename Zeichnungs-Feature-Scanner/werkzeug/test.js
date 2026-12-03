@@ -96,3 +96,14 @@ const SR = Object.assign({}, S, { pdf: { pages: [{}, { art: 'referenz' }, { art:
 const GR = FS.gesamtAuftrag(SR);
 assert(FS.zeichnungSeiten(SR) === 1 && FS.referenzSeiten(SR) === 2 && GR.includes('Referenz_geschwaerzt.pdf, 2 Seiten') && GR.includes('Zeichnung_geschwaerzt.pdf, 1 Seite') && !GR.includes('KUNDENNAMEN IN DER REFERENZ'));
 console.log('Referenz-Tests bestanden');
+
+// Projekt-Nr.: Dateinamen, Excel ohne Kundenfelder, PPT mit Nummer
+{
+  const P = { pdf: { pages: [{}] }, vorgaben: {}, projnr: '1234' };
+  const T = FS.gesamtAuftrag(P);
+  assert(T.includes('- Projekt-Nr.: 1234') && T.includes('„Projekt 1234.xlsx“') && T.includes('Zeile 2 nur „Projekt <Nr.>“'));
+  assert(FS.pptAuftrag(P).includes('Projekt-Nr. 1234 auf Titelfolie') && !FS.pptAuftrag(P).includes('[PROJEKTNR]'));
+  assert(FS.gpsAuftrag(P).includes('Projekt-Nr. 1234'));
+  assert(FS.gesamtAuftrag({ pdf: { pages: [{}] }, vorgaben: {} }).includes('„Projekt xxxx.xlsx“'));
+  console.log('Projektnummer-Tests bestanden');
+}

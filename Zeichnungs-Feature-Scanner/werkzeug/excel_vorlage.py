@@ -1,4 +1,4 @@
-# Erzeugt die Walter-Projekt-Excel im Aufbau vom 03.12.2026 (Beispieldaten). Aufruf: python3 werkzeug/excel_vorlage.py  -> SKORTOOL-Excel-Entwurf.xlsx
+# Erzeugt die Walter-Projekt-Excel im Aufbau vom 03.12.2026 (Beispieldaten). Aufruf: python3 werkzeug/excel_vorlage.py [Projekt-Nr.] [Ausgabe.xlsx]  -> „Projekt <Nr.>.xlsx“
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -135,8 +135,11 @@ archiv=[
  dict(pos=36,sap="[SAP]",stk=None,je=1,gr=35,typ="Fräser",name="Gewindefräser M10",moq=1),
 ]
 
+import sys
+PROJ=sys.argv[1] if len(sys.argv)>1 else "xxxx"
+AUS=sys.argv[2] if len(sys.argv)>2 else f"Projekt {PROJ}.xlsx"
 wb=Workbook(); ws=wb.active; ws.title="Tabelle1"
-kopf(ws,"Werkzeugempfehlung","Projekt xxxx  ·  [KUNDE]  ·  [BAUTEIL]  ·  [WERKSTOFF]")
+kopf(ws,"Werkzeugempfehlung","Projekt "+PROJ)
 
 # Einstellungen (links)
 ws["B4"]="EINSTELLUNGEN"; ws["B4"].font=fnt(size=8,bold=True,color="8E8E93")
@@ -216,4 +219,4 @@ for i,row in enumerate(L):
         c.font=fnt(size=8 if i==0 else 10,bold=(i==0 or j==0),color="8E8E93" if i==0 else INK)
         c.alignment=Alignment(vertical="center",wrap_text=True); c.border=Border(bottom=thin)
     lg.row_dimensions[3+i].height=44 if len(row[2])>160 else (30 if len(row[2])>80 else 18)
-wb.save("SKORTOOL-Excel-Entwurf.xlsx")
+wb.save(AUS)

@@ -25,10 +25,13 @@
   FS.vorgabeWert = (S, k) => String((S.vorgaben || {})[k] || '').trim();
   FS.vorgabenFehlt = S => FS.VORGABEN.filter(f => f.frag && !FS.vorgabeWert(S, f.k));
   FS.vorgabenDaten = function (S) { const o = {}; FS.VORGABEN.forEach(f => { const v = FS.vorgabeWert(S, f.k); if (v || !f.lang) o[f.l] = v || FS.OFFEN; }); return o; };
+  FS.projNr = S => String(S.projnr || '').trim().replace(/[\\/:*?"<>|]/g, '');
+  FS.projName = S => 'Projekt ' + (FS.projNr(S) || 'xxxx');
   const werkstoff = S => (S.werkstoff ? S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO-Gruppe ' + S.iso : '') : FS.OFFEN.replace('Claude entscheidet', 'aus der Zeichnung lesen, sonst nachfragen'));
   FS.vorgabenText = function (S) {
     const d = FS.vorgabenDaten(S), offen = Object.values(d).filter(v => v === FS.OFFEN).length;
     return `ANGABEN DES ANWENDERS (verbindlich, sie gehen vor den Standardregeln in diesem Auftrag):
+- Projekt-Nr.: ${FS.projNr(S) || 'noch keine (Platzhalter xxxx)'}
 - Werkstoff: ${werkstoff(S)}
 ${Object.keys(d).map(k => '- ' + k + ': ' + d[k].replace(/\s*\n\s*/g, ' / ')).join('\n')}
 ${offen ? `Wo „${FS.OFFEN}“ steht, entscheide selbst, was für Bauteil, Werkstoff und Fertigung am sinnvollsten ist. Frag dazu nicht nach. Nenne jede dieser Entscheidungen mit kurzer Begründung in der Liste „Annahmen“.` : 'Alle Angaben sind gemacht. Weichst du trotzdem von einer ab, begründe das in der Liste „Annahmen“.'}
@@ -49,12 +52,13 @@ Sonderwerkzeuge: Bei „nein“ nur Katalogwerkzeuge einplanen und Features, die
 B) GPS-Schnittdaten holen und in die Excel eintragen (Skill walter-gps-schnittdaten).
 C) Ablauf in CutView 5 eintragen: Werkzeuge, Arbeitsplan, Zeitberechnung (Skill cutview-ablauf).`;
   FS.EXCEL_AUFBAU = `EXCEL-AUFBAU (Skill walter-projektliste-excel, hell und schlicht):
-Tabelle1: oben Einstellungen (F5 Werkzeugsätze, darunter Bohrer, Fräser und WP-Halter je Satz, Plattensätze je Halter, Aufnahmen/Sonstiges je Satz; als Namen Saetze, Faktor_Bohrer, Faktor_Fraeser, Faktor_WP, Plattensaetze, Faktor_Sonst) und Übersicht, Kopfzeile in Zeile 11, Daten ab Zeile 12. Spalten: B Pos., C SAP, D Stk., E Gr., F Typ (Bohrer, Fräser, WP-Halter, Wendeplatte, Aufnahme, Sonstiges), G Bestellbezeichnung, H GPS-Daten, I Schnittdaten (Richtwerte, Katalogwerte, GPS geprüft, Manuell eingefügt), J Auswahl (Standard, aus Katalog, Sonder, wird nicht mehr gebraucht, Platzhalter (in PPT ausgeblendet)), K kW · Nm, L Bemerkungen, M ✦ (☐/☑), N ✦ für Claude, O je Wkz., P Min.-menge, Q Menge manuell. I, J, M und F als Dropdown.
+Tabelle1: Zeile 1 „Werkzeugempfehlung“, Zeile 2 nur „Projekt <Nr.>“, sonst keine Kunden-, Bauteil- oder Werkstoffangaben in der Excel. Darunter Einstellungen (F5 Werkzeugsätze, darunter Bohrer, Fräser und WP-Halter je Satz, Plattensätze je Halter, Aufnahmen/Sonstiges je Satz; als Namen Saetze, Faktor_Bohrer, Faktor_Fraeser, Faktor_WP, Plattensaetze, Faktor_Sonst) und Übersicht, Kopfzeile in Zeile 11, Daten ab Zeile 12. Spalten: B Pos., C SAP, D Stk., E Gr., F Typ (Bohrer, Fräser, WP-Halter, Wendeplatte, Aufnahme, Sonstiges), G Bestellbezeichnung, H GPS-Daten, I Schnittdaten (Richtwerte, Katalogwerte, GPS geprüft, Manuell eingefügt), J Auswahl (Standard, aus Katalog, Sonder, wird nicht mehr gebraucht, Platzhalter (in PPT ausgeblendet)), K kW · Nm, L Bemerkungen, M ✦ (☐/☑), N ✦ für Claude, O je Wkz., P Min.-menge, Q Menge manuell. I, J, M und F als Dropdown.
 - Je Werkzeug eine fette Gruppenzeile (C 5168847, D immer 1), darunter die Komponenten mit Gr. = Pos. der Gruppe. Pos. in Zehnerschritten. Keine Leerzeilen zwischen Gruppen, B:E wird per Copy & Paste ins SAP übernommen.
 - Stk. der Komponenten ist die fertige Bestellmenge als Formel: je Wkz. × Werkzeugsätze × Faktor des Typs, Wendeplatten je Wkz. (Plattensitze, beim Igelfräser alle) × Halter der Gruppe × Plattensätze, aufgerundet auf die Min.-menge. Menge manuell ersetzt die Rechnung.
 - Schnittdaten setzt du: Richtwerte, Katalogwerte, nach GPS „GPS geprüft“. GPS-Daten als „Z … · vc … · fz/fn … · ap …“ (Z bei Fräsern und Bohrern), Leistung und Drehmoment in K mit Quelle („GPS“ oder „CV“). Eigene Hinweise in „✦ für Claude“.
 - ✦ in M setzt nur ich: in jeder Zeile ☐, du setzt nie ☑. Werkzeuge, die nicht mehr gebraucht werden, kommen ins Blatt Archiv.
 - Hell, Apple-like, wenig Farbe; Platzhalter grau kursiv, Sonder rot.`;
+  FS.dateinamen = S => `DATEINAMEN: Excel „${FS.projName(S)}.xlsx“, PPT „${FS.projName(S)} Werkzeugplan V1.pptx“, neue Fassungen als V2, V3 …${FS.projNr(S) ? '' : ' Die Projekt-Nr. kenne ich noch nicht, nimm xxxx, ich benenne um.'}`;
   FS.zeichnungSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf' && p.art !== 'referenz').length : 0;
   FS.ablaufSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf').length : 0;
   FS.referenzSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'referenz').length : 0;
@@ -120,12 +124,13 @@ Es gibt keine vorbereitete Feature-Liste. Du erkennst die Features selbst und ar
 Werkzeuge: nur Walter, Standard vor Sonder. Bewährte Familien als Startpunkt: Bohren VHM DC160 Advance, Wendeplattenbohrer D4140, Fräsen VHM MD340 Supreme / MC230 Xill·tec / MC326 Supreme, Eckfräser Xtra·tec XT M5130, Gewindefräser TD610 / TC620, Gewindebohrer TD117, Reibahle F2171, Feinbohren B5115, Fasen MC500 / MC501, Drehen Tiger·tec Gold. MC232 Perform ist ausgelaufen. Passbohrungen bis ca. 3xD vorbohren und zirkular fräsen, zu klein für den Fräser: reiben.
 
 ${FS.EXCEL_AUFBAU}
+${FS.dateinamen(S)}
 
 TEIL 2: WENN DIE EXCEL MIT DEM ABLAUF STEHT
 Gib mir die Excel, dazu kurz: erkannte Features, Annahmen, offene Punkte und was du auf walter-tools.com geprüft hast. Frag mich dann genau einmal, womit es weitergeht:
 ${FS.NAECHSTE}
 Starte keinen dieser Schritte ohne meine Antwort. Nach jedem erledigten Schritt bietest du die übrigen wieder an. Dafür gilt:
-- PPT: Kundendaten kennst du nicht. Setze die Platzhalter [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], [PROJEKTNR], ich ersetze sie selbst in PowerPoint. Zeichnungsausschnitte nur aus der geschwärzten Zeichnung.
+- PPT: Kundendaten kennst du nicht. Setze die Platzhalter [KUNDE], [BAUTEIL], [ZEICHNUNGSNR]${FS.projNr(S) ? ', als Projekt-Nr. ' + FS.projNr(S) : ', [PROJEKTNR]'}, ich ersetze sie selbst in PowerPoint. Zeichnungsausschnitte nur aus der geschwärzten Zeichnung.
 - GPS: Werte in Tabelle1 Spalte H der Gruppenzeile („Z … · vc … · fz/fn … · ap …“), Schnittdaten (I) auf „GPS geprüft“, Leistung und Drehmoment in Spalte K („GPS  … kW · … Nm“), dazu ein Blatt Schnittdaten. Gibt es schon eine PPT, die Werte mit walter-ppt-schnittdaten auch dort eintragen.
 - CutView: braucht Schnittdaten. Fehlen die GPS-Werte noch, frag mich, ob zuerst GPS laufen soll.
 ${FS.etappen((FS.herkunftDa(S) ? 'Chats und Referenz gelesen, ' : '') + (nurAblauf ? 'Ablauf gelesen, Walter-Ersatz gefunden, Werkzeuge geprüft, Excel fertig' : 'Features erkannt, Plan mit Aufspannungen, Werkzeuge geprüft, Gegenprüfung, Excel fertig'))}
@@ -150,13 +155,13 @@ Sobald die Excel mit dem Ablauf steht, fragst du mich, ob es mit PPT, GPS-Schnit
   FS.chatUrl = text => 'https://claude.ai/new?q=' + encodeURIComponent(text);
 
   /* ---- Folgeaufträge für denselben Chat. Sie beziehen sich auf die Excel, die Claude dort angelegt hat. ---- */
-  const kopfzeile = S => `Werkstoff: ${werkstoff(S)}.${FS.vorgabeWert(S, 'maschine') ? ' Maschine: ' + FS.vorgabeWert(S, 'maschine') + '.' : ''}`;
+  const kopfzeile = S => `${FS.projNr(S) ? 'Projekt-Nr. ' + FS.projNr(S) + ' (Dateinamen „' + FS.projName(S) + ' …“). ' : ''}Werkstoff: ${werkstoff(S)}.${FS.vorgabeWert(S, 'maschine') ? ' Maschine: ' + FS.vorgabeWert(S, 'maschine') + '.' : ''}`;
   FS.KD_FELDER = [['kunde', '[KUNDE]'], ['teil', '[BAUTEIL]'], ['zng', '[ZEICHNUNGSNR]'], ['proj', '[PROJEKTNR]']];
   FS.pptAuftrag = function (S) {
     const kd = S.kd || {}, mit = !!kd.mit && FS.KD_FELDER.some(f => kd[f[0]]);
     const kopf = mit
       ? 'Kopfdaten für Titelfolie und Fußzeile: ' + [['Kunde', kd.kunde], ['Bauteil', kd.teil], ['Zeichnungs-Nr.', kd.zng], ['Projekt-Nr.', kd.proj]].filter(x => x[1]).map(x => x[0] + ' ' + x[1]).join(', ') + '.'
-      : 'Kunde, Bauteilname, Zeichnungs- und Projektnummer kennst du nicht. Setze dafür überall genau diese Platzhalter ein: [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], [PROJEKTNR]. Frag nicht danach und rate nichts, ich ersetze sie selbst in PowerPoint.';
+      : (FS.projNr(S) ? 'Projekt-Nr. ' + FS.projNr(S) + ' auf Titelfolie und Fußzeile. Kunde, Bauteilname und Zeichnungsnummer kennst du nicht. Setze dafür genau diese Platzhalter ein: [KUNDE], [BAUTEIL], [ZEICHNUNGSNR].' : 'Kunde, Bauteilname, Zeichnungs- und Projektnummer kennst du nicht. Setze dafür überall genau diese Platzhalter ein: [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], [PROJEKTNR].') + ' Frag nicht danach und rate nichts, ich ersetze sie selbst in PowerPoint.';
     return `Weiter mit der PPT. Erstelle die Walter-Übersichts-PPT zu diesem Bauteil. Nutze die Skills walter-werkzeugplan-ppt, walter-ppt-schnittdaten und danach walter-ppt-praesentationsreif.
 
 ${FS.rahmenKurz(S)}${FS.excelQuelle(S)} Gebraucht werden Tabelle1, Arbeitsplan und Gegenprüfung, dazu die geschwärzte Zeichnung.
