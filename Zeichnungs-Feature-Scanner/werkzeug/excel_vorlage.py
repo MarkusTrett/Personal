@@ -197,7 +197,19 @@ dvn=DataValidation(type="whole",operator="greaterThanOrEqual",formula1="0",allow
 ws.add_data_validation(dvn); dvn.add("F5:F10")
 
 last=zeilen(ws,rows) if rows else D0
-if LEER: leer_vorbereiten(ws)
+if LEER:
+    leer_vorbereiten(ws)
+    # Beispiel zum Überschreiben: Übergruppe 10 mit drei Komponenten, danach Übergruppe 20
+    bsp=[(10,5168847,None,None,"Beispiel – Planfräsen Oberseite (OP10)",None,None,"Beispiel, überschreiben"),
+         (11,"[SAP]",10,"WP-Halter","Beispiel – Planfräser Ø63, Z5",1,1,None),
+         (12,"[SAP]",10,"Wendeplatte","Beispiel – Wendeschneidplatte (5 Sitze)",5,10,None),
+         (13,"[SAP]",10,"Aufnahme","Beispiel – Aufnahme SK40",1,1,None),
+         (20,5168847,None,None,"Beispiel – nächste Gruppe (OP20)",None,None,"Beispiel, überschreiben")]
+    for i,(b,c,e,f,g,pj,q,m) in enumerate(bsp):
+        r=D0+i
+        for k,v in zip("BCEFGPQM",(b,c,e,f,g,pj,q,m)): ws[f"{k}{r}"].value=v
+        ws[f"N{r}"].value="☐"
+        if e is not None: ws[f"G{r}"].alignment=Alignment(vertical="center",indent=2)
 regeln(ws,last)
 
 # Übersicht: kompakter Block I:K (drei gleich breite Spalten), oben Freigabe-Balken, darunter 3 × 3 Kacheln
