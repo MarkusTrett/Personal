@@ -1,4 +1,4 @@
-# Erzeugt die Walter-Projekt-Excel im Aufbau vom 03.12.2026 (Beispieldaten). Aufruf: python3 werkzeug/excel_vorlage.py [Projekt-Nr.] [Ausgabe.xlsx]  -> „Projekt <Nr.>.xlsx“
+# Erzeugt die Walter-Projekt-Excel im Aufbau vom 03.12.2026 (Beispieldaten). Aufruf: python3 werkzeug/excel_vorlage.py [Projekt-Nr.] [Ausgabe.xlsx] [CutView-Nr.]  -> „Projekt <Nr.>.xlsx“
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -138,8 +138,10 @@ archiv=[
 import sys
 PROJ=sys.argv[1] if len(sys.argv)>1 else "xxxx"
 AUS=sys.argv[2] if len(sys.argv)>2 else f"Projekt {PROJ}.xlsx"
+CV=sys.argv[3] if len(sys.argv)>3 else ""   # CutView-Datei-Nr., leer = keine CutView
 wb=Workbook(); ws=wb.active; ws.title="Tabelle1"
 kopf(ws,"Werkzeugempfehlung","Projekt "+PROJ)
+if CV: ws["B3"]="CutView "+CV; ws["B3"].font=fnt(size=10,color=SEC)
 
 # Einstellungen (links)
 ws["B4"]="EINSTELLUNGEN"; ws["B4"].font=fnt(size=8,bold=True,color="8E8E93")

@@ -104,6 +104,7 @@ console.log('Referenz-Tests bestanden');
   assert(T.includes('- Projekt-Nr.: 1234') && T.includes('„Projekt 1234.xlsx“') && T.includes('Zeile 2 nur „Projekt <Nr.>“'));
   assert(FS.pptAuftrag(P).includes('Projekt-Nr. 1234 auf Titelfolie') && !FS.pptAuftrag(P).includes('[PROJEKTNR]'));
   assert(FS.gpsAuftrag(P).includes('Projekt-Nr. 1234'));
+  assert(FS.cutviewAuftrag(P).includes('Tabelle1 Zeile 3 unter der Projekt-Nr. als „CutView <Nr.>“') && T.includes('Zeile 3 „CutView <Nr.>“'));
   assert(FS.gesamtAuftrag({ pdf: { pages: [{}] }, vorgaben: {} }).includes('„Projekt xxxx.xlsx“'));
   console.log('Projektnummer-Tests bestanden');
 }
