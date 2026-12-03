@@ -16,7 +16,7 @@ def rule(f,**k): return FormulaRule(formula=[f],**k)
 
 H=11; D0=12; END=300   # Kopfzeile, erste Datenzeile
 COLS=[("B","Pos.",8),("C","SAP",10),("D","Stk.",8),("E","Gr.",7),("F","Typ",12),("G","Bestellbezeichnung",36),
-      ("H","GPS-Daten",42),("I","Schnittdaten",17),("J","Auswahl",14),("K","kW · Nm",17),("L","Standzeit\nmin",10),
+      ("H","GPS-Daten",42),("I","Schnittdaten",17),("J","Auswahl",17),("K","kW · Nm",17),("L","Standzeit\nmin",10),
       ("M","Bemerkungen",28),("N","✦",7),("O","✦ Arbeitsschritte",28),("P","je\nWkz.",9),("Q","Min.-\nmenge",10),("R","Menge\nmanuell",11)]
 CENTER=set("BDELNPQR")
 
@@ -172,39 +172,37 @@ ws.add_data_validation(dvn); dvn.add("F5:F10")
 last=zeilen(ws,rows)
 regeln(ws,last)
 
-# Übersicht
-ws["H4"]="ÜBERSICHT"; ws["H4"].font=fnt(size=8,bold=True,color="8E8E93")
-kpis=[("H","=COUNTIF(C12:C300,5168847)","Gruppen"),("I",'=COUNTIF(I12:I300,"GPS geprüft")',"GPS geprüft"),
-      ("J",'=COUNTIF(I12:I300,"Katalogwerte")',"Katalogwerte"),("K",'=COUNTIF(I12:I300,"Richtwerte")',"Richtwerte"),
-      ("L",'=COUNTIF(J12:J300,"Sonder")',"Sonder"),("M",'=SUMPRODUCT((C12:C300=5168847)*(E12:E300="")*(LEFT(J12:J300,11)<>"Platzhalter")*(J12:J300<>"wird nicht mehr gebraucht")*EXACT(LEFT(TRIM(M12:M300),1),"G")*(((LEN(TRIM(M12:M300))=1)+(MID(TRIM(M12:M300),2,1)=" ")+(MID(TRIM(M12:M300),2,1)="/"))>0))',"G geprüft"),
-      ("N",'=COUNTIF(N12:N300,"☑")',"✦ manuell geändert")]
-# Übersicht: Kacheln H–M, ✦ in N:R
-for c in "HIJKLMNOPQR":
-    for r in (5,6):
-        ws[f"{c}{r}"].fill=fill(GRP); ws[f"{c}{r}"].border=Border(left=Side(style="thick",color="FFFFFF")) if c in "HIJKLMN" else Border()
-ws.merge_cells("N5:R5"); ws.merge_cells("N6:R6")
-for c,f,lab in kpis:
-    ws[f"{c}5"]=f; ws[f"{c}5"].font=fnt(size=16,bold=True,color=GREEN if c=="M" else INK); ws[f"{c}6"]=lab.strip(" ·"); ws[f"{c}6"].font=fnt(size=9,color=SEC)
-    for r in (5,6): ws[f"{c}{r}"].alignment=Alignment(horizontal="left",vertical="center",indent=1)
-# Fortschritt G: Anteil aktiver Gruppen (ohne Platzhalter/Archiv) mit G in der Gruppenzeile
-ws["H2"]="FREIGABE MIT G"; ws["H2"].font=fnt(size=8,bold=True,color="8E8E93")
+# Übersicht: kompakter Block I:K (drei gleich breite Spalten), oben Freigabe-Balken, darunter 3 × 3 Kacheln
 ws["Q2"]='=SUMPRODUCT((C12:C300=5168847)*(E12:E300="")*(LEFT(J12:J300,11)<>"Platzhalter")*(J12:J300<>"wird nicht mehr gebraucht"))'; ws["Q2"].font=fnt(size=8,color="FFFFFF")   # Hilfswert: aktive Gruppen
-ws["R2"]='=IF(Q2=0,0,M5/Q2)'; ws["R2"].font=fnt(size=8,color="FFFFFF")      # Hilfswert: Anteil
-ws.merge_cells("H3:M3")
-ws["H3"]='=REPT("█",ROUND(R2*124,0))&REPT("░",124-ROUND(R2*124,0))'
-ws["H3"].font=Font(name="Consolas",size=9,color=TER); ws["H3"].alignment=Alignment(vertical="center",shrink_to_fit=True)
-ws.merge_cells("N3:R3")
-ws["N3"]='=TEXT(R2,"0 %")&"  ·  "&M5&" von "&Q2&" Gruppen geprüft"'
-ws["N3"].font=fnt(size=9,bold=True,color=SEC); ws["N3"].alignment=Alignment(vertical="center",indent=1)
+ws["R2"]='=IF(Q2=0,0,Q3/Q2)'; ws["R2"].font=fnt(size=8,color="FFFFFF")    # Hilfswert: Anteil
+ws["Q3"]='=SUMPRODUCT((C12:C300=5168847)*(E12:E300="")*(LEFT(J12:J300,11)<>"Platzhalter")*(J12:J300<>"wird nicht mehr gebraucht")*EXACT(LEFT(TRIM(M12:M300),1),"G")*(((LEN(TRIM(M12:M300))=1)+(MID(TRIM(M12:M300),2,1)=" ")+(MID(TRIM(M12:M300),2,1)="/"))>0))'; ws["Q3"].font=fnt(size=8,color="FFFFFF")  # Hilfswert: Gruppen mit G
+ws["I2"]="FREIGABE MIT G"; ws["I2"].font=fnt(size=8,bold=True,color="8E8E93"); ws["I2"].alignment=Alignment(vertical="bottom")
+ws.merge_cells("J2:K2")
+ws["J2"]='=TEXT(R2,"0 %")&"  ·  "&Q3&" von "&Q2&" Gruppen"'
+ws["J2"].font=fnt(size=9,bold=True,color=SEC); ws["J2"].alignment=Alignment(horizontal="right",vertical="bottom")
+ws.merge_cells("I3:K3")
+ws["I3"]='=REPT("█",ROUND(R2*54,0))&REPT("░",54-ROUND(R2*54,0))'
+ws["I3"].font=Font(name="Consolas",size=9,color=TER); ws["I3"].alignment=Alignment(vertical="center",shrink_to_fit=True)
 cf=ws.conditional_formatting
-cf.add("H3:R3",rule("$R$2>=1",font=Font(color=GREEN),stopIfTrue=True))
-cf.add("H3:R3",rule("$R$2>=0.5",font=Font(color=AMBER),stopIfTrue=True))
-cf.add("H3:R3",rule("$Q$2>0",font=Font(color=RED),stopIfTrue=True))
+for z in ("I3:K3","J2:K2"):
+    cf.add(z,rule("$R$2>=1",font=Font(color=GREEN),stopIfTrue=True))
+    cf.add(z,rule("$R$2>=0.5",font=Font(color=AMBER),stopIfTrue=True))
+    cf.add(z,rule("$Q$2>0",font=Font(color=RED),stopIfTrue=True))
 ws.row_dimensions[3].height=18
-ws["H7"]='="Werkzeugsätze: "&Saetze'; ws["H7"].font=fnt(size=9,color=SEC)
-ws.row_dimensions[5].height=24
-ws["H8"]='=IF(COUNTA(Archiv!C12:C300)>0,"Archiv: "&COUNTIF(Archiv!C12:C300,5168847)&" Gruppe(n) – SKORTOOL fragt, ob die Pos.-Nummern neu vergeben werden sollen","")'
-ws["H8"].font=fnt(size=9,color=SEC)
+ws["I4"]="ÜBERSICHT"; ws["I4"].font=fnt(size=8,bold=True,color="8E8E93"); ws["I4"].alignment=Alignment(vertical="bottom")
+kpis=[["=COUNTIF(C12:C300,5168847)","Gruppen"],['=COUNTIF(I12:I300,"GPS geprüft")',"GPS geprüft"],['=COUNTIF(I12:I300,"Katalogwerte")',"Katalogwerte"],
+      ['=COUNTIF(I12:I300,"Richtwerte")',"Richtwerte"],['=COUNTIF(J12:J300,"Sonder")',"Sonder"],["=Q3","G geprüft"],
+      ['=COUNTIF(N12:N300,"☑")',"✦ geändert"],["=Saetze","Werkzeugsätze"],['=COUNTIF(Archiv!C12:C300,5168847)','=IF(COUNTIF(Archiv!C12:C300,5168847)>0,"Archiv · Pos. neu?","Archiv")']]
+weiss=Side(style="thick",color="FFFFFF")
+for i,(f,lab) in enumerate(kpis):
+    c="IJK"[i%3]; r=5+2*(i//3)
+    z,t=ws[f"{c}{r}"],ws[f"{c}{r+1}"]
+    z.value=f; t.value=lab
+    z.font=fnt(size=15,bold=True,color=GREEN if lab=="G geprüft" else (RED if lab=="Sonder" else INK)); t.font=fnt(size=8.5,color=SEC)
+    for x in (z,t): x.fill=fill(GRP); x.alignment=Alignment(horizontal="left",vertical="center",indent=1)
+    z.border=Border(left=weiss,right=weiss,top=weiss); t.border=Border(left=weiss,right=weiss,bottom=weiss)
+for r in (5,7,9): ws.row_dimensions[r].height=22
+for r in (6,8,10): ws.row_dimensions[r].height=15
 
 # Archiv
 ar=wb.create_sheet("Archiv"); ar.sheet_properties.tabColor=TER
