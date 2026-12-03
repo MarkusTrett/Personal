@@ -18,8 +18,8 @@ app = "\n".join(lies(f) for f in sorted(glob.glob(os.path.join(R, "src", "js", "
 app = app.replace("if (typeof module !== 'undefined') module.exports = FS;", "")
 pdfjs = sicher(lies("vendor", "pdfjs-3.11.174", "pdf.min.js"))
 worker = sicher(lies("vendor", "pdfjs-3.11.174", "pdf.worker.min.js"))
-daten = ("window.FS_BEISPIEL_PDF='%s';window.FS_BEISPIEL_STEP='%s';" %
-         (b64("beispiel", "Flansch_MB-4711-03.pdf"), b64("beispiel", "Flansch_MB-4711-03.step")))
+daten = ("window.FS_BEISPIEL_PDF='%s';window.FS_BEISPIEL_STEP='%s';window.FS_VORLAGE_XLSX='%s';" %
+         (b64("beispiel", "Flansch_MB-4711-03.pdf"), b64("beispiel", "Flansch_MB-4711-03.step"), b64("vorlage", "SKORTOOL-Excel-Vorlage.xlsx")))
 
 inhalt = ("<title>SKORTOOL</title>\n"
           '<meta name="claude:viewport-fit-sides" content="cover">\n'

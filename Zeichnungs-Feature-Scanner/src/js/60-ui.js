@@ -579,6 +579,9 @@
   $('bChat').addEventListener('input', () => { S.best.chat = $('bChat').value; listen(); });
   $('bOrdner').addEventListener('input', () => { S.best.ordner = $('bOrdner').value; listen(); });
   $('bCv').addEventListener('input', () => { const vorher = !!FS.cvNummer(S); S.best.cv = $('bCv').value; listen(); });
+  $('bVorlage').onclick = async e => { e.preventDefault(); const b = Uint8Array.from(atob(window.FS_VORLAGE_XLSX || ''), c => c.charCodeAt(0));
+    if (!b.length) return FS.toast('Vorlage fehlt in dieser Fassung.'); const n = FS.projNr(S) ? FS.projName(S) + '.xlsx' : 'SKORTOOL-Excel-Vorlage.xlsx';
+    if (await FS.speichern(n, new Blob([b], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))) FS.toast('Vorlage gespeichert als „' + n + '“. In Zeile 2 die Projekt-Nr. eintragen.'); };
   $('bXlsxW').onclick = () => $('fileXlsx').click(); $('bPptxW').onclick = () => $('filePptx').click();
   $('fileXlsx').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) bestandLaden(f); };
   $('filePptx').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) bestandLaden(f); };

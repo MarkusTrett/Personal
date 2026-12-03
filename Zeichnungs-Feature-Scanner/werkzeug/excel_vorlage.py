@@ -1,4 +1,4 @@
-# Erzeugt die Walter-Projekt-Excel im Aufbau vom 03.12.2026 (Beispieldaten). Aufruf: python3 werkzeug/excel_vorlage.py [Projekt-Nr.] [Ausgabe.xlsx] [CutView-Nr.] [Kunden-Nr.]  -> „Projekt <Nr.>.xlsx“
+# Erzeugt die Walter-Projekt-Excel im Aufbau vom 03.12.2026 (Beispieldaten). Aufruf: python3 werkzeug/excel_vorlage.py [Projekt-Nr.] [Ausgabe.xlsx] [CutView-Nr.] [Kunden-Nr.] [--leer]  (--leer = leere Vorlage ohne Beispielzeilen)  -> „Projekt <Nr.>.xlsx“
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -37,6 +37,30 @@ def kopf(ws,title,sub):
         x.border=Border(bottom=Side(style="thin",color=HL))
     ws["P10"]="MENGE"; ws["P10"].font=fnt(size=8,bold=True,color=BLUE)
     for c in "PQR": ws[f"{c}10"].border=Border(bottom=Side(style="thin",color=BLUE))
+
+def dformel(r):
+    plz=f'COUNTIFS({rng("B")},$E{r},{rng("J")},"Platzhalter*")>0'
+    halter=f'(SUMIFS({rng("R")},{rng("E")},$E{r},{rng("F")},"WP-Halter")+COUNTIFS({rng("E")},$E{r},{rng("F")},"WP-Halter",{rng("R")},"")*Saetze*Faktor_WP)'
+    fak=f'IF($F{r}="Bohrer",Faktor_Bohrer,IF($F{r}="Fräser",Faktor_Fraeser,IF($F{r}="WP-Halter",Faktor_WP,Faktor_Sonst)))'
+    calc=f'IF($F{r}="Wendeplatte",$P{r}*{halter}*Plattensaetze,$P{r}*Saetze*{fak})'
+    return f'IF({plz},0,ROUNDUP(IF($R{r}<>"",$R{r},{calc})/MAX(1,$Q{r}),0)*MAX(1,$Q{r}))'
+
+def leer_vorbereiten(ws,archiv=False):
+    """Leere Vorlage: Formeln und Formate in allen Datenzeilen, Gruppen per bedingter Formatierung."""
+    for r in range(D0,END+1):
+        ws[f"D{r}"].value=f'=IF($B{r}="","",IF($E{r}="",1,{"0" if archiv else dformel(r)}))'
+        for c,_,_ in COLS:
+            x=ws[f"{c}{r}"]; x.font=fnt(color="515154"); x.alignment=Alignment(horizontal="center" if c in CENTER else "left",vertical="center")
+        ws[f"D{r}"].font=fnt(bold=True); ws[f"D{r}"].number_format='0;-0;"–"'
+        ws[f"B{r}"].font=fnt(color=SEC); ws[f"C{r}"].font=fnt(color=SEC); ws[f"E{r}"].font=fnt(size=9,color=TER); ws[f"F{r}"].font=fnt(size=9,color=SEC)
+        ws[f"G{r}"].font=fnt(); ws[f"H{r}"].font=Font(name="Consolas",size=9,color=INK); ws[f"I{r}"].number_format='"●  "@'; ws[f"O{r}"].font=fnt(color=BLUE)
+        ws.row_dimensions[r].height=20
+    cf=ws.conditional_formatting
+    grp=lambda f=None: dict(fill=PatternFill(bgColor=GRP),font=f or Font(bold=True),border=Border(top=Side(style="thin",color=HL),bottom=thin))
+    for z in (f"B{D0}:L{END}",f"N{D0}:R{END}"): cf.add(z,rule(f'AND($B{D0}<>"",$E{D0}="")',**grp()))
+    cf.add(f"M{D0}:M{END}",rule(f'AND($B{D0}<>"",$E{D0}="",NOT(EXACT(LEFT(TRIM($M{D0}),1),"G")))',**grp(Font(color=INK))))
+    cf.add(f"B{D0}:R{END}",rule(f'$B{D0}<>""',border=Border(bottom=thin)))
+    cf.add(f"G{D0}:G{END}",rule(f'AND($B{D0}<>"",$E{D0}<>"")',font=Font(color=INK)))
 
 def zeilen(ws,rows):
     r=D0; groups=[]
@@ -141,10 +165,13 @@ archiv=[
 ]
 
 import sys
-PROJ=sys.argv[1] if len(sys.argv)>1 else "xxxx"
-AUS=sys.argv[2] if len(sys.argv)>2 else f"Projekt {PROJ}.xlsx"
-CV=sys.argv[3] if len(sys.argv)>3 else ""   # CutView-Datei-Nr., leer = keine CutView
-KD=sys.argv[4] if len(sys.argv)>4 else ""   # Kunden-Nr. (nur Nummer), leer = keine
+ARG=[a for a in sys.argv[1:] if a!="--leer"]
+PROJ=ARG[0] if len(ARG)>0 and ARG[0] else "xxxx"
+AUS=ARG[1] if len(ARG)>1 and ARG[1] else f"Projekt {PROJ}.xlsx"
+CV=ARG[2] if len(ARG)>2 else ""   # CutView-Datei-Nr., leer = keine CutView
+KD=ARG[3] if len(ARG)>3 else ""   # Kunden-Nr. (nur Nummer), leer = keine
+LEER="--leer" in sys.argv   # leere Vorlage ohne Beispielzeilen
+if LEER: rows=[]; archiv=[]
 wb=Workbook(); ws=wb.active; ws.title="Tabelle1"
 kopf(ws,"Werkzeugempfehlung","Projekt "+PROJ)
 if CV: ws["B3"]="CutView "+CV; ws["B3"].font=fnt(size=10,color=SEC)
@@ -169,7 +196,8 @@ for i,(nm,lab,val,hint) in enumerate(sets):
 dvn=DataValidation(type="whole",operator="greaterThanOrEqual",formula1="0",allow_blank=False,showErrorMessage=True,error="Ganze Zahl ≥ 0")
 ws.add_data_validation(dvn); dvn.add("F5:F10")
 
-last=zeilen(ws,rows)
+last=zeilen(ws,rows) if rows else D0
+if LEER: leer_vorbereiten(ws)
 regeln(ws,last)
 
 # Übersicht: kompakter Block I:K (drei gleich breite Spalten), oben Freigabe-Balken, darunter 3 × 3 Kacheln
@@ -207,7 +235,8 @@ for r in (6,8,10): ws.row_dimensions[r].height=15
 # Archiv
 ar=wb.create_sheet("Archiv"); ar.sheet_properties.tabColor=TER
 kopf(ar,"Archiv","Nicht mehr gebrauchte Werkzeuge · alte Pos. bleibt · nicht in PPT/CutView, nicht bestellt")
-la=zeilen(ar,archiv)
+la=zeilen(ar,archiv) if archiv else D0
+if LEER: leer_vorbereiten(ar,True)
 for r in range(D0,la+1):
     if ar[f"E{r}"].value is not None: ar[f"D{r}"].value=0
 regeln(ar,la)
