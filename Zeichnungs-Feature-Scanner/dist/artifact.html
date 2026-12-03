@@ -380,6 +380,8 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 .steps button.lock small::after { content: " · gesperrt"; }
 .note.ueb { border-left: 3px solid var(--gruen); }
 .note.ueb b { color: var(--gruen); }
+body[data-step="4"] .viewer { display: none; }
+body[data-step="4"] .work { grid-template-columns: minmax(0, 760px); justify-content: center; }
 </style>
 <div class="wrap">
   <header class="top">
@@ -582,7 +584,7 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
             <label class="f breit">CutView-Dateinummer<input type="text" id="bCv" placeholder="z. B. 24-0815, falls es die Berechnung schon gibt" autocomplete="off">
               <small class="muted">CutView-Dateien liegen nur an deinem PC und lassen sich nicht hochladen. Claude öffnet die Berechnung dort über die Nummer.</small></label>
           </div>
-          <p class="muted">Ein Chat-Link oder eine fertige Excel schaltet die Weiterbearbeitung frei. Excel und PPT werden nur hier im Browser gelesen. Im Chat anhängen musst du sie selbst.</p>
+          <p class="muted" id="bstInfo">Ein Chat-Link oder eine fertige Excel schaltet die Weiterbearbeitung frei. Excel und PPT werden nur hier im Browser gelesen. Im Chat anhängen musst du sie selbst.</p>
           <div class="note warn" id="bWarn" hidden></div>
           <input type="file" id="fileXlsx" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
           <input type="file" id="filePptx" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
@@ -2129,6 +2131,8 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     ['pptBtn', 'gpsBtn', 'cvBtn'].forEach(i => { $(i).disabled = !frei; });
     $('tab4s').textContent = !S.uebergeben && frei ? 'mit bestehendem Chat' : 'PPT, GPS, CutView, Umarbeiten';
     bestandZeigen();
+    { const z = S.gesperrt; $('bChat').closest('.f').hidden = z; $('bstBox').querySelector('header b').textContent = z ? 'Stand ergänzen' : 'Bestehenden Chat verbinden';
+      $('bstInfo').textContent = z ? 'Der Chat aus der Übergabe ist schon verbunden: alle Aufträge hier gehören in diesen Chat. Hast du inzwischen eine neuere Excel, PPT oder CutView-Nummer, trag sie hier ein. Sie werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.' : 'Ein Chat-Link oder eine fertige Excel schaltet die Weiterbearbeitung frei. Excel und PPT werden nur hier im Browser gelesen. Im Chat anhängen musst du sie selbst.'; }
     kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
     dZeigen(frei);
   }

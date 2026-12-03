@@ -377,3 +377,5 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 .steps button.lock small::after { content: " · gesperrt"; }
 .note.ueb { border-left: 3px solid var(--gruen); }
 .note.ueb b { color: var(--gruen); }
+body[data-step="4"] .viewer { display: none; }
+body[data-step="4"] .work { grid-template-columns: minmax(0, 760px); justify-content: center; }

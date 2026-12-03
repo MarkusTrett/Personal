@@ -347,6 +347,8 @@
     ['pptBtn', 'gpsBtn', 'cvBtn'].forEach(i => { $(i).disabled = !frei; });
     $('tab4s').textContent = !S.uebergeben && frei ? 'mit bestehendem Chat' : 'PPT, GPS, CutView, Umarbeiten';
     bestandZeigen();
+    { const z = S.gesperrt; $('bChat').closest('.f').hidden = z; $('bstBox').querySelector('header b').textContent = z ? 'Stand ergänzen' : 'Bestehenden Chat verbinden';
+      $('bstInfo').textContent = z ? 'Der Chat aus der Übergabe ist schon verbunden: alle Aufträge hier gehören in diesen Chat. Hast du inzwischen eine neuere Excel, PPT oder CutView-Nummer, trag sie hier ein. Sie werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.' : 'Ein Chat-Link oder eine fertige Excel schaltet die Weiterbearbeitung frei. Excel und PPT werden nur hier im Browser gelesen. Im Chat anhängen musst du sie selbst.'; }
     kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
     dZeigen(frei);
   }
