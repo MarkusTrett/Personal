@@ -107,5 +107,13 @@ console.log('Referenz-Tests bestanden');
   assert(FS.cutviewAuftrag(P).includes('Tabelle1 Zeile 3 unter der Projekt-Nr. als „CutView <Nr.>“') && T.includes('Zeile 3 „CutView <Nr.>“'));
   assert(FS.gesamtAuftrag({ pdf: { pages: [{}] }, vorgaben: {} }).includes('„Projekt xxxx.xlsx“'));
   assert(FS.gesamtAuftrag(Object.assign({}, P, { kundennr: '98765' })).includes('- Kunden-Nr.: 98765') && !T.includes('- Kunden-Nr.:'));
+
+  // Projektordner: steht in allen Aufträgen A–D, schaltet Schritt 4 frei
+  { const O = { uebergeben: true, vorgaben: {}, projnr: '4711', best: { ordner: 'C:\\Projekte\\Projekt 4711' } };
+    assert.strictEqual(FS.ordnerPfad(O), 'C:\\Projekte\\Projekt 4711'); assert(FS.weiterFrei({ best: { ordner: '\\\\srv\\proj' } }));
+    assert.strictEqual(FS.ordnerPfad({ best: { ordner: 'Projekt 4711' } }), '');
+    [FS.pptAuftrag(O), FS.gpsAuftrag(O), FS.cutviewAuftrag(O), FS.umarbeitenAuftrag(O, { text: 'x', ziele: { excel: true } })].forEach((t, i) => assert(t.includes('PROJEKTORDNER an meinem PC: C:\\Projekte\\Projekt 4711'), 'Ordner fehlt in Auftrag ' + i));
+    assert(FS.umarbeitenAuftrag(O, {}).includes('neueste Projekt-Excel im Projektordner'));
+    assert(!FS.pptAuftrag({ uebergeben: true, vorgaben: {}, best: {} }).includes('PROJEKTORDNER')); }
   console.log('Projektnummer-Tests bestanden');
 }

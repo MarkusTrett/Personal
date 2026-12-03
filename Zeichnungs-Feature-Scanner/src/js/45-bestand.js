@@ -17,7 +17,13 @@
   FS.bestand = S => S.best || {};
   FS.chatVerbunden = S => !!FS.chatLinkPruefen(FS.bestand(S).chat);
   /* Schritt 4 ist frei: Übergabe aus Schritt 3, oder ein bestehender Chat, oder eine fertige Excel */
-  FS.weiterFrei = S => !!(S.uebergeben || FS.chatVerbunden(S) || FS.bestand(S).excel);
+  /* Projektordner am PC: Laufwerk (C:\), UNC (\\server\) oder ~/ bzw. / */
+  FS.ordnerPfad = S => { const o = String(FS.bestand(S).ordner || '').trim().replace(/^"(.*)"$/, '$1').slice(0, 260); return /^([A-Za-z]:[\\/]|\\\\[^\\]|~?\/)/.test(o) ? o : ''; };
+  FS.ordnerText = function (S) {
+    const o = FS.ordnerPfad(S); if (!o) return '';
+    return `PROJEKTORDNER an meinem PC: ${o}\nDort liegen die aktuelle Projekt-Excel und die PPT. Hol sie dir dort per Computer Use (jeweils die neueste Version, höchste V-Nummer bzw. jüngstes Änderungsdatum) und speichere neue Versionen in denselben Ordner, nichts überschreiben. ${FS.bestand(S).excel || FS.bestand(S).ppt ? 'Hänge ich zusätzlich eine Datei an, ist sie der aktuelle Stand.' : 'Kommst du nicht an den Ordner, sag es mir, dann hänge ich die Dateien an.'} Andere Dateien im Ordner nur öffnen, wenn ich es sage.\n`;
+  };
+  FS.weiterFrei = S => !!(S.uebergeben || FS.chatVerbunden(S) || FS.bestand(S).excel || FS.ordnerPfad(S));
   FS.cvNummer = S => String(FS.bestand(S).cv || '').trim().replace(/\s+/g, ' ').slice(0, 60);
 
   /* ---- ZIP (xlsx, pptx) im Browser lesen: Inhaltsverzeichnis am Dateiende, Einträge mit deflate-raw entpacken ---- */
@@ -87,17 +93,18 @@
   /* ---- Texte für die Aufträge ---- */
   /* Kurzer Rahmen, wenn der Chat den Gesamtauftrag aus Schritt 3 nicht kennt */
   FS.rahmenKurz = function (S) {
-    if (S.uebergeben) return '';
-    return `RAHMEN (falls du ihn aus diesem Chat noch nicht kennst): Walter-Projekt zu einem Bauteil. Antworte auf Deutsch. Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt, frag nicht danach und rate nichts. Nur Walter-Werkzeuge, Standard vor Sonder. SAP-Nummern und Bestellbezeichnungen nie aus dem Gedächtnis, sondern mit dem Skill walter-werkzeug-pruefen auf walter-tools.com bestätigen. Keine Schnittdaten aus dem Gedächtnis.\n`;
+    if (S.uebergeben) return FS.ordnerText(S);
+    return `RAHMEN (falls du ihn aus diesem Chat noch nicht kennst): Walter-Projekt zu einem Bauteil. Antworte auf Deutsch. Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt, frag nicht danach und rate nichts. Nur Walter-Werkzeuge, Standard vor Sonder. SAP-Nummern und Bestellbezeichnungen nie aus dem Gedächtnis, sondern mit dem Skill walter-werkzeug-pruefen auf walter-tools.com bestätigen. Keine Schnittdaten aus dem Gedächtnis.\n` + FS.ordnerText(S);
   };
   FS.excelQuelle = function (S) {
     const x = FS.bestand(S).excel;
     if (x) return `Grundlage ist die Projekt-Excel, die ich dir anhänge${x.pos ? ` (${x.pos} Pos.${x.gps ? (x.gruppen > x.gps ? `, GPS-Werte erst bei ${x.gps} von ${x.gruppen} Werkzeuggruppen` : ', mit GPS-Werten') : ''})` : ''}. Sie ist der aktuelle Stand und geht einer älteren Fassung in diesem Chat vor.${x.aufbau === 'alt' ? ' Sie hat noch den alten Aufbau (Kopf in Zeile 2). Behalte ihn bei Änderungen bei und frag mich einmal, ob du sie auf den neuen Aufbau umstellen sollst.' : ''} Fehlt sie im Chat, frag mich einmal danach.`;
+    if (FS.ordnerPfad(S)) return 'Grundlage ist die neueste Projekt-Excel im Projektordner (siehe oben).';
     return 'Grundlage ist die Projekt-Excel, die du in diesem Chat angelegt hast. Hast du sie nicht mehr, frag mich einmal danach.';
   };
   FS.gpsDa = S => !!(S.gpsBenutzt || (FS.bestand(S).excel && FS.bestand(S).excel.gps));
   FS.pptVorhanden = function (S) {
-    const p = FS.bestand(S).ppt; if (!p) return '';
+    const p = FS.bestand(S).ppt; if (!p) return FS.ordnerPfad(S) ? 'Liegt im Projektordner schon eine PPT zu diesem Bauteil, baue darauf auf statt neu anzufangen und speichere als neue Version (V+1) in denselben Ordner, nichts überschreiben.' : '';
     return `Zu diesem Bauteil gibt es schon eine PPT${p.folien ? ' (' + p.folien + ' Folien)' : ''}, ich hänge sie dir an. Baue darauf auf statt neu anzufangen und speichere als neue Version (V+1), nichts überschreiben.`;
   };
   FS.cutviewVorhanden = function (S) {
@@ -107,7 +114,8 @@
   FS.vorhandenListe = function (S, mitNeu) {
     const b = FS.bestand(S), l = [];
     if (FS.chatVerbunden(S) || S.uebergeben) l.push('der bisherige Verlauf in diesem Chat');
-    if (b.excel) l.push(`die Projekt-Excel (hänge ich an${b.excel.pos ? ', ' + b.excel.pos + ' Pos.' : ''})`); else if (S.uebergeben || FS.chatVerbunden(S)) l.push('die Projekt-Excel aus diesem Chat');
+    if (b.excel) l.push(`die Projekt-Excel (hänge ich an${b.excel.pos ? ', ' + b.excel.pos + ' Pos.' : ''})`); else if (FS.ordnerPfad(S)) l.push('die neueste Projekt-Excel im Projektordner ' + FS.ordnerPfad(S)); else if (S.uebergeben || FS.chatVerbunden(S)) l.push('die Projekt-Excel aus diesem Chat');
+    if (!b.ppt && FS.ordnerPfad(S)) l.push('die neueste PPT im Projektordner, falls es schon eine gibt');
     if (b.ppt) l.push(`die PPT (hänge ich an${b.ppt.folien ? ', ' + b.ppt.folien + ' Folien' : ''})`);
     if (FS.cvNummer(S)) l.push(`die CutView-Berechnung Datei-Nr. ${FS.cvNummer(S)} (lokal an meinem PC)`);
     if (mitNeu) { const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S); if (na) l.push(`der bestehende Ablauf, geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'}, hänge ich an)`); if (n) l.push(`die geschwärzte Zeichnung im aktuellen Stand (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, hänge ich neu an)`); if (S.stepAnon) l.push('das STEP ohne Kundendaten im aktuellen Stand (Bauteil_anonym.step, hänge ich neu an)'); const nr = FS.referenzSeiten(S); if (nr) l.push(`die Referenz, geschwärzt (Referenz_geschwaerzt.pdf, ${nr} ${nr === 1 ? 'Seite' : 'Seiten'}, hänge ich an)`); }

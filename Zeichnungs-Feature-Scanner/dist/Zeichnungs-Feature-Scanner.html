@@ -388,6 +388,7 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 .note.ueb b { color: var(--gruen); }
 body[data-step="4"] .viewer { display: none; }
 body[data-step="4"] .work { grid-template-columns: minmax(0, 760px); justify-content: center; }
+.bOder { grid-column: 1 / -1; margin: 6px 0 -2px; font-size: 12.5px; }
 </style>
 <div class="wrap">
   <header class="top">
@@ -581,6 +582,9 @@ body[data-step="4"] .work { grid-template-columns: minmax(0, 760px); justify-con
               <div class="bzeile"><input type="url" id="bChat" placeholder="https://claude.ai/chat/…" autocomplete="off" spellcheck="false"><a class="btn sm" id="bChatAuf" target="_blank" rel="noopener noreferrer" href="https://claude.ai/recents" aria-disabled="true">Chat öffnen</a></div>
               <small class="muted" id="bChatHint">Im Chat oben die Adresse kopieren und hier einfügen.</small>
             </div>
+            <label class="f breit">Projektordner an deinem PC (Excel und PPT)<input type="text" id="bOrdner" placeholder="z. B. C:\Projekte\Projekt 12345" autocomplete="off" spellcheck="false">
+              <small class="muted" id="bOrdnerHint">Pfad im Explorer oben aus der Adresszeile kopieren. Claude holt sich Excel und PPT dort am PC selbst und speichert neue Versionen in denselben Ordner. Der Pfad darf keine Kundennamen enthalten.</small></label>
+            <p class="muted bOder">Oder die Dateien hier hochladen (nur nötig, wenn Claude den Ordner nicht erreicht):</p>
             <div class="f breit"><span>Fertige Projekt-Excel</span>
               <div class="bdatei" id="bXlsx"><button class="btn sm" id="bXlsxW">Excel wählen</button><span class="bst-t" id="bXlsxT">noch keine</span><button class="x" id="bXlsxX" aria-label="Excel entfernen" title="entfernen" hidden>×</button></div>
             </div>
@@ -590,7 +594,7 @@ body[data-step="4"] .work { grid-template-columns: minmax(0, 760px); justify-con
             <label class="f breit">CutView-Dateinummer<input type="text" id="bCv" placeholder="z. B. 24-0815, falls es die Berechnung schon gibt" autocomplete="off">
               <small class="muted">CutView-Dateien liegen nur an deinem PC und lassen sich nicht hochladen. Claude öffnet die Berechnung dort über die Nummer.</small></label>
           </div>
-          <p class="muted" id="bstInfo">Ein Chat-Link oder eine fertige Excel schaltet die Weiterbearbeitung frei. Excel und PPT werden nur hier im Browser gelesen. Im Chat anhängen musst du sie selbst.</p>
+          <p class="muted" id="bstInfo">Ein Chat-Link, der Projektordner oder eine fertige Excel schaltet die Weiterbearbeitung frei. Hochgeladene Dateien werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.</p>
           <div class="note warn" id="bWarn" hidden></div>
           <input type="file" id="fileXlsx" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
           <input type="file" id="filePptx" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
@@ -1611,7 +1615,13 @@ Bitte:
   FS.bestand = S => S.best || {};
   FS.chatVerbunden = S => !!FS.chatLinkPruefen(FS.bestand(S).chat);
   /* Schritt 4 ist frei: Übergabe aus Schritt 3, oder ein bestehender Chat, oder eine fertige Excel */
-  FS.weiterFrei = S => !!(S.uebergeben || FS.chatVerbunden(S) || FS.bestand(S).excel);
+  /* Projektordner am PC: Laufwerk (C:\), UNC (\\server\) oder ~/ bzw. / */
+  FS.ordnerPfad = S => { const o = String(FS.bestand(S).ordner || '').trim().replace(/^"(.*)"$/, '$1').slice(0, 260); return /^([A-Za-z]:[\\/]|\\\\[^\\]|~?\/)/.test(o) ? o : ''; };
+  FS.ordnerText = function (S) {
+    const o = FS.ordnerPfad(S); if (!o) return '';
+    return `PROJEKTORDNER an meinem PC: ${o}\nDort liegen die aktuelle Projekt-Excel und die PPT. Hol sie dir dort per Computer Use (jeweils die neueste Version, höchste V-Nummer bzw. jüngstes Änderungsdatum) und speichere neue Versionen in denselben Ordner, nichts überschreiben. ${FS.bestand(S).excel || FS.bestand(S).ppt ? 'Hänge ich zusätzlich eine Datei an, ist sie der aktuelle Stand.' : 'Kommst du nicht an den Ordner, sag es mir, dann hänge ich die Dateien an.'} Andere Dateien im Ordner nur öffnen, wenn ich es sage.\n`;
+  };
+  FS.weiterFrei = S => !!(S.uebergeben || FS.chatVerbunden(S) || FS.bestand(S).excel || FS.ordnerPfad(S));
   FS.cvNummer = S => String(FS.bestand(S).cv || '').trim().replace(/\s+/g, ' ').slice(0, 60);
 
   /* ---- ZIP (xlsx, pptx) im Browser lesen: Inhaltsverzeichnis am Dateiende, Einträge mit deflate-raw entpacken ---- */
@@ -1681,17 +1691,18 @@ Bitte:
   /* ---- Texte für die Aufträge ---- */
   /* Kurzer Rahmen, wenn der Chat den Gesamtauftrag aus Schritt 3 nicht kennt */
   FS.rahmenKurz = function (S) {
-    if (S.uebergeben) return '';
-    return `RAHMEN (falls du ihn aus diesem Chat noch nicht kennst): Walter-Projekt zu einem Bauteil. Antworte auf Deutsch. Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt, frag nicht danach und rate nichts. Nur Walter-Werkzeuge, Standard vor Sonder. SAP-Nummern und Bestellbezeichnungen nie aus dem Gedächtnis, sondern mit dem Skill walter-werkzeug-pruefen auf walter-tools.com bestätigen. Keine Schnittdaten aus dem Gedächtnis.\n`;
+    if (S.uebergeben) return FS.ordnerText(S);
+    return `RAHMEN (falls du ihn aus diesem Chat noch nicht kennst): Walter-Projekt zu einem Bauteil. Antworte auf Deutsch. Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt, frag nicht danach und rate nichts. Nur Walter-Werkzeuge, Standard vor Sonder. SAP-Nummern und Bestellbezeichnungen nie aus dem Gedächtnis, sondern mit dem Skill walter-werkzeug-pruefen auf walter-tools.com bestätigen. Keine Schnittdaten aus dem Gedächtnis.\n` + FS.ordnerText(S);
   };
   FS.excelQuelle = function (S) {
     const x = FS.bestand(S).excel;
     if (x) return `Grundlage ist die Projekt-Excel, die ich dir anhänge${x.pos ? ` (${x.pos} Pos.${x.gps ? (x.gruppen > x.gps ? `, GPS-Werte erst bei ${x.gps} von ${x.gruppen} Werkzeuggruppen` : ', mit GPS-Werten') : ''})` : ''}. Sie ist der aktuelle Stand und geht einer älteren Fassung in diesem Chat vor.${x.aufbau === 'alt' ? ' Sie hat noch den alten Aufbau (Kopf in Zeile 2). Behalte ihn bei Änderungen bei und frag mich einmal, ob du sie auf den neuen Aufbau umstellen sollst.' : ''} Fehlt sie im Chat, frag mich einmal danach.`;
+    if (FS.ordnerPfad(S)) return 'Grundlage ist die neueste Projekt-Excel im Projektordner (siehe oben).';
     return 'Grundlage ist die Projekt-Excel, die du in diesem Chat angelegt hast. Hast du sie nicht mehr, frag mich einmal danach.';
   };
   FS.gpsDa = S => !!(S.gpsBenutzt || (FS.bestand(S).excel && FS.bestand(S).excel.gps));
   FS.pptVorhanden = function (S) {
-    const p = FS.bestand(S).ppt; if (!p) return '';
+    const p = FS.bestand(S).ppt; if (!p) return FS.ordnerPfad(S) ? 'Liegt im Projektordner schon eine PPT zu diesem Bauteil, baue darauf auf statt neu anzufangen und speichere als neue Version (V+1) in denselben Ordner, nichts überschreiben.' : '';
     return `Zu diesem Bauteil gibt es schon eine PPT${p.folien ? ' (' + p.folien + ' Folien)' : ''}, ich hänge sie dir an. Baue darauf auf statt neu anzufangen und speichere als neue Version (V+1), nichts überschreiben.`;
   };
   FS.cutviewVorhanden = function (S) {
@@ -1701,7 +1712,8 @@ Bitte:
   FS.vorhandenListe = function (S, mitNeu) {
     const b = FS.bestand(S), l = [];
     if (FS.chatVerbunden(S) || S.uebergeben) l.push('der bisherige Verlauf in diesem Chat');
-    if (b.excel) l.push(`die Projekt-Excel (hänge ich an${b.excel.pos ? ', ' + b.excel.pos + ' Pos.' : ''})`); else if (S.uebergeben || FS.chatVerbunden(S)) l.push('die Projekt-Excel aus diesem Chat');
+    if (b.excel) l.push(`die Projekt-Excel (hänge ich an${b.excel.pos ? ', ' + b.excel.pos + ' Pos.' : ''})`); else if (FS.ordnerPfad(S)) l.push('die neueste Projekt-Excel im Projektordner ' + FS.ordnerPfad(S)); else if (S.uebergeben || FS.chatVerbunden(S)) l.push('die Projekt-Excel aus diesem Chat');
+    if (!b.ppt && FS.ordnerPfad(S)) l.push('die neueste PPT im Projektordner, falls es schon eine gibt');
     if (b.ppt) l.push(`die PPT (hänge ich an${b.ppt.folien ? ', ' + b.ppt.folien + ' Folien' : ''})`);
     if (FS.cvNummer(S)) l.push(`die CutView-Berechnung Datei-Nr. ${FS.cvNummer(S)} (lokal an meinem PC)`);
     if (mitNeu) { const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S); if (na) l.push(`der bestehende Ablauf, geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'}, hänge ich an)`); if (n) l.push(`die geschwärzte Zeichnung im aktuellen Stand (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, hänge ich neu an)`); if (S.stepAnon) l.push('das STEP ohne Kundendaten im aktuellen Stand (Bauteil_anonym.step, hänge ich neu an)'); const nr = FS.referenzSeiten(S); if (nr) l.push(`die Referenz, geschwärzt (Referenz_geschwaerzt.pdf, ${nr} ${nr === 1 ? 'Seite' : 'Seiten'}, hänge ich an)`); }
@@ -1806,7 +1818,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   }
   function kurzSetzen(el, text) { const [k, r] = teilen(esc(text)); kurzBauen(el, k, r); }
   const S = FS.S = { pdf: null, dateien: [], stepName: '', page: 0, zoom: 1, fit: true, boxes: [], bid: 1, did: 1, step: null, stepAnon: null, zinfo: {},
-    projnr: '', kundennr: '', gesperrt: false, neuFrei: false, werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', excel: null, ppt: null, cv: '' }, herkunft: { chats: '', ordner: '', datei: '', aehnlich: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, rot: { a: -0.6, b: 1.05 } };
+    projnr: '', kundennr: '', gesperrt: false, neuFrei: false, werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', ordner: '', excel: null, ppt: null, cv: '' }, herkunft: { chats: '', ordner: '', datei: '', aehnlich: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, rot: { a: -0.6, b: 1.05 } };
   const lokal = !(window.claude && typeof window.claude.use === 'function');
   const store = { get: k => { try { return localStorage.getItem('fs.' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem('fs.' + k, v); } catch (e) { /* ohne Speicher geht es auch */ } } };
 
@@ -2138,7 +2150,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     $('tab4s').textContent = !S.uebergeben && frei ? 'mit bestehendem Chat' : 'PPT, GPS, CutView, Umarbeiten';
     bestandZeigen();
     { const z = S.gesperrt; $('bChat').closest('.f').hidden = z; $('bstBox').querySelector('header b').textContent = z ? 'Stand ergänzen' : 'Bestehenden Chat verbinden';
-      $('bstInfo').textContent = z ? 'Der Chat aus der Übergabe ist schon verbunden: alle Aufträge hier gehören in diesen Chat. Hast du inzwischen eine neuere Excel, PPT oder CutView-Nummer, trag sie hier ein. Sie werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.' : 'Ein Chat-Link oder eine fertige Excel schaltet die Weiterbearbeitung frei. Excel und PPT werden nur hier im Browser gelesen. Im Chat anhängen musst du sie selbst.'; }
+      $('bstInfo').textContent = z ? 'Der Chat aus der Übergabe ist schon verbunden: alle Aufträge hier gehören in diesen Chat. Gib am besten den Projektordner an, dann holt Claude die neueste Excel und PPT dort selbst. Hochgeladene Dateien werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.' : 'Ein Chat-Link, der Projektordner oder eine fertige Excel schaltet die Weiterbearbeitung frei. Hochgeladene Dateien werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.'; }
     kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
     dZeigen(frei);
   }
@@ -2154,6 +2166,8 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     $('bPptxT').innerHTML = dateiZeile(p, p ? `${p.folien} Folien${p.platzhalter ? ', mit Platzhaltern [KUNDE] …' : ''}${p.schnittdaten ? ', Schnittdaten-Tabellen gefüllt' : ''}` : '');
     $('bXlsx').classList.toggle('da', !!x); $('bPptx').classList.toggle('da', !!p); $('bXlsxX').hidden = !x; $('bPptxX').hidden = !p;
     $('bCv').classList.toggle('da', !!FS.cvNummer(S));
+    { const o = FS.ordnerPfad(S), roh = $('bOrdner').value.trim(); $('bOrdner').classList.toggle('da', !!o); $('bOrdner').classList.toggle('falsch', !!roh && !o);
+      $('bOrdnerHint').textContent = roh && !o ? 'Das sieht nicht nach einem Ordnerpfad aus. Er beginnt z. B. mit C:\\, D:\\ oder \\\\Server\\.' : o ? 'Claude holt sich Excel und PPT in diesem Ordner selbst und speichert neue Versionen dort.' : 'Pfad im Explorer oben aus der Adresszeile kopieren. Claude holt sich Excel und PPT dort am PC selbst und speichert neue Versionen in denselben Ordner. Der Pfad darf keine Kundennamen enthalten.'; }
     const teile = [link ? 'Chat' : '', x ? 'Excel' : '', p ? 'PPT' : '', FS.cvNummer(S) ? 'CutView' : ''].filter(Boolean);
     const voll = !!(link || x); $('bstBox').classList.toggle('voll', voll);
     $('bstCnt').textContent = voll ? 'verbunden: ' + teile.join(', ') : S.uebergeben ? 'optional' : 'nicht verbunden'; $('bstCnt').classList.toggle('da', voll);
@@ -2176,7 +2190,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   let dNeuBeruehrt = false; const dZBeruehrt = {};
   function dVorhanden() {                                     // was gibt es zu diesem Bauteil schon? Text = woher wir es wissen, leer = noch nicht erstellt
     const b = S.best, chat = S.uebergeben || FS.chatVerbunden(S);
-    return { excel: b.excel ? 'hochgeladen' : chat ? 'im Chat angelegt' : '', ppt: b.ppt ? 'hochgeladen' : S.pptBenutzt ? 'Auftrag A kopiert' : '', cv: FS.cvNummer(S) ? 'Datei-Nr. ' + FS.cvNummer(S) : S.cvBenutzt ? 'Auftrag C kopiert' : '' };
+    return { excel: b.excel ? 'hochgeladen' : FS.ordnerPfad(S) ? 'im Projektordner' : chat ? 'im Chat angelegt' : '', ppt: b.ppt ? 'hochgeladen' : FS.ordnerPfad(S) && !S.pptBenutzt ? 'im Projektordner, falls vorhanden' : S.pptBenutzt ? 'Auftrag A kopiert' : '', cv: FS.cvNummer(S) ? 'Datei-Nr. ' + FS.cvNummer(S) : S.cvBenutzt ? 'Auftrag C kopiert' : '' };
   }
   function dZeigen(frei) {
     const hat = !!(S.pdf || S.stepAnon);
@@ -2365,6 +2379,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   $('cvMit').onclick = async () => { $('cvDlg').hidden = true; const g = FS.gpsAuftrag(S); S.gpsBenutzt = true; S.cvBenutzt = true; listen(); await kopiert(g + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView.' + ziel()); };
   $('w4Verb').onclick = () => { $('bstBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('bChat').focus(), 350); };
   $('bChat').addEventListener('input', () => { S.best.chat = $('bChat').value; listen(); });
+  $('bOrdner').addEventListener('input', () => { S.best.ordner = $('bOrdner').value; listen(); });
   $('bCv').addEventListener('input', () => { const vorher = !!FS.cvNummer(S); S.best.cv = $('bCv').value; listen(); });
   $('bXlsxW').onclick = () => $('fileXlsx').click(); $('bPptxW').onclick = () => $('filePptx').click();
   $('fileXlsx').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) bestandLaden(f); };

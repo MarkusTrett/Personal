@@ -190,6 +190,9 @@
               <div class="bzeile"><input type="url" id="bChat" placeholder="https://claude.ai/chat/…" autocomplete="off" spellcheck="false"><a class="btn sm" id="bChatAuf" target="_blank" rel="noopener noreferrer" href="https://claude.ai/recents" aria-disabled="true">Chat öffnen</a></div>
               <small class="muted" id="bChatHint">Im Chat oben die Adresse kopieren und hier einfügen.</small>
             </div>
+            <label class="f breit">Projektordner an deinem PC (Excel und PPT)<input type="text" id="bOrdner" placeholder="z. B. C:\Projekte\Projekt 12345" autocomplete="off" spellcheck="false">
+              <small class="muted" id="bOrdnerHint">Pfad im Explorer oben aus der Adresszeile kopieren. Claude holt sich Excel und PPT dort am PC selbst und speichert neue Versionen in denselben Ordner. Der Pfad darf keine Kundennamen enthalten.</small></label>
+            <p class="muted bOder">Oder die Dateien hier hochladen (nur nötig, wenn Claude den Ordner nicht erreicht):</p>
             <div class="f breit"><span>Fertige Projekt-Excel</span>
               <div class="bdatei" id="bXlsx"><button class="btn sm" id="bXlsxW">Excel wählen</button><span class="bst-t" id="bXlsxT">noch keine</span><button class="x" id="bXlsxX" aria-label="Excel entfernen" title="entfernen" hidden>×</button></div>
             </div>
@@ -199,7 +202,7 @@
             <label class="f breit">CutView-Dateinummer<input type="text" id="bCv" placeholder="z. B. 24-0815, falls es die Berechnung schon gibt" autocomplete="off">
               <small class="muted">CutView-Dateien liegen nur an deinem PC und lassen sich nicht hochladen. Claude öffnet die Berechnung dort über die Nummer.</small></label>
           </div>
-          <p class="muted" id="bstInfo">Ein Chat-Link oder eine fertige Excel schaltet die Weiterbearbeitung frei. Excel und PPT werden nur hier im Browser gelesen. Im Chat anhängen musst du sie selbst.</p>
+          <p class="muted" id="bstInfo">Ein Chat-Link, der Projektordner oder eine fertige Excel schaltet die Weiterbearbeitung frei. Hochgeladene Dateien werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.</p>
           <div class="note warn" id="bWarn" hidden></div>
           <input type="file" id="fileXlsx" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
           <input type="file" id="filePptx" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>

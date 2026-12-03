@@ -16,7 +16,7 @@
   }
   function kurzSetzen(el, text) { const [k, r] = teilen(esc(text)); kurzBauen(el, k, r); }
   const S = FS.S = { pdf: null, dateien: [], stepName: '', page: 0, zoom: 1, fit: true, boxes: [], bid: 1, did: 1, step: null, stepAnon: null, zinfo: {},
-    projnr: '', kundennr: '', gesperrt: false, neuFrei: false, werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', excel: null, ppt: null, cv: '' }, herkunft: { chats: '', ordner: '', datei: '', aehnlich: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, rot: { a: -0.6, b: 1.05 } };
+    projnr: '', kundennr: '', gesperrt: false, neuFrei: false, werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', ordner: '', excel: null, ppt: null, cv: '' }, herkunft: { chats: '', ordner: '', datei: '', aehnlich: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, rot: { a: -0.6, b: 1.05 } };
   const lokal = !(window.claude && typeof window.claude.use === 'function');
   const store = { get: k => { try { return localStorage.getItem('fs.' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem('fs.' + k, v); } catch (e) { /* ohne Speicher geht es auch */ } } };
 
@@ -348,7 +348,7 @@
     $('tab4s').textContent = !S.uebergeben && frei ? 'mit bestehendem Chat' : 'PPT, GPS, CutView, Umarbeiten';
     bestandZeigen();
     { const z = S.gesperrt; $('bChat').closest('.f').hidden = z; $('bstBox').querySelector('header b').textContent = z ? 'Stand ergänzen' : 'Bestehenden Chat verbinden';
-      $('bstInfo').textContent = z ? 'Der Chat aus der Übergabe ist schon verbunden: alle Aufträge hier gehören in diesen Chat. Hast du inzwischen eine neuere Excel, PPT oder CutView-Nummer, trag sie hier ein. Sie werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.' : 'Ein Chat-Link oder eine fertige Excel schaltet die Weiterbearbeitung frei. Excel und PPT werden nur hier im Browser gelesen. Im Chat anhängen musst du sie selbst.'; }
+      $('bstInfo').textContent = z ? 'Der Chat aus der Übergabe ist schon verbunden: alle Aufträge hier gehören in diesen Chat. Gib am besten den Projektordner an, dann holt Claude die neueste Excel und PPT dort selbst. Hochgeladene Dateien werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.' : 'Ein Chat-Link, der Projektordner oder eine fertige Excel schaltet die Weiterbearbeitung frei. Hochgeladene Dateien werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.'; }
     kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
     dZeigen(frei);
   }
@@ -364,6 +364,8 @@
     $('bPptxT').innerHTML = dateiZeile(p, p ? `${p.folien} Folien${p.platzhalter ? ', mit Platzhaltern [KUNDE] …' : ''}${p.schnittdaten ? ', Schnittdaten-Tabellen gefüllt' : ''}` : '');
     $('bXlsx').classList.toggle('da', !!x); $('bPptx').classList.toggle('da', !!p); $('bXlsxX').hidden = !x; $('bPptxX').hidden = !p;
     $('bCv').classList.toggle('da', !!FS.cvNummer(S));
+    { const o = FS.ordnerPfad(S), roh = $('bOrdner').value.trim(); $('bOrdner').classList.toggle('da', !!o); $('bOrdner').classList.toggle('falsch', !!roh && !o);
+      $('bOrdnerHint').textContent = roh && !o ? 'Das sieht nicht nach einem Ordnerpfad aus. Er beginnt z. B. mit C:\\, D:\\ oder \\\\Server\\.' : o ? 'Claude holt sich Excel und PPT in diesem Ordner selbst und speichert neue Versionen dort.' : 'Pfad im Explorer oben aus der Adresszeile kopieren. Claude holt sich Excel und PPT dort am PC selbst und speichert neue Versionen in denselben Ordner. Der Pfad darf keine Kundennamen enthalten.'; }
     const teile = [link ? 'Chat' : '', x ? 'Excel' : '', p ? 'PPT' : '', FS.cvNummer(S) ? 'CutView' : ''].filter(Boolean);
     const voll = !!(link || x); $('bstBox').classList.toggle('voll', voll);
     $('bstCnt').textContent = voll ? 'verbunden: ' + teile.join(', ') : S.uebergeben ? 'optional' : 'nicht verbunden'; $('bstCnt').classList.toggle('da', voll);
@@ -386,7 +388,7 @@
   let dNeuBeruehrt = false; const dZBeruehrt = {};
   function dVorhanden() {                                     // was gibt es zu diesem Bauteil schon? Text = woher wir es wissen, leer = noch nicht erstellt
     const b = S.best, chat = S.uebergeben || FS.chatVerbunden(S);
-    return { excel: b.excel ? 'hochgeladen' : chat ? 'im Chat angelegt' : '', ppt: b.ppt ? 'hochgeladen' : S.pptBenutzt ? 'Auftrag A kopiert' : '', cv: FS.cvNummer(S) ? 'Datei-Nr. ' + FS.cvNummer(S) : S.cvBenutzt ? 'Auftrag C kopiert' : '' };
+    return { excel: b.excel ? 'hochgeladen' : FS.ordnerPfad(S) ? 'im Projektordner' : chat ? 'im Chat angelegt' : '', ppt: b.ppt ? 'hochgeladen' : FS.ordnerPfad(S) && !S.pptBenutzt ? 'im Projektordner, falls vorhanden' : S.pptBenutzt ? 'Auftrag A kopiert' : '', cv: FS.cvNummer(S) ? 'Datei-Nr. ' + FS.cvNummer(S) : S.cvBenutzt ? 'Auftrag C kopiert' : '' };
   }
   function dZeigen(frei) {
     const hat = !!(S.pdf || S.stepAnon);
@@ -575,6 +577,7 @@
   $('cvMit').onclick = async () => { $('cvDlg').hidden = true; const g = FS.gpsAuftrag(S); S.gpsBenutzt = true; S.cvBenutzt = true; listen(); await kopiert(g + '\n\n---\nWenn die GPS-Werte in der Excel stehen, mache ohne Rückfrage direkt weiter:\n\n' + FS.cutviewAuftrag(S), 'Auftrag kopiert: erst GPS, danach CutView.' + ziel()); };
   $('w4Verb').onclick = () => { $('bstBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('bChat').focus(), 350); };
   $('bChat').addEventListener('input', () => { S.best.chat = $('bChat').value; listen(); });
+  $('bOrdner').addEventListener('input', () => { S.best.ordner = $('bOrdner').value; listen(); });
   $('bCv').addEventListener('input', () => { const vorher = !!FS.cvNummer(S); S.best.cv = $('bCv').value; listen(); });
   $('bXlsxW').onclick = () => $('fileXlsx').click(); $('bPptxW').onclick = () => $('filePptx').click();
   $('fileXlsx').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) bestandLaden(f); };
