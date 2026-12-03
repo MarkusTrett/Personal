@@ -16,7 +16,7 @@ def rule(f,**k): return FormulaRule(formula=[f],**k)
 
 H=11; D0=12; END=300   # Kopfzeile, erste Datenzeile
 COLS=[("B","Pos.",8),("C","SAP",10),("D","Stk.",8),("E","Gr.",7),("F","Typ",12),("G","Bestellbezeichnung",36),
-      ("H","GPS-Daten",32),("I","Schnittdaten",17),("J","Auswahl",14),("K","kW · Nm",17),("L","Standzeit\nmin",10),
+      ("H","GPS-Daten",42),("I","Schnittdaten",17),("J","Auswahl",14),("K","kW · Nm",17),("L","Standzeit\nmin",10),
       ("M","Bemerkungen",28),("N","✦",7),("O","✦ für Claude",28),("P","je\nWkz.",9),("Q","Min.-\nmenge",10),("R","Menge\nmanuell",11)]
 CENTER=set("BDELNPQR")
 
@@ -120,7 +120,7 @@ def regeln(ws,last):
 
 G="5168847"
 rows=[
- dict(g=1,pos=10,sap=5168847,stk=1,name="Planfräsen Oberseite (OP10)",gps="Z 5 · vc 250 · fz 0,15 · ap 2,0",st="GPS geprüft",man="☐",wahl="Standard",kw="GPS  7,8 kW · 118 Nm",sz=45),
+ dict(g=1,pos=10,sap=5168847,stk=1,name="Planfräsen Oberseite (OP10)",gps="Z 5 · vc 250 · fz 0,15 · ap 2,0 · ae 40",st="GPS geprüft",man="☐",wahl="Standard",kw="GPS  7,8 kW · 118 Nm",sz=45),
  dict(pos=11,sap="[SAP]",stk=None,je=1,gr=10,typ="WP-Halter",name="Planfräser Ø63, Z5",moq=1),
  dict(pos=12,sap="[SAP]",stk=None,je=5,gr=10,typ="Wendeplatte",name="Wendeschneidplatte (5 Sitze)",moq=10),
  dict(pos=13,sap="[SAP]",stk=None,je=1,gr=10,typ="Aufnahme",name="Aufnahme SK40",moq=1),
@@ -129,7 +129,7 @@ rows=[
  dict(pos=22,sap="[SAP]",stk=None,je=1,gr=20,typ="Aufnahme",name="Hydrodehnspannfutter",moq=1,manu=2),
  dict(g=1,pos=30,sap=5168847,stk=1,name="Stufe Ø12/Ø18 in einem Zug (OP20)",gps="Z 2 · vc 70 · fn 0,12",st="Manuell eingefügt",man="☐",wahl="Sonder",bem="Zeichnung folgt",ai="Sonderzeichnung anfragen"),
  dict(pos=31,sap="[SAP]",stk=None,je=1,gr=30,typ="Bohrer",name="Sonder-Stufenbohrer",moq=2),
- dict(g=1,pos=40,sap=5168847,stk=1,name="Schulter schruppen, Igelfräser (OP20)",gps="Z 4 · vc 180 · fz 0,12 · ap 40",st="GPS geprüft",man="☐",wahl="Standard",kw="GPS  14,5 kW · 290 Nm",sz=25,bem="G / Igelfräser passt"),
+ dict(g=1,pos=40,sap=5168847,stk=1,name="Schulter schruppen, Igelfräser (OP20)",gps="Z 4 · vc 180 · fz 0,12 · ap 40 · ae 12",st="GPS geprüft",man="☐",wahl="Standard",kw="GPS  14,5 kW · 290 Nm",sz=25,bem="G / Igelfräser passt"),
  dict(pos=41,sap="[SAP]",stk=None,je=1,gr=40,typ="WP-Halter",name="Igelfräser Ø50, 4 Reihen",moq=1),
  dict(pos=42,sap="[SAP]",stk=None,je=24,gr=40,typ="Wendeplatte",name="Wendeschneidplatte (alle 24 Sitze)",moq=10),
  dict(g=1,pos=50,sap=5168847,stk=1,name="Entgraten Kontur (OP20)",st="Richtwerte",man="☐",wahl="Platzhalter (in PPT ausgeblendet)",bem="nicht in PPT"),
@@ -191,7 +191,7 @@ ws["H2"]="FREIGABE MIT G"; ws["H2"].font=fnt(size=8,bold=True,color="8E8E93")
 ws["Q2"]='=SUMPRODUCT((C12:C300=5168847)*(E12:E300="")*(LEFT(J12:J300,11)<>"Platzhalter")*(J12:J300<>"wird nicht mehr gebraucht"))'; ws["Q2"].font=fnt(size=8,color="FFFFFF")   # Hilfswert: aktive Gruppen
 ws["R2"]='=IF(Q2=0,0,M5/Q2)'; ws["R2"].font=fnt(size=8,color="FFFFFF")      # Hilfswert: Anteil
 ws.merge_cells("H3:M3")
-ws["H3"]='=REPT("█",ROUND(R2*112,0))&REPT("░",112-ROUND(R2*112,0))'
+ws["H3"]='=REPT("█",ROUND(R2*124,0))&REPT("░",124-ROUND(R2*124,0))'
 ws["H3"].font=Font(name="Consolas",size=9,color=TER); ws["H3"].alignment=Alignment(vertical="center",shrink_to_fit=True)
 ws.merge_cells("N3:R3")
 ws["N3"]='=TEXT(R2,"0 %")&"  ·  "&M5&" von "&Q2&" Gruppen geprüft"'
@@ -221,7 +221,7 @@ lg["B1"]="Legende"; lg["B1"].font=fnt(size=18,bold=True)
 L=[("Spalte / Feld","Wert","Bedeutung"),
  ("Gr.","Pos. der Gruppe","Zeigt, zu welcher Gruppe eine Komponente gehört (für Formeln und Archiv)."),
  ("Typ","Bohrer, Fräser, WP-Halter, Wendeplatte, Aufnahme, Sonstiges","Bestimmt die Mengenformel. Igelfräser = WP-Halter; bei der Platte steht unter je Wkz. die Zahl aller Plattensitze."),
- ("GPS-Daten","leer / „Z … · vc … · fz/fn … · ap …“","Leer = noch keine GPS-Werte. Bei Fräsern und Bohrern steht die Zähnezahl Z vorne."),
+ ("GPS-Daten","leer / „Z … · vc … · fz/fn … · ap … · ae …“","Leer = noch keine GPS-Werte. Bei Fräsern und Bohrern steht die Zähnezahl Z vorne, bei Fräsern am Ende die Eingriffsbreite ae (mm)."),
  ("Schnittdaten","Richtwerte · Katalogwerte · GPS geprüft","Herkunft der Schnittwerte; füllt Claude."),
  ("","Manuell eingefügt","Sie haben die Werte selbst eingetragen; Claude lässt sie stehen."),
  ("✦ geändert","☐ / ☑","☑ = Claude prüft diese Position bei Punkt D neu. Nur Sie setzen den Haken (von Hand)."),
