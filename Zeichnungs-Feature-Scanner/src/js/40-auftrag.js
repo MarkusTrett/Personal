@@ -48,6 +48,13 @@ Sonderwerkzeuge: Bei „nein“ nur Katalogwerkzeuge einplanen und Features, die
   FS.NAECHSTE = `A) PPT erstellen: Walter-Übersichts-PPT aus der Excel (Skills walter-werkzeugplan-ppt, walter-ppt-schnittdaten, walter-ppt-praesentationsreif).
 B) GPS-Schnittdaten holen und in die Excel eintragen (Skill walter-gps-schnittdaten).
 C) Ablauf in CutView 5 eintragen: Werkzeuge, Arbeitsplan, Zeitberechnung (Skill cutview-ablauf).`;
+  FS.EXCEL_AUFBAU = `EXCEL-AUFBAU (Skill walter-projektliste-excel, hell und schlicht):
+Tabelle1: oben Einstellungen (F5 Werkzeugsätze, darunter Bohrer, Fräser und WP-Halter je Satz, Plattensätze je Halter, Aufnahmen/Sonstiges je Satz; als Namen Saetze, Faktor_Bohrer, Faktor_Fraeser, Faktor_WP, Plattensaetze, Faktor_Sonst) und Übersicht, Kopfzeile in Zeile 11, Daten ab Zeile 12. Spalten: B Pos., C SAP, D Stk., E Gr., F Typ (Bohrer, Fräser, WP-Halter, Wendeplatte, Aufnahme, Sonstiges), G Bestellbezeichnung, H GPS-Daten, I Schnittdaten (Richtwerte, Katalogwerte, GPS geprüft, Manuell eingefügt), J Auswahl (Standard, aus Katalog, Sonder, wird nicht mehr gebraucht, Platzhalter (in PPT ausgeblendet)), K kW · Nm, L Bemerkungen, M ✦ (☐/☑), N ✦ für Claude, O je Wkz., P Min.-menge, Q Menge manuell. I, J, M und F als Dropdown.
+- Je Werkzeug eine fette Gruppenzeile (C 5168847, D immer 1), darunter die Komponenten mit Gr. = Pos. der Gruppe. Pos. in Zehnerschritten. Keine Leerzeilen zwischen Gruppen, B:E wird per Copy & Paste ins SAP übernommen.
+- Stk. der Komponenten ist die fertige Bestellmenge als Formel: je Wkz. × Werkzeugsätze × Faktor des Typs, Wendeplatten je Wkz. (Plattensitze, beim Igelfräser alle) × Halter der Gruppe × Plattensätze, aufgerundet auf die Min.-menge. Menge manuell ersetzt die Rechnung.
+- Schnittdaten setzt du: Richtwerte, Katalogwerte, nach GPS „GPS geprüft“. GPS-Daten als „Z … · vc … · fz/fn … · ap …“ (Z bei Fräsern und Bohrern), Leistung und Drehmoment in K mit Quelle („GPS“ oder „CV“). Eigene Hinweise in „✦ für Claude“.
+- ✦ in M setzt nur ich: in jeder Zeile ☐, du setzt nie ☑. Werkzeuge, die nicht mehr gebraucht werden, kommen ins Blatt Archiv.
+- Hell, Apple-like, wenig Farbe; Platzhalter grau kursiv, Sonder rot.`;
   FS.zeichnungSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf' && p.art !== 'referenz').length : 0;
   FS.ablaufSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf').length : 0;
   FS.referenzSeiten = S => S.pdf ? S.pdf.pages.filter(p => p.art === 'referenz').length : 0;
@@ -99,7 +106,7 @@ Es gibt keine Zeichnung und kein STEP. Grundlage ist allein der angehängte Abla
 3. Skill walter-werkzeuge-optimieren: den ganzen Prozess durchgehen, Sonderwerkzeuge erkennen, Werkzeuge zusammenlegen, wo es sicher geht. Jede Änderung gegenüber dem Ablauf begründen.
 4. Skill walter-werkzeug-pruefen: jede Bestellbezeichnung und jede SAP-Nummer auf walter-tools.com im Browser prüfen. Nichts aus dem Gedächtnis, keine SAP-Nummer raten. Was sich nicht bestätigen lässt, bleibt leer und kommt auf die Liste der offenen Punkte.
 5. Skill sandvik-fable-onlinehilfe: bei Unsicherheit, wiederholten Fehlern oder Sandvik-internen Fragen den Sandvik-Claude zu Rate ziehen. Dorthin nur anonyme Daten geben.
-6. Skill walter-projektliste-excel: das geprüfte Ergebnis als Projekt-Excel im Referenz-Aufbau anlegen. Tabelle1 mit Kopf in Zeile 2 und den Spalten B Pos., C SAP, D Stk., E Gruppennummer, G Name, H Name - Überarbeitet, I GPS - Daten. Je Werkzeug eine fette Gruppenzeile (SAP 5168847), darunter die Komponenten mit der Gruppennummer. Pos. in Zehnerschritten. Dazu die Blätter Arbeitsplan (Nr., OP, Bearbeitung, Anzahl, Pos., Bemerkung), Vergleich Ablauf (Pos. alt, Werkzeug alt, Walter neu, Änderung, Begründung) und Annahmen / offene Punkte. Ohne Geometrie gibt es kein Blatt Features und keine Gegenprüfung. Spalte I bleibt leer, bis GPS gelaufen ist. Schnittdaten aus dem Ablauf nur im Blatt Vergleich Ablauf als „alt“ nennen.` : `TEIL 1: ANALYSE BIS ZUR EXCEL MIT ABLAUF
+6. Skill walter-projektliste-excel: das geprüfte Ergebnis als Projekt-Excel im neuen Aufbau anlegen (siehe EXCEL-AUFBAU unten). Dazu die Blätter Arbeitsplan (Nr., OP, Bearbeitung, Anzahl, Pos., Bemerkung), Vergleich Ablauf (Pos. alt, Werkzeug alt, Walter neu, Änderung, Begründung) und Annahmen / offene Punkte. Ohne Geometrie gibt es kein Blatt Features und keine Gegenprüfung. GPS-Daten (Spalte H) bleiben leer, bis GPS gelaufen ist. Schnittdaten aus dem Ablauf nur im Blatt Vergleich Ablauf als „alt“ nennen.` : `TEIL 1: ANALYSE BIS ZUR EXCEL MIT ABLAUF
 Es gibt keine vorbereitete Feature-Liste. Du erkennst die Features selbst und arbeitest ohne Zwischenfragen bis zur fertigen Excel durch. Rate nichts.
 1. Features erkennen. Lies jede Seite der Zeichnung${n > 1 ? ' (alle ' + n + ' Seiten, auch Schnitte, Details und Tabellen)' : ''} und werte das STEP aus (Zylinder-, Kegel- und ebene Flächen, am besten per Code). Erfasse jede Bohrung, Senkung, jedes Gewinde, jedes Passmaß, jede Tasche, Nut, Kontur und Fase mit Durchmesser, Tiefe, Anzahl, Toleranz und Oberfläche. Zähle jede Bohrung einzeln nach, bevor du eine Anzahl schreibst. Gewinde stehen im STEP als Kern-Ø (6,8 = M8, 8,5 = M10, 10,2 = M12, 11,45 = G1/4 …). Sehr flache Zylinder (ca. 0,5 mm) sind Planansenkungen. L/D über 30 als offene Frage markieren.
 2. Zeichnung gegen STEP abgleichen. Übernimm Durchmesser, Tiefen und Anzahlen unverändert und runde nichts. Wo sich beide widersprechen oder etwas nicht sicher lesbar ist, schreib es als offenen Punkt auf.
@@ -108,16 +115,18 @@ Es gibt keine vorbereitete Feature-Liste. Du erkennst die Features selbst und ar
 5. Skill walter-werkzeuge-optimieren: den ganzen Prozess durchgehen, Sonderwerkzeuge erkennen, Werkzeuge zusammenlegen, wo es sicher geht.
 6. Skill bearbeitung-gegen-step-pruefen: die fertige Liste rückwärts gegen STEP und Zeichnung prüfen (fehlende Bearbeitungen, Durchmesser, Tiefen, Anzahl).
 7. Skill sandvik-fable-onlinehilfe: bei Unsicherheit, wiederholten Fehlern oder Sandvik-internen Fragen den Sandvik-Claude zu Rate ziehen. Dorthin nur anonyme Daten geben.
-8. Skill walter-projektliste-excel: das geprüfte Ergebnis als Projekt-Excel im Referenz-Aufbau anlegen. Tabelle1 mit Kopf in Zeile 2 und den Spalten B Pos., C SAP, D Stk., E Gruppennummer, G Name, H Name - Überarbeitet, I GPS - Daten. Je Werkzeug eine fette Gruppenzeile (SAP 5168847), darunter die Komponenten mit der Gruppennummer. Pos. in Zehnerschritten. Dazu die Blätter Arbeitsplan (Nr., OP, Bearbeitung, Feature, Anzahl, Pos., Bemerkung), Features, Gegenprüfung und Annahmen / offene Punkte. Spalte I bleibt leer, bis GPS gelaufen ist. Gib keine Schnittdaten aus dem Gedächtnis an.`}
+8. Skill walter-projektliste-excel: das geprüfte Ergebnis als Projekt-Excel im neuen Aufbau anlegen (siehe EXCEL-AUFBAU unten). Dazu die Blätter Arbeitsplan (Nr., OP, Bearbeitung, Feature, Anzahl, Pos., Bemerkung), Features, Gegenprüfung und Annahmen / offene Punkte. GPS-Daten (Spalte H) bleiben leer, bis GPS gelaufen ist. Gib keine Schnittdaten aus dem Gedächtnis an.`}
 
 Werkzeuge: nur Walter, Standard vor Sonder. Bewährte Familien als Startpunkt: Bohren VHM DC160 Advance, Wendeplattenbohrer D4140, Fräsen VHM MD340 Supreme / MC230 Xill·tec / MC326 Supreme, Eckfräser Xtra·tec XT M5130, Gewindefräser TD610 / TC620, Gewindebohrer TD117, Reibahle F2171, Feinbohren B5115, Fasen MC500 / MC501, Drehen Tiger·tec Gold. MC232 Perform ist ausgelaufen. Passbohrungen bis ca. 3xD vorbohren und zirkular fräsen, zu klein für den Fräser: reiben.
+
+${FS.EXCEL_AUFBAU}
 
 TEIL 2: WENN DIE EXCEL MIT DEM ABLAUF STEHT
 Gib mir die Excel, dazu kurz: erkannte Features, Annahmen, offene Punkte und was du auf walter-tools.com geprüft hast. Frag mich dann genau einmal, womit es weitergeht:
 ${FS.NAECHSTE}
 Starte keinen dieser Schritte ohne meine Antwort. Nach jedem erledigten Schritt bietest du die übrigen wieder an. Dafür gilt:
 - PPT: Kundendaten kennst du nicht. Setze die Platzhalter [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], [PROJEKTNR], ich ersetze sie selbst in PowerPoint. Zeichnungsausschnitte nur aus der geschwärzten Zeichnung.
-- GPS: Werte in Spalte I der Gruppenzeile und in ein Blatt Schnittdaten schreiben. Gibt es schon eine PPT, die Werte mit walter-ppt-schnittdaten auch dort eintragen.
+- GPS: Werte in Tabelle1 Spalte H der Gruppenzeile („Z … · vc … · fz/fn … · ap …“), Schnittdaten (I) auf „GPS geprüft“, Leistung und Drehmoment in Spalte K („GPS  … kW · … Nm“), dazu ein Blatt Schnittdaten. Gibt es schon eine PPT, die Werte mit walter-ppt-schnittdaten auch dort eintragen.
 - CutView: braucht Schnittdaten. Fehlen die GPS-Werte noch, frag mich, ob zuerst GPS laufen soll.
 ${FS.etappen((FS.herkunftDa(S) ? 'Chats und Referenz gelesen, ' : '') + (nurAblauf ? 'Ablauf gelesen, Walter-Ersatz gefunden, Werkzeuge geprüft, Excel fertig' : 'Features erkannt, Plan mit Aufspannungen, Werkzeuge geprüft, Gegenprüfung, Excel fertig'))}
 ${inv ? `
@@ -153,14 +162,15 @@ Sobald die Excel mit dem Ablauf steht, fragst du mich, ob es mit PPT, GPS-Schnit
 ${FS.rahmenKurz(S)}${FS.excelQuelle(S)} Gebraucht werden Tabelle1, Arbeitsplan und Gegenprüfung, dazu die geschwärzte Zeichnung.
 ${kopfzeile(S)}
 ${kopf}
-${FS.pptVorhanden(S) ? FS.pptVorhanden(S) + ' Fehlende Positionen mit dem Skill walter-ppt-positionen-nachtragen ergänzen, vorhandene Folien nur anpassen, wo sich etwas geändert hat.\n' : ''}${FS.gpsDa(S) ? 'Der GPS-Lauf ist gemacht. Die Werte stehen in der Excel (Tabelle1 Spalte I und Blatt Schnittdaten). Trage sie mit dem Skill walter-ppt-schnittdaten in die Schnittdaten-Tabellen aller T-Folien ein.' : 'Stehen in der Excel schon GPS-Werte (Spalte I, Blatt Schnittdaten), dann mit dem Skill walter-ppt-schnittdaten eintragen. Sonst die Schnittdaten-Tabellen leer lassen, nichts schätzen. Sie werden nach dem GPS-Lauf gefüllt.'}
+${FS.pptVorhanden(S) ? FS.pptVorhanden(S) + ' Fehlende Positionen mit dem Skill walter-ppt-positionen-nachtragen ergänzen, vorhandene Folien nur anpassen, wo sich etwas geändert hat.\n' : ''}${FS.gpsDa(S) ? 'Der GPS-Lauf ist gemacht. Die Werte stehen in der Excel (Tabelle1 Spalte H und Blatt Schnittdaten). Trage sie mit dem Skill walter-ppt-schnittdaten in die Schnittdaten-Tabellen aller T-Folien ein.' : 'Stehen in der Excel schon GPS-Werte (Tabelle1 Spalte H, Blatt Schnittdaten), dann mit dem Skill walter-ppt-schnittdaten eintragen. Sonst die Schnittdaten-Tabellen leer lassen, nichts schätzen. Sie werden nach dem GPS-Lauf gefüllt.'}
 
 Bitte:
 1. ${FS.bestand(S).ppt ? 'Die angehängte PPT als Ausgangsstand nehmen' : (FS.herkunft(S).ordner ? 'Als Vorlage eine passende Projekt-PPT aus dem Referenzordner ' + FS.herkunft(S).ordner + ' nehmen' : 'Als Vorlage meine letzte Projekt-PPT nehmen (frag mich nach dem Ordner, falls unklar)')} und als neue Version speichern, nichts überschreiben.
 2. Je Pos. eine Folie „Pos xx / Kurztitel“ im Layout aus dem Skill: Produktbilder von walter-tools.com, Stückliste, Schnittdaten-Tabelle (Param./Wert: Dc, Z, vc, fz bzw. fn) mit den gerundeten Werten, Kasten Bearbeitung/Aufspannung/Hinweis. GPS-Originale nur in die Notizen.
 3. Zeichnungsausschnitt je Werkzeug aus der geschwärzten Zeichnung.
 4. Werkzeugübersicht (Pos | Bearbeitung | Aufsp. | Werkzeug) und am Ende den Fehlercheck aus walter-ppt-praesentationsreif.
-5. Offene Punkte aus der Excel als Liste nennen. Danach wieder anbieten, was noch fehlt (GPS, CutView).${FS.etappen('je ein paar Folien')}`;
+5. Aus Tabelle1 nicht auf Folien: Gruppen mit Auswahl „Platzhalter (in PPT ausgeblendet)“ oder „wird nicht mehr gebraucht“ (Blatt Archiv) und die Spalte „✦ für Claude“.
+6. Offene Punkte aus der Excel als Liste nennen. Danach wieder anbieten, was noch fehlt (GPS, CutView).${FS.etappen('je ein paar Folien')}`;
   };
   FS.gpsAuftrag = function (S) {
     return `Weiter mit GPS. Hole die Schnittdaten aus Walter GPS. Nutze den Skill walter-gps-schnittdaten im Serienbetrieb.
@@ -170,7 +180,7 @@ ${kopfzeile(S)}
 
 Bitte:
 1. Für jede Pos. die Schnittdaten aus Walter GPS holen: Suche nach Bestellcode, Werkstoff wie oben, Aufgabe und Parameter aus dem Arbeitsplan. Runden und Katalogabgleich wie im Skill. Bestellcodes, die noch nicht bestätigt sind, zuerst mit walter-werkzeug-pruefen klären.
-2. Werte in die Excel schreiben (Skill walter-projektliste-excel): Spalte I der Gruppenzeile in Tabelle1 („GPS (gerundet): vc … · fn …“) und ein Blatt Schnittdaten mit GPS-Original und gerundetem Wert je Pos.
+2. Werte in die Excel schreiben (Skill walter-projektliste-excel): in Tabelle1 Spalte H der Gruppenzeile („Z … · vc … · fz/fn … · ap …“, Z bei Fräsern und Bohrern), Schnittdaten (I) auf „GPS geprüft“, Leistung und Drehmoment in Spalte K („GPS  … kW · … Nm“), dazu ein Blatt Schnittdaten mit GPS-Original und gerundetem Wert je Pos. Zeilen mit Schnittdaten „Manuell eingefügt“ nicht überschreiben, sondern Abweichungen nur nennen.
 ${FS.bestand(S).ppt ? '3. Die vorhandene PPT (hänge ich an) gleich mit aktualisieren: Skill walter-ppt-schnittdaten, Schnittdaten-Tabellen auf allen T-Folien, als neue Version (V+1) speichern.' : '3. Gibt es zu diesem Bauteil schon eine PPT, dann die Werte gleich auch dort eintragen: Skill walter-ppt-schnittdaten, Schnittdaten-Tabellen auf allen T-Folien, als neue Version speichern. Gibt es noch keine, diesen Punkt überspringen.'}${FS.cvNummer(S) ? '\n   Die CutView-Berechnung Datei-Nr. ' + FS.cvNummer(S) + ' gibt es schon. Sag mir am Ende, welche Werte sich gegenüber CutView geändert haben, damit ich sie dort nachziehe oder du sie mit cutview-nachbearbeiten änderst.' : ''}
 4. Nenne mir Pos., bei denen GPS nichts liefert oder eine Meldung zeigt. Danach wieder anbieten, was noch fehlt (PPT, CutView).${FS.etappen('je ein paar Pos.')}`;
   };

@@ -28,7 +28,7 @@ assert.deepStrictEqual(FS.vorgabenFehlt(S).map(f => f.k), ['maschine', 'kuehlung
 const A = FS.gesamtAuftrag(S);
 assert(A.includes('- Werkstoff: C45 (1.0503) (normalgeglüht), ISO-Gruppe P') && A.includes('- Rohteil: Schmiedeteil') && A.includes('- Weitere Anmerkungen: Futter hat weiche Backen'));
 assert(A.includes('- Maschine / Aufnahme: ' + FS.OFFEN) && A.includes('3 Seiten') && A.includes('alle 3 Seiten'));
-assert(A.includes('Du erkennst die Features selbst') && A.includes('walter-projektliste-excel') && A.includes('H Name - Überarbeitet'));
+assert(A.includes('Du erkennst die Features selbst') && A.includes('walter-projektliste-excel') && A.includes('EXCEL-AUFBAU') && A.includes('M ✦ (☐/☑)') && A.includes('Keine Leerzeilen') && !A.includes('Name - Überarbeitet'));
 assert(A.includes('A) PPT erstellen') && A.includes('B) GPS-Schnittdaten') && A.includes('C) Ablauf in CutView') && A.includes('Starte keinen dieser Schritte ohne meine Antwort'));
 assert(A.includes('ZÄHLHILFE AUS DEM STEP') && !/Musterbau|MB-4711|Beispiel_Flansch/.test(A), 'Auftrag darf keine Kundendaten und keine Dateinamen enthalten');
 const nurZ = FS.gesamtAuftrag({ pdf: { pages: [{}] }, vorgaben: {} });

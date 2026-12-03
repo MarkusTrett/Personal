@@ -1,0 +1,219 @@
+# Erzeugt die Walter-Projekt-Excel im Aufbau vom 03.12.2026 (Beispieldaten). Aufruf: python3 werkzeug/excel_vorlage.py  -> SKORTOOL-Excel-Entwurf.xlsx
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.worksheet.datavalidation import DataValidation
+from openpyxl.formatting.rule import FormulaRule
+from openpyxl.workbook.defined_name import DefinedName
+from openpyxl.cell.rich_text import CellRichText, TextBlock
+from openpyxl.cell.text import InlineFont
+
+F="Calibri"; INK="1D1D1F"; SEC="6E6E73"; TER="AEAEB2"; GRP="F5F5F7"; LINE="ECECF0"; HL="D2D2D7"
+BLUE="0069AB"; GREEN="3C8326"; AMBER="B98900"; RED="D20A42"; INP="EEF4FA"
+thin=Side(style="thin",color=LINE)
+def fnt(**k): k.setdefault("name",F); k.setdefault("size",10); k.setdefault("color",INK); return Font(**k)
+def fill(c): return PatternFill("solid",fgColor=c)
+def rule(f,**k): return FormulaRule(formula=[f],**k)
+
+H=11; D0=12; END=300   # Kopfzeile, erste Datenzeile
+COLS=[("B","Pos.",8),("C","SAP",10),("D","Stk.",8),("E","Gr.",7),("F","Typ",12),("G","Bestellbezeichnung",36),
+      ("H","GPS-Daten",32),("I","Schnittdaten",17),("J","Auswahl",14),("K","kW · Nm",17),
+      ("L","Bemerkungen",28),("M","✦",7),("N","✦ für Claude",28),("O","je\nWkz.",9),("P","Min.-\nmenge",10),("Q","Menge\nmanuell",11)]
+CENTER=set("BDEMOPQ")
+
+def rng(c): return f"${c}${D0}:${c}${END}"
+
+def kopf(ws,title,sub):
+    ws.sheet_view.showGridLines=False; ws.sheet_view.zoomScale=100
+    ws.column_dimensions["A"].width=2
+    for c,_,w in COLS: ws.column_dimensions[c].width=w
+    ws.row_dimensions[1].height=30
+    ws["B1"]=title; ws["B1"].font=fnt(size=18,bold=True)
+    ws["B2"]=sub; ws["B2"].font=fnt(size=10,color=SEC)
+    ws.row_dimensions[H].height=30
+    for c,t,_ in COLS:
+        x=ws[f"{c}{H}"]; x.value=t.upper() if "\n" not in t else t.upper()
+        x.font=fnt(size=8,bold=True,color="8E8E93")
+        x.alignment=Alignment(horizontal="center" if c in CENTER else "left",vertical="bottom",wrap_text=True)
+        x.border=Border(bottom=Side(style="thin",color=HL))
+    ws["O10"]="MENGE"; ws["O10"].font=fnt(size=8,bold=True,color=BLUE)
+    for c in "OPQ": ws[f"{c}10"].border=Border(bottom=Side(style="thin",color=BLUE))
+
+def zeilen(ws,rows):
+    r=D0; groups=[]
+    for x in rows:
+        isg=x.get("g",False)
+        ws.row_dimensions[r].height=20 if not (x.get("bem") and x.get("ai")) else 20
+        v={"B":x["pos"],"C":x["sap"],"D":x["stk"],"E":x.get("gr"),"F":x.get("typ"),"G":x["name"],"H":x.get("gps"),
+           "I":x.get("st"),"M":x.get("man") or "☐","J":x.get("wahl"),"K":x.get("kw"),
+           "O":x.get("je"),"P":x.get("moq"),"Q":x.get("manu")}
+        if not isg:
+            v["M"]=x.get("man") or "☐"
+            plz=f'COUNTIFS({rng("B")},$E{r},{rng("J")},"Platzhalter*")>0'
+            halter=f'(SUMIFS({rng("Q")},{rng("E")},$E{r},{rng("F")},"WP-Halter")+COUNTIFS({rng("E")},$E{r},{rng("F")},"WP-Halter",{rng("Q")},"")*Saetze*Faktor_WP)'
+            fak=f'IF($F{r}="Bohrer",Faktor_Bohrer,IF($F{r}="Fräser",Faktor_Fraeser,IF($F{r}="WP-Halter",Faktor_WP,Faktor_Sonst)))'
+            calc=f'IF($F{r}="Wendeplatte",$O{r}*{halter}*Plattensaetze,$O{r}*Saetze*{fak})'
+            v["D"]=f'=IF({plz},0,ROUNDUP(IF($Q{r}<>"",$Q{r},{calc})/MAX(1,$P{r}),0)*MAX(1,$P{r}))'
+        for c,_,_ in COLS:
+            cell=ws[f"{c}{r}"]; cell.value=v.get(c)
+            cell.font=fnt(bold=isg and c in "BCDG", color=INK if (isg or c in "GD") else "515154")
+            cell.alignment=Alignment(horizontal="center" if c in CENTER else "left",vertical="center",indent=2 if (c=="G" and not isg) else 0)
+            cell.border=Border(bottom=thin)
+            if isg:
+                cell.fill=fill(GRP)
+                if r>D0: cell.border=Border(top=Side(style="thin",color=HL),bottom=thin)
+        ws[f"C{r}"].font=fnt(bold=isg,color=SEC)
+        ws[f"B{r}"].font=fnt(bold=isg,color=SEC)
+        ws[f"E{r}"].font=fnt(size=9,color=TER)
+        ws[f"F{r}"].font=fnt(size=9,color=SEC)
+        ws[f"H{r}"].font=Font(name="Consolas",size=9,color=INK)
+        pz=str(x.get("wahl") or "").startswith("Platzhalter")
+        if x.get("bem"): ws[f"L{r}"].value=x["bem"]
+        if x.get("ai"): ws[f"N{r}"].value="✦ "+x["ai"]
+        ws[f"N{r}"].font=fnt(color=BLUE)
+        ws[f"I{r}"].number_format='"●  "@'
+        ws[f"D{r}"].number_format='0;-0;"–"'
+        if not isg: ws[f"D{r}"].font=fnt(bold=True)
+        if x.get("manu") is not None: ws[f"Q{r}"].font=fnt(bold=True,color=BLUE)
+        if isg: groups.append(r)
+        r+=1
+    return r-1
+
+def regeln(ws,last):
+    A=f"B{D0}:Q{END}"
+    cf=ws.conditional_formatting
+    cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="GPS geprüft"',font=Font(color=GREEN)))
+    cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Katalogwerte"',font=Font(color=BLUE)))
+    cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Richtwerte"',font=Font(color=AMBER)))
+    cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Manuell eingefügt"',font=Font(color="6E6E73")))
+    cf.add(f"M{D0}:M{END}",rule(f'$M{D0}="☑"',font=Font(color=BLUE,bold=True)))
+    cf.add(f"J{D0}:J{END}",rule(f'$J{D0}="Sonder"',font=Font(color=RED,bold=True)))
+    plz=f'OR(LEFT($J{D0},11)="Platzhalter",AND($E{D0}<>"",COUNTIFS($B${D0}:$B${END},$E{D0},$J${D0}:$J${END},"Platzhalter*")>0))'
+    for A2 in (f"B{D0}:L{END}",f"N{D0}:Q{END}"): cf.add(A2,rule(plz,font=Font(italic=True,color=TER)))
+    cf.add(f"M{D0}:M{END}",rule(plz.replace("$J{D0}","$J"+str(D0)),font=Font(color=TER)))
+    alt=f'OR($J{D0}="wird nicht mehr gebraucht",AND($E{D0}<>"",COUNTIFS($B${D0}:$B${END},$E{D0},$J${D0}:$J${END},"wird nicht mehr gebraucht")>0))'
+    for A2 in (f"B{D0}:L{END}",f"N{D0}:Q{END}"): cf.add(A2,rule(alt,font=Font(strike=True,color=TER)))
+    # Validierungen
+    for col,lst,tit,msg in [
+        ("I",'"Richtwerte,Katalogwerte,GPS geprüft,Manuell eingefügt"',"Schnittdaten",""),
+        ("M",'"☐,☑"',"✦ geändert","☑ = Claude prüft diese Position bei Punkt D neu."),
+        ("J",'"Standard,aus Katalog,Sonder,wird nicht mehr gebraucht,Platzhalter (in PPT ausgeblendet)"',"Werkzeugauswahl","„wird nicht mehr gebraucht“: Claude verschiebt die Gruppe ins Archiv und fragt nach neuer Pos.-Nummerierung."),
+        ("F",'"Bohrer,Fräser,WP-Halter,Wendeplatte,Aufnahme,Sonstiges"',"Typ","Bestimmt die Mengenformel. Igelfräser = WP-Halter, Stk. der Platte = alle Plattensitze.")]:
+        dv=DataValidation(type="list",formula1=lst,allow_blank=True,showInputMessage=bool(msg),showErrorMessage=True,promptTitle=tit,prompt=msg,errorTitle="Ungültig",error="Bitte aus der Liste wählen.")
+        ws.add_data_validation(dv); dv.add(f"{col}{D0}:{col}{END}")
+    for col,tit,msg in [("O","Stk. je Werkzeug","Wie viele je Werkzeug: Bohrer/Halter meist 1, Wendeplatte = Plattensitze (Igelfräser: alle Sitze)."),("P","Mindestbestellmenge","Stk. wird auf ein Vielfaches davon aufgerundet (z. B. Platten 10)."),
+                        ("Q","Menge manuell","Leer = Formel. Eine Zahl ersetzt die gerechnete Menge (Stk.) dieser Zeile (bei WP-Haltern auch für die Platten).")]:
+        dv=DataValidation(type="whole",operator="greaterThanOrEqual",formula1="0",allow_blank=True,showInputMessage=True,promptTitle=tit,prompt=msg)
+        ws.add_data_validation(dv); dv.add(f"{col}{D0}:{col}{END}")
+    for c in "OPQ":
+        for r in range(D0,last+1):
+            if ws[f"B{r}"].value is not None and ws[f"E{r}"].value is not None: ws[f"{c}{r}"].fill=fill(INP)
+    ws.freeze_panes=f"A{D0}"
+    ws.auto_filter.ref=f"B{H}:Q{last}"
+    ws.page_setup.orientation="landscape"; ws.page_setup.fitToWidth=1; ws.page_setup.fitToHeight=0
+    ws.sheet_properties.pageSetUpPr.fitToPage=True
+    ws.print_title_rows=f"{H}:{H}"
+
+G="5168847"
+rows=[
+ dict(g=1,pos=10,sap=5168847,stk=1,name="Planfräsen Oberseite (OP10)",gps="Z 5 · vc 250 · fz 0,15 · ap 2,0",st="GPS geprüft",man="☐",wahl="Standard",kw="GPS  7,8 kW · 118 Nm"),
+ dict(pos=11,sap="[SAP]",stk=None,je=1,gr=10,typ="WP-Halter",name="Planfräser Ø63, Z5",moq=1),
+ dict(pos=12,sap="[SAP]",stk=None,je=5,gr=10,typ="Wendeplatte",name="Wendeschneidplatte (5 Sitze)",moq=10),
+ dict(pos=13,sap="[SAP]",stk=None,je=1,gr=10,typ="Aufnahme",name="Aufnahme SK40",moq=1),
+ dict(g=1,pos=20,sap=5168847,stk=1,name="Bohren Ø8,5 für M10 (OP10)",gps="Z 2 · vc 90 · fn 0,20",st="Katalogwerte",man="☑",wahl="aus Katalog",kw="CV  2,1 kW · 12 Nm",bem="Kunde will fn kleiner",ai="fn auf 0,15 senken, Standzeit prüfen"),
+ dict(pos=21,sap="[SAP]",stk=None,je=1,gr=20,typ="Bohrer",name="VHM-Bohrer Ø8,5, 5×D",moq=1),
+ dict(pos=22,sap="[SAP]",stk=None,je=1,gr=20,typ="Aufnahme",name="Hydrodehnspannfutter",moq=1,manu=2),
+ dict(g=1,pos=30,sap=5168847,stk=1,name="Stufe Ø12/Ø18 in einem Zug (OP20)",gps="Z 2 · vc 70 · fn 0,12",st="Manuell eingefügt",man="☐",wahl="Sonder",bem="Zeichnung folgt",ai="Sonderzeichnung anfragen"),
+ dict(pos=31,sap="[SAP]",stk=None,je=1,gr=30,typ="Bohrer",name="Sonder-Stufenbohrer",moq=2),
+ dict(g=1,pos=40,sap=5168847,stk=1,name="Schulter schruppen, Igelfräser (OP20)",gps="Z 4 · vc 180 · fz 0,12 · ap 40",st="GPS geprüft",man="☐",wahl="Standard",kw="GPS  14,5 kW · 290 Nm"),
+ dict(pos=41,sap="[SAP]",stk=None,je=1,gr=40,typ="WP-Halter",name="Igelfräser Ø50, 4 Reihen",moq=1),
+ dict(pos=42,sap="[SAP]",stk=None,je=24,gr=40,typ="Wendeplatte",name="Wendeschneidplatte (alle 24 Sitze)",moq=10),
+ dict(g=1,pos=50,sap=5168847,stk=1,name="Entgraten Kontur (OP20)",st="Richtwerte",man="☐",wahl="Platzhalter (in PPT ausgeblendet)",bem="nicht in PPT"),
+ dict(pos=51,sap="[SAP]",stk=None,je=1,gr=50,typ="Fräser",name="Entgratfräser 90°",moq=1),
+]
+archiv=[
+ dict(g=1,pos=35,sap=5168847,stk=1,name="Gewindefräsen M10 (OP20)",gps="Z 3 · vc 120 · fz 0,05",st="GPS geprüft",man="☐",wahl="wird nicht mehr gebraucht",bem="archiviert 03.12.2026 – durch Gewindeformen ersetzt"),
+ dict(pos=36,sap="[SAP]",stk=None,je=1,gr=35,typ="Fräser",name="Gewindefräser M10",moq=1),
+]
+
+wb=Workbook(); ws=wb.active; ws.title="Tabelle1"
+kopf(ws,"Werkzeugempfehlung","Projekt xxxx  ·  [KUNDE]  ·  [BAUTEIL]  ·  [WERKSTOFF]")
+
+# Einstellungen (links)
+ws["B4"]="EINSTELLUNGEN"; ws["B4"].font=fnt(size=8,bold=True,color="8E8E93")
+sets=[("Saetze","Werkzeugsätze",3,"Anzahl kompletter Sätze"),
+      ("Faktor_Bohrer","Bohrer je Satz",2,"Alternativmenge Bohrer"),
+      ("Faktor_Fraeser","Fräser je Satz",1,"Alternativmenge VHM-/HSS-Fräser"),
+      ("Faktor_WP","WP-Halter je Satz",1,"Grundhalter für Wendeplatten"),
+      ("Plattensaetze","Plattensätze je Halter",1,"Bestückungen je Halter"),
+      ("Faktor_Sonst","Aufnahmen / Sonstiges je Satz",1,"")]
+for i,(nm,lab,val,hint) in enumerate(sets):
+    r=5+i; ws.row_dimensions[r].height=17
+    ws.merge_cells(f"B{r}:E{r}")
+    ws[f"B{r}"]=lab; ws[f"B{r}"].font=fnt(color=INK); ws[f"B{r}"].alignment=Alignment(vertical="center")
+    c=ws[f"F{r}"]; c.value=val; c.font=fnt(bold=True,color=BLUE); c.fill=fill(INP); c.alignment=Alignment(horizontal="center",vertical="center")
+    c.border=Border(bottom=Side(style="thin",color="FFFFFF"))
+    wb.defined_names[nm]=DefinedName(nm,attr_text=f"Tabelle1!$F${r}")
+    if hint: ws[f"G{r}"]=hint; ws[f"G{r}"].font=fnt(size=9,color=TER); ws[f"G{r}"].alignment=Alignment(vertical="center",indent=1)
+# G ist breit; Eingabefeld schmaler wirken lassen: Text links ausrichten
+dvn=DataValidation(type="whole",operator="greaterThanOrEqual",formula1="0",allow_blank=False,showErrorMessage=True,error="Ganze Zahl ≥ 0")
+ws.add_data_validation(dvn); dvn.add("F5:F10")
+
+last=zeilen(ws,rows)
+regeln(ws,last)
+
+# Übersicht
+ws["H4"]="ÜBERSICHT"; ws["H4"].font=fnt(size=8,bold=True,color="8E8E93")
+kpis=[("H","=COUNTIF(C12:C300,5168847)","Gruppen"),("I",'=COUNTIF(I12:I300,"GPS geprüft")',"GPS geprüft"),
+      ("J",'=COUNTIF(I12:I300,"Katalogwerte")',"Katalogwerte"),("K",'=COUNTIF(I12:I300,"Richtwerte")',"Richtwerte"),
+      ("L",'=COUNTIF(M12:M300,"☑")',"✦ manuell geändert"),("N",'=COUNTIF(J12:J300,"Sonder")',"Sonder")]
+for c in "HIJKLMNOPQ":
+    for r in (5,6):
+        ws[f"{c}{r}"].fill=fill(GRP); ws[f"{c}{r}"].border=Border(left=Side(style="thick",color="FFFFFF")) if c in "HIJKLN" else Border()
+ws.merge_cells("N5:Q5"); ws.merge_cells("N6:Q6")
+for c,f,lab in kpis:
+    ws[f"{c}5"]=f; ws[f"{c}5"].font=fnt(size=16,bold=True); ws[f"{c}6"]=lab.strip(" ·"); ws[f"{c}6"].font=fnt(size=9,color=SEC)
+    for r in (5,6): ws[f"{c}{r}"].alignment=Alignment(horizontal="left",vertical="center",indent=1)
+ws["H7"]='="Werkzeugsätze: "&Saetze'; ws["H7"].font=fnt(size=9,color=SEC)
+ws.row_dimensions[5].height=24
+ws["H8"]='=IF(COUNTA(Archiv!C12:C300)>0,"Archiv: "&COUNTIF(Archiv!C12:C300,5168847)&" Gruppe(n) – Claude fragt, ob die Pos.-Nummern neu vergeben werden sollen","")'
+ws["H8"].font=fnt(size=9,color=SEC)
+
+# Archiv
+ar=wb.create_sheet("Archiv"); ar.sheet_properties.tabColor=TER
+kopf(ar,"Archiv","Nicht mehr gebrauchte Werkzeuge · alte Pos. bleibt · nicht in PPT/CutView, nicht bestellt")
+la=zeilen(ar,archiv)
+for r in range(D0,la+1):
+    if ar[f"E{r}"].value is not None: ar[f"D{r}"].value=0
+regeln(ar,la)
+
+# Legende
+lg=wb.create_sheet("Legende"); lg.sheet_view.showGridLines=False
+for c,w in (("A",2),("B",26),("C",30),("D",80)): lg.column_dimensions[c].width=w
+lg["B1"]="Legende"; lg["B1"].font=fnt(size=18,bold=True)
+L=[("Spalte / Feld","Wert","Bedeutung"),
+ ("Gr.","Pos. der Gruppe","Zeigt, zu welcher Gruppe eine Komponente gehört (für Formeln und Archiv)."),
+ ("Typ","Bohrer, Fräser, WP-Halter, Wendeplatte, Aufnahme, Sonstiges","Bestimmt die Mengenformel. Igelfräser = WP-Halter; bei der Platte steht unter je Wkz. die Zahl aller Plattensitze."),
+ ("GPS-Daten","leer / „Z … · vc … · fz/fn … · ap …“","Leer = noch keine GPS-Werte. Bei Fräsern und Bohrern steht die Zähnezahl Z vorne."),
+ ("Schnittdaten","Richtwerte · Katalogwerte · GPS geprüft","Herkunft der Schnittwerte; füllt Claude."),
+ ("","Manuell eingefügt","Sie haben die Werte selbst eingetragen; Claude lässt sie stehen."),
+ ("✦ geändert","☐ / ☑","☑ = Claude prüft diese Position bei Punkt D neu. Nur Sie setzen den Haken (von Hand)."),
+ ("Auswahl","Standard · aus Katalog · Sonder","Sonder ist rot."),
+ ("","wird nicht mehr gebraucht","Claude verschiebt die Gruppe samt Komponenten ins Blatt „Archiv“ und fragt danach, ob die Pos.-Nummern neu vergeben werden sollen."),
+ ("","Platzhalter (in PPT ausgeblendet)","Bleibt in der Liste (grau kursiv), wird nicht bestellt und in der PPT ausgeblendet."),
+ ("kW · Nm","GPS … / CV …","Schnittleistung und Drehmoment, Quelle GPS oder CutView davor."),
+ ("Bemerkungen","Freitext","Normale Bemerkungen."),
+ ("✦ für Claude","Freitext","Hinweise nur für Claude (blau), kommen nicht in die PPT."),
+ ("Werkzeugsätze","Einstellung","Anzahl kompletter Sätze; alle Mengen rechnen damit."),
+ ("… je Satz","Einstellung","Alternativmenge je Typ (z. B. 2 Bohrer je Satz als Reserve)."),
+ ("Stk.","Gruppe: immer 1 · Komponente: Formel","Bestellmenge, fertig für Copy & Paste ins SAP (Block Pos. / SAP / Stk. / Gr.). Bohrer/Fräser/Halter/Aufnahme: je Wkz. × Sätze × Faktor des Typs. Wendeplatte: je Wkz. (Plattensitze) × Halter der Gruppe × Plattensätze. Dann auf Min.-menge aufgerundet."),
+ ("je Wkz.","Zahl","Stück je Werkzeug; bei Wendeplatten die Plattensitze, beim Igelfräser alle Sitze."),
+ ("Menge manuell","Zahl oder leer","Ersetzt die gerechnete Menge der Zeile (wird noch auf Min.-menge aufgerundet). Bei einem WP-Halter zählen die Platten dann mit dieser Halterzahl."),
+ ("Min.-menge","Zahl","Mindestbestellmenge; Stk. wird auf ein Vielfaches davon aufgerundet."),
+]
+for i,row in enumerate(L):
+    for j,v in enumerate(row):
+        c=lg.cell(row=3+i,column=2+j,value=v)
+        c.font=fnt(size=8 if i==0 else 10,bold=(i==0 or j==0),color="8E8E93" if i==0 else INK)
+        c.alignment=Alignment(vertical="center",wrap_text=True); c.border=Border(bottom=thin)
+    lg.row_dimensions[3+i].height=44 if len(row[2])>160 else (30 if len(row[2])>80 else 18)
+wb.save("SKORTOOL-Excel-Entwurf.xlsx")

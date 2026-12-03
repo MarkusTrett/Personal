@@ -48,7 +48,7 @@
   /* Begriffe, die geschwärzt werden sollen, und Kundendaten aus dem PPT-Feld: kommen sie im Text vor? */
   FS.trefferIn = (text, begriffe) => { const t = String(text || '').toLowerCase(); return [...new Set((begriffe || []).map(x => String(x || '').trim()).filter(x => x.length > 2 && t.includes(x.toLowerCase())))]; };
 
-  /* Projekt-Excel im Referenz-Aufbau: Tabelle1, Kopf Zeile 2, B Pos., C SAP, I GPS-Daten */
+  /* Projekt-Excel: Tabelle1, Kopf in Zeile 11 (neuer Aufbau, GPS-Daten in H) oder Zeile 2 (alter Aufbau, GPS in I); B Pos., C SAP */
   FS.excelLesen = async function (buf, begriffe) {
     const z = await FS.zipLesen(buf);
     if (!z.namen.includes('xl/workbook.xml')) throw new Error('keine Excel-Arbeitsmappe');
@@ -66,10 +66,12 @@
         v = typ === 's' ? (sst[+v] || '') : ent(v); if (typ === 'inlineStr') alles += '\n' + v;
         (z2[zeile(ref)] = z2[zeile(ref)] || {})[spalte(ref)] = String(v).trim();
       });
-      const kopf = z2[2] || {}; r.referenz = /pos/i.test(kopf.B || '') && /sap/i.test(kopf.C || '');
-      Object.keys(z2).map(Number).filter(n => n > 2).forEach(n => {
+      const kz = [11, 2].find(n => z2[n] && /pos/i.test(z2[n].B || '') && /sap/i.test(z2[n].C || '')) || 2, kopf = z2[kz] || {};
+      r.referenz = /pos/i.test(kopf.B || '') && /sap/i.test(kopf.C || ''); r.aufbau = kz === 11 ? 'neu' : 'alt';
+      const gpsSp = Object.keys(kopf).find(k => /gps/i.test(kopf[k])) || (kz === 11 ? 'H' : 'I');
+      Object.keys(z2).map(Number).filter(n => n > kz).forEach(n => {
         const zl = z2[n]; if (!zl.B || !/^\d+$/.test(zl.B)) return;
-        r.pos++; if (zl.C === '5168847') r.gruppen++; if (zl.I) r.gps++;
+        r.pos++; if (zl.C === '5168847') { r.gruppen++; if (zl[gpsSp]) r.gps++; }
       });
     }
     r.treffer = FS.trefferIn(alles, begriffe); return r;
@@ -90,7 +92,7 @@
   };
   FS.excelQuelle = function (S) {
     const x = FS.bestand(S).excel;
-    if (x) return `Grundlage ist die Projekt-Excel, die ich dir anhänge${x.pos ? ` (${x.pos} Pos.${x.gps ? (x.gruppen > x.gps ? `, GPS-Werte erst bei ${x.gps} von ${x.gruppen} Werkzeuggruppen` : ', mit GPS-Werten in Spalte I') : ''})` : ''}. Sie ist der aktuelle Stand und geht einer älteren Fassung in diesem Chat vor. Fehlt sie im Chat, frag mich einmal danach.`;
+    if (x) return `Grundlage ist die Projekt-Excel, die ich dir anhänge${x.pos ? ` (${x.pos} Pos.${x.gps ? (x.gruppen > x.gps ? `, GPS-Werte erst bei ${x.gps} von ${x.gruppen} Werkzeuggruppen` : ', mit GPS-Werten') : ''})` : ''}. Sie ist der aktuelle Stand und geht einer älteren Fassung in diesem Chat vor.${x.aufbau === 'alt' ? ' Sie hat noch den alten Aufbau (Kopf in Zeile 2). Behalte ihn bei Änderungen bei und frag mich einmal, ob du sie auf den neuen Aufbau umstellen sollst.' : ''} Fehlt sie im Chat, frag mich einmal danach.`;
     return 'Grundlage ist die Projekt-Excel, die du in diesem Chat angelegt hast. Hast du sie nicht mehr, frag mich einmal danach.';
   };
   FS.gpsDa = S => !!(S.gpsBenutzt || (FS.bestand(S).excel && FS.bestand(S).excel.gps));
@@ -127,8 +129,9 @@ ${anw || '(keine)'}
 Bitte:
 1. Sag mir in zwei, drei Sätzen, wie du die Anweisungen verstehst und was davon betroffen ist. Ist etwas wirklich unklar, frag einmal gebündelt nach, sonst setz es direkt um.
 2. Anpassen: ${ziele.length ? ziele.join(', ') : 'was von den Anweisungen betroffen ist'}. Excel, PPT und CutView müssen danach zueinander passen (Pos., Werkzeuge, Anzahlen, Schnittdaten). Immer als neue Version speichern, nichts überschreiben.
-3. Neue oder geänderte Werkzeuge mit walter-werkzeug-pruefen bestätigen, SAP-Nummern nie raten. Geänderte Werkzeuge brauchen neue GPS-Werte (walter-gps-schnittdaten), alte Werte nicht stehen lassen.${ziele.includes('PPT') ? ' In der PPT fehlende Positionen mit walter-ppt-positionen-nachtragen ergänzen.' : ''}${ziele.includes('CutView') ? ' In CutView mit cutview-nachbearbeiten ändern und neu rechnen.' : ''}
-4. Zum Schluss eine kurze Liste: was geändert wurde, wo (Datei, Blatt, Folie, Pos.) und was offen bleibt. Danach anbieten, was noch fehlt.${FS.etappen('erst Excel, dann PPT, dann CutView')}
+3. In der Projekt-Excel (Tabelle1): Positionen mit ☑ in Spalte M (✦) habe ich geändert oder will sie geändert haben, prüfe genau diese zuerst und lass ☑ stehen. Hinweise in „✦ für Claude“ (Spalte N) beachten. Schnittdaten „Manuell eingefügt“ nicht überschreiben. Auswahl „wird nicht mehr gebraucht“: Gruppe samt Komponenten ins Blatt Archiv verschieben und mich danach fragen, ob die Pos.-Nummern neu vergeben werden sollen. Platzhalter bleiben stehen.
+4. Neue oder geänderte Werkzeuge mit walter-werkzeug-pruefen bestätigen, SAP-Nummern nie raten. Geänderte Werkzeuge brauchen neue GPS-Werte (walter-gps-schnittdaten), alte Werte nicht stehen lassen.${ziele.includes('PPT') ? ' In der PPT fehlende Positionen mit walter-ppt-positionen-nachtragen ergänzen.' : ''}${ziele.includes('CutView') ? ' In CutView mit cutview-nachbearbeiten ändern und neu rechnen.' : ''}
+5. Zum Schluss eine kurze Liste: was geändert wurde, wo (Datei, Blatt, Folie, Pos.) und was offen bleibt. Danach anbieten, was noch fehlt.${FS.etappen('erst Excel, dann PPT, dann CutView')}
 ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhanden(S) : ''}${FS.bestand(S).ppt && ziele.includes('PPT') ? '\n' + FS.pptVorhanden(S) : ''}`.replace(/\n{3,}/g, '\n\n');
   };
 })();
