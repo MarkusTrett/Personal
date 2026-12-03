@@ -28,7 +28,7 @@ assert.deepStrictEqual(FS.vorgabenFehlt(S).map(f => f.k), ['maschine', 'kuehlung
 const A = FS.gesamtAuftrag(S);
 assert(A.includes('- Werkstoff: C45 (1.0503) (normalgeglüht), ISO-Gruppe P') && A.includes('- Rohteil: Schmiedeteil') && A.includes('- Weitere Anmerkungen: Futter hat weiche Backen'));
 assert(A.includes('- Maschine / Aufnahme: ' + FS.OFFEN) && A.includes('3 Seiten') && A.includes('alle 3 Seiten'));
-assert(A.includes('Du erkennst die Features selbst') && A.includes('walter-projektliste-excel') && A.includes('EXCEL-AUFBAU') && A.includes('N ✦ (☐/☑)') && A.includes('L Standzeit min') && A.includes('Keine Leerzeilen') && !A.includes('Name - Überarbeitet'));
+assert(A.includes('Du erkennst die Features selbst') && A.includes('walter-projektliste-excel') && A.includes('EXCEL-AUFBAU') && A.includes('N ✦ (☐/☑)') && A.includes('L Standzeit min') && A.includes('Keine Leerzeilen') && A.includes('„G / Werkzeug passt“') && !A.includes('Name - Überarbeitet'));
 assert(A.includes('A) PPT erstellen') && A.includes('B) GPS-Schnittdaten') && A.includes('C) Ablauf in CutView') && A.includes('Starte keinen dieser Schritte ohne meine Antwort'));
 assert(A.includes('ZÄHLHILFE AUS DEM STEP') && !/Musterbau|MB-4711|Beispiel_Flansch/.test(A), 'Auftrag darf keine Kundendaten und keine Dateinamen enthalten');
 const nurZ = FS.gesamtAuftrag({ pdf: { pages: [{}] }, vorgaben: {} });
@@ -113,7 +113,7 @@ console.log('Referenz-Tests bestanden');
     assert.strictEqual(FS.ordnerPfad(O), 'C:\\Projekte\\Projekt 4711'); assert(FS.weiterFrei({ best: { ordner: '\\\\srv\\proj' } }));
     assert.strictEqual(FS.ordnerPfad({ best: { ordner: 'Projekt 4711' } }), '');
     [FS.pptAuftrag(O), FS.gpsAuftrag(O), FS.cutviewAuftrag(O), FS.umarbeitenAuftrag(O, { text: 'x', ziele: { excel: true } })].forEach((t, i) => assert(t.includes('PROJEKTORDNER an meinem PC: C:\\Projekte\\Projekt 4711'), 'Ordner fehlt in Auftrag ' + i));
-    assert(FS.umarbeitenAuftrag(O, {}).includes('neueste Projekt-Excel im Projektordner'));
+    assert(FS.umarbeitenAuftrag(O, {}).includes('neueste Projekt-Excel im Projektordner') && FS.umarbeitenAuftrag(O, {}).includes('das G samt'));
     assert(!FS.pptAuftrag({ uebergeben: true, vorgaben: {}, best: {} }).includes('PROJEKTORDNER')); }
   console.log('Projektnummer-Tests bestanden');
 }

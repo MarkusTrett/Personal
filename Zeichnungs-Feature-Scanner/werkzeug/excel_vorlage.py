@@ -86,6 +86,9 @@ def regeln(ws,last):
     cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Richtwerte"',font=Font(color=AMBER)))
     cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Manuell eingefügt"',font=Font(color="6E6E73")))
     cf.add(f"N{D0}:N{END}",rule(f'$N{D0}="☑"',font=Font(color=BLUE,bold=True)))
+    # G = vom Nutzer geprüft und freigegeben: „G“ allein oder „G / Bemerkung“ (großes G, danach Leerzeichen oder /)
+    gok=f'AND(EXACT(LEFT(TRIM($M{D0}),1),"G"),OR(LEN(TRIM($M{D0}))=1,MID(TRIM($M{D0}),2,1)=" ",MID(TRIM($M{D0}),2,1)="/"))'
+    cf.add(f"M{D0}:M{END}",rule(gok,fill=PatternFill(bgColor="E6F4EA"),font=Font(color="1E5E2E"),stopIfTrue=True))
     cf.add(f"J{D0}:J{END}",rule(f'$J{D0}="Sonder"',font=Font(color=RED,bold=True)))
     plz=f'OR(LEFT($J{D0},11)="Platzhalter",AND($E{D0}<>"",COUNTIFS($B${D0}:$B${END},$E{D0},$J${D0}:$J${END},"Platzhalter*")>0))'
     for A2 in (f"B{D0}:M{END}",f"O{D0}:R{END}"): cf.add(A2,rule(plz,font=Font(italic=True,color=TER)))
@@ -100,6 +103,8 @@ def regeln(ws,last):
         ("F",'"Bohrer,Fräser,WP-Halter,Wendeplatte,Aufnahme,Sonstiges"',"Typ","Bestimmt die Mengenformel. Igelfräser = WP-Halter, Stk. der Platte = alle Plattensitze.")]:
         dv=DataValidation(type="list",formula1=lst,allow_blank=True,showInputMessage=bool(msg),showErrorMessage=True,promptTitle=tit,prompt=msg,errorTitle="Ungültig",error="Bitte aus der Liste wählen.")
         ws.add_data_validation(dv); dv.add(f"{col}{D0}:{col}{END}")
+    dvm=DataValidation(allow_blank=True,showInputMessage=True,promptTitle="Bemerkung · G = geprüft",prompt="„G“ am Anfang = Werkzeug zur Bearbeitung von dir geprüft, passt (Zelle wird grün). Bemerkung mit /, z. B. „G / Werkzeug passt“. Ändert Claude später etwas an dieser Position, nimmt es das G wieder heraus.")
+    ws.add_data_validation(dvm); dvm.add(f"M{D0}:M{END}")
     for col,tit,msg in [("P","Stk. je Werkzeug","Wie viele je Werkzeug: Bohrer/Halter meist 1, Wendeplatte = Plattensitze (Igelfräser: alle Sitze)."),("Q","Mindestbestellmenge","Stk. wird auf ein Vielfaches davon aufgerundet (z. B. Platten 10)."),
                         ("R","Menge manuell","Leer = Formel. Eine Zahl ersetzt die gerechnete Menge (Stk.) dieser Zeile (bei WP-Haltern auch für die Platten).")]:
         dv=DataValidation(type="whole",operator="greaterThanOrEqual",formula1="0",allow_blank=True,showInputMessage=True,promptTitle=tit,prompt=msg)
@@ -124,7 +129,7 @@ rows=[
  dict(pos=22,sap="[SAP]",stk=None,je=1,gr=20,typ="Aufnahme",name="Hydrodehnspannfutter",moq=1,manu=2),
  dict(g=1,pos=30,sap=5168847,stk=1,name="Stufe Ø12/Ø18 in einem Zug (OP20)",gps="Z 2 · vc 70 · fn 0,12",st="Manuell eingefügt",man="☐",wahl="Sonder",bem="Zeichnung folgt",ai="Sonderzeichnung anfragen"),
  dict(pos=31,sap="[SAP]",stk=None,je=1,gr=30,typ="Bohrer",name="Sonder-Stufenbohrer",moq=2),
- dict(g=1,pos=40,sap=5168847,stk=1,name="Schulter schruppen, Igelfräser (OP20)",gps="Z 4 · vc 180 · fz 0,12 · ap 40",st="GPS geprüft",man="☐",wahl="Standard",kw="GPS  14,5 kW · 290 Nm",sz=25),
+ dict(g=1,pos=40,sap=5168847,stk=1,name="Schulter schruppen, Igelfräser (OP20)",gps="Z 4 · vc 180 · fz 0,12 · ap 40",st="GPS geprüft",man="☐",wahl="Standard",kw="GPS  14,5 kW · 290 Nm",sz=25,bem="G / Igelfräser passt"),
  dict(pos=41,sap="[SAP]",stk=None,je=1,gr=40,typ="WP-Halter",name="Igelfräser Ø50, 4 Reihen",moq=1),
  dict(pos=42,sap="[SAP]",stk=None,je=24,gr=40,typ="Wendeplatte",name="Wendeschneidplatte (alle 24 Sitze)",moq=10),
  dict(g=1,pos=50,sap=5168847,stk=1,name="Entgraten Kontur (OP20)",st="Richtwerte",man="☐",wahl="Platzhalter (in PPT ausgeblendet)",bem="nicht in PPT"),
@@ -208,7 +213,7 @@ L=[("Spalte / Feld","Wert","Bedeutung"),
  ("","Platzhalter (in PPT ausgeblendet)","Bleibt in der Liste (grau kursiv), wird nicht bestellt und in der PPT ausgeblendet."),
  ("kW · Nm","GPS … / CV …","Schnittleistung und Drehmoment, Quelle GPS oder CutView davor."),
  ("Standzeit min","Zahl","Standzeit je Schneide bzw. Werkzeug in Minuten (aus GPS, Katalog oder CutView)."),
- ("Bemerkungen","Freitext","Normale Bemerkungen."),
+ ("Bemerkungen","Freitext · G / …","Normale Bemerkungen. „G“ am Anfang (z. B. „G / Werkzeug passt“) = Werkzeug zur Bearbeitung von Ihnen geprüft und freigegeben, Zelle wird hellgrün. Nur Sie setzen das G. Ändert Claude später etwas an dieser Position, nimmt es das G heraus, der Text nach / bleibt."),
  ("✦ für Claude","Freitext","Hinweise nur für Claude (blau), kommen nicht in die PPT."),
  ("Werkzeugsätze","Einstellung","Anzahl kompletter Sätze; alle Mengen rechnen damit."),
  ("… je Satz","Einstellung","Alternativmenge je Typ (z. B. 2 Bohrer je Satz als Reserve)."),
