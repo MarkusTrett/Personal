@@ -117,3 +117,13 @@ console.log('Referenz-Tests bestanden');
     assert(!FS.pptAuftrag({ uebergeben: true, vorgaben: {}, best: {} }).includes('PROJEKTORDNER')); }
   console.log('Projektnummer-Tests bestanden');
 }
+
+// Schritt 4: nur Excel aus der SKORTOOL-Vorlage wird übernommen, andere Listen zuerst im Excel-Tool übersetzen
+(async () => {
+  const lies = f => { const b = fs.readFileSync(path.join(R, f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
+  const v = await FS.excelLesen(lies('vorlage/SKORTOOL-Excel-Vorlage.xlsx'), []);
+  assert(v.skortool && v.kennzeichen && v.vorlageAufbau, 'Vorlage nicht als SKORTOOL-Excel erkannt');
+  const x = await FS.excelLesen(lies('beispiel/Fremde-Werkzeugliste.xlsx'), []);
+  assert(!x.skortool, 'fremde Werkzeugliste fälschlich als SKORTOOL-Excel erkannt');
+  console.log('Vorlagen-Erkennung bestanden');
+})().catch(e => { console.error(e); process.exit(1); });

@@ -63,6 +63,9 @@
     const blaetter = (wb.match(/<sheet\b[^>]*>/g) || []).map(t => { let f = ziel[attr(t, 'r:id')] || ''; f = f.replace(/^\/?xl\//, '').replace(/^\//, ''); return { name: attr(t, 'name'), datei: 'xl/' + f }; });
     const sst = []; { const x = await z.text('xl/sharedStrings.xml'); (x.match(/<si>[\s\S]*?<\/si>/g) || []).forEach(si => { sst.push(ent((si.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join(''))); }); }
     let alles = sst.join('\n'); const r = { blaetter: blaetter.map(b => b.name), pos: 0, gruppen: 0, gps: 0, referenz: false };
+    /* Stammt die Excel aus der SKORTOOL-Excel-Vorlage? Kennzeichen (Name SKORTOOL_Vorlage oder Stichwort), sonst Aufbau der Vorlage: Kopf Zeile 11 und benannte Einstellungen */
+    const kern = await z.text('docProps/core.xml'), namen = (wb.match(/<definedName\b[^>]*name="([^"]+)"/g) || []).map(t => attr(t, 'name'));
+    r.kennzeichen = namen.includes('SKORTOOL_Vorlage') || /SKORTOOL-Excel-Vorlage/.test(kern);
     const t1 = blaetter.find(b => /^tabelle\s*1$/i.test(b.name)) || blaetter[0];
     if (t1) {
       const xml = await z.text(t1.datei), z2 = {};
@@ -74,12 +77,14 @@
       });
       const kz = [11, 2].find(n => z2[n] && /pos/i.test(z2[n].B || '') && /sap/i.test(z2[n].C || '')) || 2, kopf = z2[kz] || {};
       r.referenz = /pos/i.test(kopf.B || '') && /sap/i.test(kopf.C || ''); r.aufbau = kz === 11 ? 'neu' : 'alt';
+      r.vorlageAufbau = kz === 11 && r.referenz && ['Saetze', 'Faktor_WP', 'Plattensaetze'].every(n => namen.includes(n));
       const gpsSp = Object.keys(kopf).find(k => /gps/i.test(kopf[k])) || (kz === 11 ? 'H' : 'I');
       Object.keys(z2).map(Number).filter(n => n > kz).forEach(n => {
         const zl = z2[n]; if (!zl.B || !/^\d+$/.test(zl.B)) return;
         r.pos++; if (zl.C === '5168847') { r.gruppen++; if (zl[gpsSp]) r.gps++; }
       });
     }
+    r.skortool = !!(r.kennzeichen || r.vorlageAufbau);
     r.treffer = FS.trefferIn(alles, begriffe); return r;
   };
   /* Vorhandene PPT: Zahl der Folien, Platzhalter, Begriffe zum Schwärzen */

@@ -174,6 +174,9 @@ KD=ARG[3] if len(ARG)>3 else ""   # Kunden-Nr. (nur Nummer), leer = keine
 LEER="--leer" in sys.argv   # leere Vorlage ohne Beispielzeilen
 if LEER: rows=[]; archiv=[]
 wb=Workbook(); ws=wb.active; ws.title="Tabelle1"
+# Kennzeichen: SKORTOOL erkennt daran in Schritt 4, dass die Excel aus dieser Vorlage stammt (Excel behält Namen und Stichwörter beim Speichern)
+wb.defined_names["SKORTOOL_Vorlage"]=DefinedName("SKORTOOL_Vorlage",attr_text='"SKORTOOL-Excel-Vorlage 1"')
+wb.properties.keywords="SKORTOOL-Excel-Vorlage"; wb.properties.creator="SKORTOOL"
 kopf(ws,"Werkzeugempfehlung","Projekt "+PROJ)
 if CV: ws["B3"]="CutView "+CV; ws["B3"].font=fnt(size=10,color=SEC)
 if KD: ws["B4"]="Kunden-Nr. "+KD; ws["B4"].font=fnt(size=10,color=SEC)

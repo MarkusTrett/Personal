@@ -379,6 +379,11 @@
     try {
       FS.toast((art === 'excel' ? 'Lese Excel' : 'Lese PPT') + ' …', 30000);
       const buf = await f.arrayBuffer(), r = art === 'excel' ? await FS.excelLesen(buf, kundenBegriffe()) : await FS.pptLesen(buf, kundenBegriffe());
+      if (art === 'excel' && !r.skortool) {                   // nur Excel aus der SKORTOOL-Vorlage, andere zuerst im Excel-Tool übersetzen
+        $('toast').hidden = true; $('bFremdN').textContent = '„' + f.name + '“ stammt nicht aus der SKORTOOL-Excel-Vorlage und wurde nicht übernommen.'; $('bFremd').hidden = false;
+        FS.toast('Keine SKORTOOL-Excel: bitte zuerst im Excel-Tool übersetzen.', 8000); return;
+      }
+      if (art === 'excel') $('bFremd').hidden = true;
       r.name = f.name; S.best[art] = r; $('toast').hidden = true;
       listen();
       FS.toast(art === 'excel' ? (r.referenz ? `Excel gelesen: ${r.pos} Pos.${r.gps ? ', GPS-Werte vorhanden' : ''}.` : 'Excel gelesen, aber Tabelle1 hat nicht den Referenz-Aufbau (Pos. in B, SAP in C). Claude bekommt sie trotzdem als Grundlage.') : `PPT gelesen: ${r.folien} Folien.`, 6000);
@@ -585,7 +590,7 @@
   $('bXlsxW').onclick = () => $('fileXlsx').click(); $('bPptxW').onclick = () => $('filePptx').click();
   $('fileXlsx').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) bestandLaden(f); };
   $('filePptx').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) bestandLaden(f); };
-  $('bXlsxX').onclick = () => { S.best.excel = null; listen(); }; $('bPptxX').onclick = () => { S.best.ppt = null; listen(); };
+  $('bXlsxX').onclick = () => { S.best.excel = null; $('bFremd').hidden = true; listen(); }; $('bPptxX').onclick = () => { S.best.ppt = null; listen(); };
   $('dText').addEventListener('input', () => dZeigen(FS.weiterFrei(S)));
   ['excel', 'ppt', 'cv'].forEach(k => $('dZ' + k).addEventListener('change', () => { dZBeruehrt[k] = true; dZeigen(FS.weiterFrei(S)); }));
   $('w4Neu').onclick = () => { S.neuFrei = true; dNeuBeruehrt = true; $('dNeu').checked = true; schritt(1); window.scrollTo({ top: 0 }); FS.toast('Neue Zeichnung oder STEP laden, in Schritt 2 schwärzen, dann in Schritt 4 bei D freigeben.', 7000); };
