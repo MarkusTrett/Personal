@@ -35,7 +35,23 @@ lokal = ('<!doctype html>\n<html lang="de"><head><meta charset="utf-8">\n'
          '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
          "<style>[hidden]{display:none!important}img{max-width:100%%}</style>\n</head><body>\n%s</body></html>\n") % (CSP, inhalt)
 
+# SKORTOOL Schwärzer: dieselbe App mit Zusatz aus src/schwaerzer/, ohne Claude-Übergabe und ohne Excel-Vorlage
+sw_js = lies("src", "schwaerzer", "70-schwaerzer.js")
+sw_app = "\n".join(lies(f) for f in sorted(glob.glob(os.path.join(R, "src", "js", "*.js"))) if not f.endswith("60-ui.js"))
+sw_app = sw_app + "\n" + sw_js + "\n" + lies("src", "js", "60-ui.js")
+sw_app = sw_app.replace("if (typeof module !== 'undefined') module.exports = FS;", "")
+sw_daten = ("window.FS_SCHWAERZER=true;window.FS_BEISPIEL_PDF='%s';window.FS_BEISPIEL_STEP='%s';" %
+            (b64("beispiel", "Flansch_MB-4711-03.pdf"), b64("beispiel", "Flansch_MB-4711-03.step")))
+sw_inhalt = ("<title>SKORTOOL Schwärzer</title>\n"
+             '<meta name="claude:viewport-fit-sides" content="cover">\n'
+             "<style>\n" + css + lies("src", "schwaerzer", "schwaerzer.css") + "</style>\n" + body.replace("<h1>SKORTOOL</h1>", "<h1>SKORTOOL Schwärzer</h1>") +
+             "\n<script>/* pdf.js 3.11.174, Apache-2.0, Mozilla */\n" + pdfjs + "</script>\n"
+             "<script>/* pdf.js Worker, läuft im Hauptfenster */\n" + worker + "</script>\n"
+             "<script>" + sw_daten + "</script>\n<script>\n" + sicher(sw_app) + "\n</script>\n")
+sw_lokal = lokal.replace(inhalt, sw_inhalt)
+
 os.makedirs(os.path.join(R, "dist"), exist_ok=True)
-for name, text in (("Zeichnungs-Feature-Scanner.html", lokal), ("artifact.html", inhalt)):
+for name, text in (("Zeichnungs-Feature-Scanner.html", lokal), ("artifact.html", inhalt),
+                   ("SKORTOOL-Schwaerzer.html", sw_lokal), ("schwaerzer-artifact.html", sw_inhalt)):
     open(os.path.join(R, "dist", name), "w", encoding="utf-8").write(text)
     print(name, round(len(text.encode()) / 1e6, 2), "MB")

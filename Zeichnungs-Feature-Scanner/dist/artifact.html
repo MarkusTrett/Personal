@@ -1896,6 +1896,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
 'use strict';
 (function () {
   const $ = id => document.getElementById(id), esc = FS.esc;
+  const SW = !!window.FS_SCHWAERZER, REF = SW ? 'Sonstiges' : 'Referenz';   // SKORTOOL Schwärzer: nur laden, schwärzen, herunterladen
   /* ---- Lange Hinweise: erster Satz sichtbar, Rest hinter „Mehr“ ---- */
   const kurzOffen = new Set();
   function kurzBauen(el, kopfHtml, restHtml) {
@@ -1941,7 +1942,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     if (!S.pdf && S.step) S.ansicht = 'step';
   }
   const zSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art !== 'ablauf' && p.art !== 'referenz') : [], aSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art === 'ablauf') : [], rSeiten = () => S.pdf ? S.pdf.pages.filter(p => p.art === 'referenz') : [];
-  const seitenName = p => (p.art === 'ablauf' ? 'Ablauf, ' : p.art === 'referenz' ? 'Referenz, ' : '') + 'Seite ' + p.nr;
+  const seitenName = p => (p.art === 'ablauf' ? 'Ablauf, ' : p.art === 'referenz' ? REF + ', ' : '') + 'Seite ' + p.nr;
   async function ladeAblauf(f, art) {                         // bestehender Ablauf des Kunden oder Referenz: PDF, Bild, Excel oder CSV
     let r;
     if (istPdf(f)) r = await FS.pdfLaden(await f.arrayBuffer());
@@ -1954,12 +1955,13 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   async function ablaufDateien(list, art) {
     const fs = [...list]; if (!fs.length) return;
     if (S.beispiel) { leeren(); setMat('', '', ''); }
-    const ref = art === 'referenz'; FS.toast(ref ? 'Lese Referenz …' : 'Lese Ablauf …', 60000); await new Promise(r => setTimeout(r, 30));
+    const ref = art === 'referenz'; FS.toast(ref ? (SW ? 'Lese Dateien …' : 'Lese Referenz …') : 'Lese Ablauf …', 60000); await new Promise(r => setTimeout(r, 30));
     const fehler = [], vorher = S.pdf ? S.pdf.pages.length : 0;
     for (const f of fs) { try { await ladeAblauf(f, art); } catch (e) { console.error(e); fehler.push(f.name + ': ' + (e.message || e)); } }
     if (S.pdf && S.pdf.pages.length > vorher) { S.ansicht = 'pdf'; S.page = vorher; S.fit = true; S.scrollZu = true; }
     await alles(); $('toast').hidden = true;
     if (fehler.length) FS.toast('Nicht gelesen: ' + fehler.join(' · '), 9000);
+    else if (ref && SW) FS.toast('Angehängt. In Schritt 2 wird es wie die Zeichnung geschwärzt.', 6000);
     else if (ref) { S.schritt = 2; listen(); FS.toast('Referenz angehängt. Jetzt hier schwärzen: Kunde, Projekt- und Zeichnungsnummer, Namen.', 8000); }
     else FS.toast('Ablauf angehängt. In Schritt 2 wird er wie die Zeichnung geschwärzt.', 6000);
   }
@@ -1969,7 +1971,8 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   }
   async function dateien(list) {
     let fs = [...list]; if (!fs.length) return;
-    const office = fs.filter(f => istXlsx(f) || istPptx(f)); if (office.length) { schritt(4); for (const f of office) await bestandLaden(f); fs = fs.filter(f => !office.includes(f)); if (!fs.length) return; }
+    if (SW) { const tab = fs.filter(f => istXlsx(f) || /\.(csv|txt)$/i.test(f.name)); if (tab.length) { await ablaufDateien(tab); fs = fs.filter(f => !tab.includes(f)); if (!fs.length) return; } fs = fs.filter(f => !istPptx(f)); if (!fs.length) return; }
+    const office = SW ? [] : fs.filter(f => istXlsx(f) || istPptx(f)); if (office.length) { schritt(4); for (const f of office) await bestandLaden(f); fs = fs.filter(f => !office.includes(f)); if (!fs.length) return; }
     const zs = fs.filter(f => istPdf(f) || istBild(f)), stps = fs.filter(istStep), stp = stps[0];
     if (!zs.length && !stp) {
       const n = fs[0].name.toLowerCase(), T = [[/\.(tiff?|bmp|gif|heic)$/, 'Dieses Bildformat geht nicht. Bitte die Zeichnung als PDF, PNG oder JPG speichern.'], [/\.(igs|iges)$/, 'IGES ist noch nicht eingebaut. Bitte im CAD als STEP exportieren.'], [/\.(stl|obj|3mf)$/, 'STL, OBJ und 3MF sind nur Dreiecksnetze ohne exakte Maße. Bitte ein STEP verwenden.'], [/\.(sldprt|sldasm|ipt|iam|catpart|catproduct|x_t|x_b|prt|asm|par|psm|jt|sat|3dm|f3d|dwg|dxf)$/, 'Native CAD-Dateien kann der Browser nicht lesen. Bitte im CAD als STEP exportieren.']].find(x => x[0].test(n));
@@ -1987,7 +1990,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     if (stps.length > 1) FS.toast('Es geht nur ein STEP-Modell. Verwendet wird ' + stp.name + '.', 7000);
     const neu = S.pdf ? S.pdf.pages.slice(vorher) : [];
     if (neu.length && neu.every(x => x.gescannt)) FS.toast('Diese Zeichnung enthält keinen Text (gescannt, Bild oder 3D-PDF). Es gibt keine Vorschläge: bitte von Hand schwärzen.', 9000);
-    if (neu.length && !S.werkstoff) werkstoffFragen();
+    if (neu.length && !S.werkstoff && !SW) werkstoffFragen();
   }
   async function beispielLaden() {
     leeren(); S.beispiel = true;
@@ -2051,7 +2054,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     bauSchluessel = key; const lauf = ++renderLauf, dpr = Math.min(window.devicePixelRatio || 1, 2);
     blaetterEl.innerHTML = ''; thumbsEl.innerHTML = ''; let gruppe = '';
     S.pdf.pages.forEach((p, i) => {
-      const art = p.art === 'ablauf' ? 'Ablauf' : p.art === 'referenz' ? 'Referenz' : 'Zeichnung';
+      const art = p.art === 'ablauf' ? 'Ablauf' : p.art === 'referenz' ? REF : 'Zeichnung';
       if (art !== gruppe) { gruppe = art; thumbsEl.insertAdjacentHTML('beforeend', `<div class="tgrp">${art}</div>`); }
       const k = seitenSkala(p), b = document.createElement('div'); b.className = 'blatt' + (p.art === 'ablauf' || p.art === 'referenz' ? ' abl' : ''); b.dataset.i = i;
       b.style.width = Math.round(p.w * k) + 'px'; b.style.height = Math.round(p.h * k) + 'px';
@@ -2093,7 +2096,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   }
   function seiteMelden() {                                     // welche Seite gerade im Blick ist: Beschriftung, Vorschau, Reiter
     if (!S.pdf) return; const p = S.pdf.pages[S.page]; if (!p) return;
-    $('pgLbl').textContent = (p.art === 'ablauf' ? 'Ablauf · ' : p.art === 'referenz' ? 'Referenz · ' : 'Blatt ') + (S.page + 1) + ' von ' + S.pdf.pages.length;
+    $('pgLbl').textContent = (p.art === 'ablauf' ? 'Ablauf · ' : p.art === 'referenz' ? REF + ' · ' : 'Blatt ') + (S.page + 1) + ' von ' + S.pdf.pages.length;
     thumbsEl.querySelectorAll('.tb').forEach(t => t.classList.toggle('on', +t.dataset.p === S.page));
     const on = thumbsEl.querySelector('.tb.on'); if (on && thumbsEl.scrollHeight > thumbsEl.clientHeight) { const r = on.offsetTop - thumbsEl.scrollTop; if (r < 0 || r > thumbsEl.clientHeight - 60) thumbsEl.scrollTop = on.offsetTop - 40; }
     tabsZeigen();
@@ -2110,7 +2113,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     else if (S.ansicht === 'step') h.textContent = S.step ? 'STEP-Modell ohne Kundendaten. Ziehen dreht, mit „Verschieben“ oder rechter Maustaste verschieben, Mausrad zoomt.' : 'Kein STEP-Modell geladen.';
     else if (!S.pdf) h.textContent = 'Noch keine Zeichnung geladen. Ohne Zeichnung fehlen Claude Passungen, Gewinde und Toleranzen.';
     else if (S.schritt === 2) h.textContent = 'Mit der Maus ein Rechteck aufziehen, um zu schwärzen. Klick auf einen Balken schaltet ihn aus und wieder ein. Alle Seiten liegen untereinander.';
-    else h.textContent = 'Schwarze Balken zeigen, was beim Speichern und bei der Übergabe unkenntlich ist.';
+    else h.textContent = 'Schwarze Balken zeigen, was beim Speichern' + (SW ? '' : ' und bei der Übergabe') + ' unkenntlich ist.';
     blaetterEl.classList.toggle('draw', S.schritt === 2);
     const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     $('stift').hidden = !(touch && S.schritt === 2 && S.pdf && S.ansicht !== 'step');
@@ -2205,7 +2208,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
       $('arbHint').textContent = falsch ? 'Das ist kein vollständiger Pfad. Er beginnt z. B. mit C:\\ oder \\\\Server\\.' : tr.length ? 'Im Pfad steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.' : FS.arbName(S) && !FS.arbPfad(S) ? 'Der Browser verrät den vollständigen Pfad nicht. Trag ihn oben ein, sonst sucht Claude den Ordner „' + FS.arbName(S) + '“ selbst.' : ord ? 'Claude bekommt Pfad und Dateiliste im Auftrag und holt sich die Unterlagen dort. Schwärzen entfällt für den Ordner.' : 'Fragt der Browser „Dateien hochladen?“, bleibt trotzdem alles hier: gelesen werden nur Namen und Größen.';
       $('arbHint').classList.toggle('fehler', !!(falsch || tr.length));
       $('go2').dataset.go = nurOrd ? 3 : 2; $('go2').textContent = nurOrd ? 'Weiter zu Claude (Schwärzen entfällt)' : 'Weiter zum Schwärzen'; }
-    $('files').innerHTML = S.dateien.map(d => `<li><span class="t${d.art === 'ablauf' || d.art === 'referenz' ? ' abl' : ''}">${d.art === 'ablauf' ? 'ABLAUF' : d.art === 'referenz' ? 'REFERENZ' : /\.pdf$/i.test(d.name) ? 'PDF' : 'BILD'}</span><span class="n">${esc(d.name)}</span><span class="muted">${seiten(d.n)}</span><button class="x" data-z="${d.id}" aria-label="${esc(d.name)} entfernen" title="entfernen">×</button></li>`).join('')
+    $('files').innerHTML = S.dateien.map(d => `<li><span class="t${d.art === 'ablauf' || d.art === 'referenz' ? ' abl' : ''}">${d.art === 'ablauf' ? 'ABLAUF' : d.art === 'referenz' ? REF.toUpperCase() : /\.pdf$/i.test(d.name) ? 'PDF' : 'BILD'}</span><span class="n">${esc(d.name)}</span><span class="muted">${seiten(d.n)}</span><button class="x" data-z="${d.id}" aria-label="${esc(d.name)} entfernen" title="entfernen">×</button></li>`).join('')
       + (S.step ? `<li><span class="t">STEP</span><span class="n">${esc(S.stepName)}</span><span class="muted">${S.step.nFlaechen} Flächen</span><button class="x" data-s="1" aria-label="STEP entfernen" title="entfernen">×</button></li>` : '');
     // 2
     $('tab2s').textContent = S.pdf ? stellen(akt) + ' geschwärzt' : nurOrd ? 'nicht nötig (Ordner)' : 'Kundendaten entfernen';
@@ -2259,6 +2262,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
       $('bstInfo').textContent = z ? 'Der Chat aus der Übergabe ist schon verbunden: alle Aufträge hier gehören in diesen Chat. Gib am besten den Projektordner an, dann holt Claude die neueste Excel und PPT dort selbst. Hochgeladene Dateien werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.' : 'Ein Chat-Link, der Projektordner oder eine fertige Excel schaltet die Weiterbearbeitung frei. Hochgeladene Dateien werden nur hier im Browser gelesen, im Chat anhängen musst du sie selbst.'; }
     kdLesen(); $('gpsTxt').textContent = FS.gpsAuftrag(S); $('pptTxt').textContent = FS.pptAuftrag(S); $('cvTxt').textContent = FS.cutviewAuftrag(S);
     dZeigen(frei);
+    if (FS.nachListen) FS.nachListen();
   }
   /* ---- Bestehender Chat, Excel, PPT, CutView-Nummer ---- */
   const dateiZeile = (x, was) => x ? `${esc(x.name)}<small>${was}</small>` : 'noch keine';
@@ -2529,6 +2533,8 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   $('hRefPick').onclick = () => $('fileRef').click(); $('fileRef').onchange = e => { const fl = [...e.target.files]; e.target.value = ''; ablaufDateien(fl, 'referenz'); };
   $('ver').textContent = lokal ? 'lokale Datei' : '';
   if (!lokal) FS.capBereit = window.claude.use('downloads').then(d => { FS.cap.downloads = d; }).catch(() => {});
+  FS.ui = { S, alles, listen, schritt: n => schritt(n), zSeiten, aSeiten, rSeiten, aktivAuf, seitenName, stepBlob, pdfBlob, ablaufDateien, leeren: () => { leeren(); alles(); }, lokal };
+  if (FS.swStart) FS.swStart();
   alles();
 })();
 
