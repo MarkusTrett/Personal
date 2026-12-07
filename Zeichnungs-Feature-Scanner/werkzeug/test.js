@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const R = path.join(__dirname, '..');
 global.FS = require(path.join(R, 'src/js/00-util.js'));
-['20-features.js', '30-step.js', '40-auftrag.js', '45-bestand.js'].forEach(f => require(path.join(R, 'src/js', f)));
+['20-features.js', '30-step.js', '40-auftrag.js', '42-ordner.js', '45-bestand.js'].forEach(f => require(path.join(R, 'src/js', f)));
 
 // Zeichnungstext: nur noch für Schwärz-Vorschläge (Maße sind keine Kundendaten) und den Werkstoff-Vorschlag
 const lese = s => FS.phraseLesen(s);
@@ -127,3 +127,18 @@ console.log('Referenz-Tests bestanden');
   assert(!x.skortool, 'fremde Werkzeugliste fälschlich als SKORTOOL-Excel erkannt');
   console.log('Vorlagen-Erkennung bestanden');
 })().catch(e => { console.error(e); process.exit(1); });
+
+/* Arbeitsordner und vereinfacht übergeben */
+{
+  const SO = { vorgaben: {}, arb: { name: 'Teil', pfad: 'C:\\Projekte\\Teil', liste: [{ p: 'z.pdf', s: 1000 }] } };
+  const AO = FS.auftrag(SO);
+  assert(FS.nurOrdner(SO) && AO.includes('ARBEITSORDNER AN MEINEM PC') && AO.includes('C:\\Projekte\\Teil') && AO.includes('- z.pdf'));
+  assert(!AO.includes('Es gibt keine Zeichnung') && !AO.includes('absichtlich entfernt'));
+  assert(FS.chatStart(SO, ['Auftrag_Claude.txt']).includes('Arbeitsordner'));
+  assert(!FS.arbPfad({ arb: { pfad: 'Projekte' } }) && FS.arbDa({ arb: { name: 'x' } }));
+  const SE = Object.assign({}, SO, { einfach: true, einfachText: 'Nur die Gewinde.' }), AE = FS.auftrag(SE);
+  assert(AE.startsWith('Auftrag aus SKORTOOL, vereinfacht') && AE.includes('Nur die Gewinde.') && !AE.includes('ANGABEN DES ANWENDERS') && AE.includes('STAND – hier geht es weiter'));
+  assert(FS.auftrag({ vorgaben: {}, einfach: true }).includes('Keine eigenen Anweisungen'));
+  assert(!FS.auftrag(S).includes('ARBEITSORDNER'));
+  console.log('Ordner- und Vereinfacht-Tests bestanden');
+}

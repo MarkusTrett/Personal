@@ -16,7 +16,7 @@
   }
   function kurzSetzen(el, text) { const [k, r] = teilen(esc(text)); kurzBauen(el, k, r); }
   const S = FS.S = { pdf: null, dateien: [], stepName: '', page: 0, zoom: 1, fit: true, boxes: [], bid: 1, did: 1, step: null, stepAnon: null, zinfo: {},
-    projnr: '', kundennr: '', gesperrt: false, neuFrei: false, werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', ordner: '', excel: null, ppt: null, cv: '' }, herkunft: { chats: '', ordner: '', datei: '', aehnlich: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, rot: { a: -0.6, b: 1.05 } };
+    projnr: '', kundennr: '', gesperrt: false, neuFrei: false, werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', ordner: '', excel: null, ppt: null, cv: '' }, herkunft: { chats: '', ordner: '', datei: '', aehnlich: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, arb: { name: '', pfad: '', liste: [] }, einfach: false, einfachText: '', rot: { a: -0.6, b: 1.05 } };
   const lokal = !(window.claude && typeof window.claude.use === 'function');
   const store = { get: k => { try { return localStorage.getItem('fs.' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem('fs.' + k, v); } catch (e) { /* ohne Speicher geht es auch */ } } };
 
@@ -38,7 +38,7 @@
   }
   async function ladeZeichnung(f) { seitenAnhaengen((istPdf(f) ? await FS.pdfLaden(await f.arrayBuffer()) : await FS.bildLaden(f)).pages, f.name); }
   function ladeStep(text, name) { const an = FS.stepAnonymisieren(text); S.step = FS.stepLesen(an.text); S.stepAnon = an; S.stepName = name; neuerStand(); }
-  function leeren() { warSchon = false; S.pdf = null; S.dateien = []; S.step = null; S.stepAnon = null; S.stepName = ''; S.boxes = []; S.page = 0; S.selBox = null; S.zinfo = {}; S.beispiel = false; neuerStand(); }
+  function leeren() { warSchon = false; S.pdf = null; S.dateien = []; S.step = null; S.stepAnon = null; S.stepName = ''; S.boxes = []; S.page = 0; S.selBox = null; S.zinfo = {}; S.beispiel = false; S.arb = { name: '', pfad: '', liste: [] }; if ($('arbPfad')) $('arbPfad').value = ''; neuerStand(); }
   function zeichnungWeg(id) {
     const alt = S.pdf.pages, neu = alt.filter(p => p.datei !== id), map = new Map(); neu.forEach((p, i) => map.set(p.nr, i + 1));
     S.boxes = S.boxes.filter(b => map.has(b.page)); S.boxes.forEach(b => { b.page = map.get(b.page); });
@@ -293,19 +293,31 @@
   const seiten = n => n + (n === 1 ? ' Seite' : ' Seiten'), stellen = n => n + (n === 1 ? ' Stelle' : ' Stellen');
   function listen() {
     document.body.dataset.step = S.schritt;
+    const ord = FS.arbDa(S), nurOrd = FS.nurOrdner(S);
+    document.body.classList.toggle('einfach', S.einfach); $('einfachBtn').setAttribute('aria-pressed', S.einfach); $('einfachBox').hidden = !S.einfach;
+    $('einfachT').textContent = S.einfach ? 'Ein: nur deine Anweisungen gehen an Claude. Zum Ausschalten nochmals tippen.' : 'Blendet alle zusätzlichen Angaben aus. Es bleibt nur ein Feld für deine Anweisungen.';
     const np = zSeiten().length, na = aSeiten().length, akt = S.boxes.filter(b => b.aktiv).length;
     $('chipBsp').hidden = !S.beispiel;
     $('chipNet').textContent = S.uebergeben ? 'Dateien für Claude gespeichert' : lokal ? 'Lokal: diese Datei kann keine Verbindung aufbauen' : 'Lokal im Browser: nichts wird gesendet';
     $('chipNet').classList.toggle('sent', S.uebergeben);
     [1, 2, 3].forEach(i => { $('tab' + i).classList.toggle('lock', gesperrtSchritt(i)); $('tab' + i).setAttribute('aria-disabled', gesperrtSchritt(i)); });
     $('w4Ueb').hidden = !S.gesperrt; $('w4UebT').textContent = (S.uebergebenAm ? 'Übergeben am ' + S.uebergebenAm + '. ' : '') + 'Originale, Schwärzungen und Schwärz-Begriffe sind aus SKORTOOL gelöscht. Im Chat liegen nur die geschwärzten Dateien. Für Schritt 4 bleiben Projekt-Nr., Werkstoff, Vorgaben und Chat. Schritt 1 bis 3 sind für dieses Projekt gesperrt.'; $('w4Neu').hidden = S.neuFrei;
-    [1, 2, 3, 4].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('tab' + i).classList.toggle('done', S.schritt !== i && ((i < 3 && !!(S.pdf || S.step) && i < S.schritt) || (i === 3 && S.uebergeben))); $('pane' + i).hidden = S.schritt !== i; });
+    [1, 2, 3, 4].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('tab' + i).classList.toggle('done', S.schritt !== i && ((i < 3 && !!(S.pdf || S.step || ord) && i < S.schritt) || (i === 3 && S.uebergeben))); $('pane' + i).hidden = S.schritt !== i; });
     // 1
-    $('tab1s').textContent = np || na || S.step ? [np ? 'Zeichnung ' + seiten(np) : '', S.step ? 'STEP' : '', na ? 'Ablauf' : ''].filter(Boolean).join(' + ') : 'Zeichnung und STEP';
+    $('tab1s').textContent = np || na || S.step || ord ? [ord ? 'Ordner' : '', np ? 'Zeichnung ' + seiten(np) : '', S.step ? 'STEP' : '', na ? 'Ablauf' : ''].filter(Boolean).join(' + ') : 'Zeichnung und STEP';
+    { const l = FS.arb(S).liste || [], pf = String(S.arb.pfad || '').trim(); $('arbSel').hidden = !FS.arbName(S); $('arbN').textContent = FS.arbName(S); $('arbZ').textContent = l.length === 1 ? '1 Datei' : l.length + ' Dateien';
+      $('arbBox').classList.toggle('da', ord); $('arbPick').textContent = FS.arbName(S) ? 'Anderen Ordner' : 'Ordner wählen';
+      const falsch = pf && !FS.arbPfad(S), tr = FS.trefferIn(pf, kundenBegriffe());
+      $('arbHint').textContent = falsch ? 'Das ist kein vollständiger Pfad. Er beginnt z. B. mit C:\\ oder \\\\Server\\.' : tr.length ? 'Im Pfad steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.' : FS.arbName(S) && !FS.arbPfad(S) ? 'Der Browser verrät den vollständigen Pfad nicht. Trag ihn oben ein, sonst sucht Claude den Ordner „' + FS.arbName(S) + '“ selbst.' : ord ? 'Claude bekommt Pfad und Dateiliste im Auftrag und holt sich die Unterlagen dort. Schwärzen entfällt für den Ordner.' : 'Fragt der Browser „Dateien hochladen?“, bleibt trotzdem alles hier: gelesen werden nur Namen und Größen.';
+      $('arbHint').classList.toggle('fehler', !!(falsch || tr.length));
+      $('go2').dataset.go = nurOrd ? 3 : 2; $('go2').textContent = nurOrd ? 'Weiter zu Claude (Schwärzen entfällt)' : 'Weiter zum Schwärzen'; }
     $('files').innerHTML = S.dateien.map(d => `<li><span class="t${d.art === 'ablauf' || d.art === 'referenz' ? ' abl' : ''}">${d.art === 'ablauf' ? 'ABLAUF' : d.art === 'referenz' ? 'REFERENZ' : /\.pdf$/i.test(d.name) ? 'PDF' : 'BILD'}</span><span class="n">${esc(d.name)}</span><span class="muted">${seiten(d.n)}</span><button class="x" data-z="${d.id}" aria-label="${esc(d.name)} entfernen" title="entfernen">×</button></li>`).join('')
       + (S.step ? `<li><span class="t">STEP</span><span class="n">${esc(S.stepName)}</span><span class="muted">${S.step.nFlaechen} Flächen</span><button class="x" data-s="1" aria-label="STEP entfernen" title="entfernen">×</button></li>` : '');
     // 2
-    $('tab2s').textContent = S.pdf ? stellen(akt) + ' geschwärzt' : 'Kundendaten entfernen';
+    $('tab2s').textContent = S.pdf ? stellen(akt) + ' geschwärzt' : nurOrd ? 'nicht nötig (Ordner)' : 'Kundendaten entfernen';
+    $('arbNote2').hidden = !ord; $('pane2').classList.toggle('nurOrdner', nurOrd);
+    $('arbNote2B').textContent = nurOrd ? 'Keine Schwärzung nötig: Ordner gewählt' : 'Der Ordner braucht keine Schwärzung';
+    $('arbNote2T').textContent = nurOrd ? 'Claude holt sich die Unterlagen selbst aus dem Ordner an deinem PC. SKORTOOL gibt nichts weiter, angehängt wird nur der Auftrag. Die Dateien im Ordner sind nicht geschwärzt: Claude darf sie lesen, übernimmt Kundennamen laut Auftrag aber nirgends hin, auch nicht in Dateinamen oder an den Sandvik-Claude.' : 'Claude liest den Ordner direkt an deinem PC. Die hochgeladenen Dateien unten werden trotzdem geschwärzt, bevor sie mitgehen.';
     $('bSum').innerHTML = `<span><b>${akt}</b> geschwärzt</span><span><b>${S.boxes.length - akt}</b> ausgeschaltet</span><span><b>${S.boxes.filter(b => b.quelle === 'manuell').length}</b> von Hand</span>`;
     const ng = np + na; $('pgList').hidden = ng < 2;
     if (ng > 1) $('pgList').innerHTML = S.pdf.pages.map((p, i) => { const n = aktivAuf(p.nr); return `<button class="pg${i === S.page ? ' sel' : ''}${n ? '' : ' leer'}" data-p="${i}" title="${n ? stellen(n) + ' geschwärzt' : 'Auf dieser Seite ist nichts geschwärzt'}">${p.art === 'ablauf' ? 'Abl. ' : 'S. '}${p.nr}<b>${n}</b></button>`; }).join('');
@@ -324,15 +336,16 @@
       S.stepAnon ? ['ok', 'STEP-Modell', 'ohne Kundendaten', `${S.stepAnon.gefunden.length} Kopfeinträge, ${S.stepAnon.namenEntfernt} Namen entfernt`] : ['fehlt', 'STEP-Modell', 'nicht geladen', ''],
       [S.werkstoff ? 'ok' : 'warn', 'Werkstoff', S.werkstoff ? esc(S.werkstoff) : 'noch offen', S.werkstoff ? (S.iso ? 'ISO-Gruppe ' + S.iso : '') : 'bestimmt Sorte und Schnittdaten'],
     ];
+    if (ord) { const l = FS.arb(S).liste || []; kacheln.unshift(['ok', 'Arbeitsordner', esc(FS.arbPfad(S) || FS.arbName(S)), (l.length ? (l.length === 1 ? '1 Datei' : l.length + ' Dateien') + ', ' : '') + 'nicht hochgeladen, Claude holt sie am PC']); for (let i = kacheln.length - 1; i > 0; i--) if (kacheln[i][0] === 'fehlt') kacheln.splice(i, 1); }
     const zeichen = { ok: '✓', warn: '!', fehlt: '–' };
     $('mitList').innerHTML = kacheln.map(k => `<li class="${k[0]}"><span class="ic" aria-hidden="true">${zeichen[k[0]]}</span><span class="t"><b>${k[1]}</b><span>${k[2]}</span>${k[3] ? `<small>${k[3]}</small>` : ''}</span></li>`).join('')
       + `<li class="vorg ${nf ? '' : 'ok'}"><span class="t"><b>Vorgaben für Claude</b><span>${fertig} von ${fr.length} angegeben${nf ? ' · den Rest entscheidet Claude' : ''}</span></span><span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${fr.length}" aria-valuenow="${fertig}"><i style="width:${Math.round(fertig / fr.length * 100)}%"></i></span></li>`;
     $('tab3s').textContent = S.uebergeben ? 'Dateien gespeichert' : 'Angaben und Übergabe';
-    $('claudeBtn').disabled = !S.pdf && !S.stepAnon;
+    $('claudeBtn').disabled = !S.pdf && !S.stepAnon && !ord;
     $('claudeMode').textContent = 'Vor dem Speichern siehst du jede Seite und den ganzen Auftrag und musst alles freigeben. ' + (lokal ? 'Diese lokale Datei baut keine Verbindung auf.' : 'Der Scanner sendet selbst nichts.') + ' Den Chat öffnest du mit einem Klick und hängst die Dateien dort an.';
     const hatZ = zSeiten().length > 0, beide = hatZ && S.stepAnon, abl = aSeiten().length ? ' und Ablauf' : '';
     $('dlAkt').disabled = !S.pdf && !S.stepAnon; $('dlAkt').textContent = beide || abl ? 'Nur Dateien herunterladen' : hatZ ? 'Nur Zeichnung (PDF) herunterladen' : S.stepAnon ? 'Nur STEP herunterladen' : 'Zeichnung (PDF) und STEP herunterladen';
-    $('aufTxt').textContent = FS.gesamtAuftrag(S);
+    $('aufTxt').textContent = FS.auftrag(S);
     { const h = FS.herkunft(S); $('hChatsN').textContent = h.chats.length ? (h.chats.length === 1 ? '1 Chat' : h.chats.length + ' Chats') : '';
       $('hChatsHint').textContent = h.falsch.length ? 'Kein Claude-Link: ' + h.falsch.join(', ') + '. Bitte die Adresse oben im Chat kopieren.' : 'Claude liest diese Chats über die Suche in früheren Chats und übernimmt Entscheidungen und offene Punkte.';
       $('hChatsHint').classList.toggle('fehler', !!h.falsch.length);
@@ -460,8 +473,8 @@
     $('vgInfo').textContent = (n ? 'Bei der Übergabe frage ich einmal nach dem, was fehlt. Den Rest entscheidet Claude.' : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.';
   }
   function claudeStart() {
-    if (!S.pdf && !S.stepAnon) { FS.toast('Bitte zuerst eine Zeichnung, ein STEP oder einen bestehenden Ablauf hochladen.'); schritt(1); return; }
-    const fehlt = (S.werkstoff ? [] : WS).concat(FS.vorgabenFehlt(S)); if (!fehlt.length) { freigabeOeffnen(); return; }
+    if (!S.pdf && !S.stepAnon && !FS.arbDa(S)) { FS.toast('Bitte zuerst eine Zeichnung, ein STEP, einen bestehenden Ablauf oder einen Ordner wählen.'); schritt(1); return; }
+    const fehlt = (S.werkstoff ? [] : WS).concat(FS.vorgabenFehlt(S)); if (!fehlt.length || S.einfach) { freigabeOeffnen(); return; }
     $('vorFelder').innerHTML = fehlt.map(f => feld(f, 'vd_')).join(''); $('vorDlg').hidden = false;
     const erst = $('vorFelder').querySelector('select,input'); if (erst) erst.focus();
   }
@@ -485,17 +498,17 @@
         fig.append(cap, im); box.appendChild(fig);
       }
       $('toast').hidden = true;
-    } else box.innerHTML = '<p class="note">Keine Zeichnung geladen. Übergeben wird nur das STEP ohne Kundendaten.</p>';
+    } else box.innerHTML = FS.nurOrdner(S) ? '<p class="note">Es wird keine Datei angehängt. Claude holt sich die Unterlagen selbst aus dem Arbeitsordner an deinem PC. Unten steht der Auftrag mit Pfad und Dateiliste.</p>' : '<p class="note">Keine Zeichnung geladen. Übergeben wird nur das STEP ohne Kundendaten.</p>';
     if (S.pdf && !zSeiten().length) box.insertAdjacentHTML('afterbegin', '<p class="note">Keine Zeichnung geladen. Claude erstellt die Excel nur aus dem Ablauf.</p>');
-    $('relStep').textContent = S.stepAnon ? `STEP ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt, Geometrie unverändert.` : (zSeiten().length ? 'Kein STEP geladen. Übergeben wird nur die Zeichnung.' : 'Kein STEP geladen.');
+    $('relStep').textContent = FS.nurOrdner(S) ? 'Arbeitsordner: ' + (FS.arbPfad(S) || FS.arbName(S)) + '. Nicht geschwärzt, Claude liest dort direkt.' : S.stepAnon ? `STEP ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt, Geometrie unverändert.` : (zSeiten().length ? 'Kein STEP geladen. Übergeben wird nur die Zeichnung.' : 'Kein STEP geladen.');
     const ang = Object.assign({ 'Projekt-Nr.': FS.projNr(S) || 'noch keine', 'Kunden-Nr.': FS.kundenNr(S) || 'keine', Werkstoff: S.werkstoff ? S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO ' + S.iso : '') : 'nicht angegeben' }, FS.vorgabenDaten(S));
     $('relVor').textContent = Object.entries(ang).map(([k, v]) => k + ': ' + v).join('\n');
-    $('relData').textContent = relModus ? FS.umarbeitenAuftrag(S, S.dD) : FS.gesamtAuftrag(S);
+    $('relData').textContent = relModus ? FS.umarbeitenAuftrag(S, S.dD) : FS.auftrag(S);
     $('relPc').textContent = relModus ? 'Dateien speichern und Auftrag kopieren' : 'Dateien speichern und Chat vorbereiten';
     const w = [], ohne = S.pdf ? S.pdf.pages.filter(p => !aktivAuf(p.nr)).map(p => p.nr) : [];
     if (ohne.length) w.push(S.pdf.pages.length === 1 ? 'Es ist nichts geschwärzt.' : `Auf Seite ${ohne.join(', ')} ist nichts geschwärzt.`);
     if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
-    { const vt = (Object.values(ang).join(' ') + (relModus ? ' ' + S.dD.text : '') + ' ' + [S.herkunft.ordner, S.herkunft.datei, S.herkunft.aehnlich].join(' ')).toLowerCase(), tr = $('begriffe').value.split(/[,;]/).map(x => x.trim()).filter(x => x.length > 1 && vt.includes(x.toLowerCase())); if (tr.length) w.push('In deinen Angaben steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.'); }
+    { const vt = (Object.values(ang).join(' ') + (relModus ? ' ' + S.dD.text : ' ' + (S.einfach ? S.einfachText : '')) + ' ' + [S.arb.pfad, S.herkunft.ordner, S.herkunft.datei, S.herkunft.aehnlich].join(' ')).toLowerCase(), tr = $('begriffe').value.split(/[,;]/).map(x => x.trim()).filter(x => x.length > 1 && vt.includes(x.toLowerCase())); if (tr.length) w.push('In deinen Angaben steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.'); }
     $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
     $('relOkT').textContent = S.pdf ? (S.pdf.pages.length > 1 ? `Ich habe alle ${S.pdf.pages.length} Seiten geprüft. Es sind keine Kundendaten mehr zu sehen.` : (zSeiten().length ? 'Ich habe die Zeichnung geprüft.' : 'Ich habe den Ablauf geprüft.') + ' Es sind keine Kundendaten mehr zu sehen.') : 'Ich habe die Angaben geprüft. Es stehen keine Kundendaten darin.';
     $('relOk').checked = false; $('relPc').disabled = true; $('relDlg').hidden = false; $('relDlg').querySelector('.dlg').scrollTop = 0;
@@ -511,7 +524,7 @@
   async function uebergeben() {                               // Dateien speichern, Auftrag kopieren, Fenster mit Link zum neuen Chat zeigen
     $('relDlg').hidden = true;
     if (relModus) { const n = await dateienSpeichern(); await kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag zum Umarbeiten kopiert' + (n.length ? ', gespeichert: ' + n.join(', ') : '') + '.' + ziel()); if (S.gesperrt && S.dD.neu) nachUebergabe(); return; }
-    const auftrag = FS.gesamtAuftrag(S), namen = await dateienSpeichern();
+    const auftrag = FS.auftrag(S), namen = await dateienSpeichern();
     if (await FS.speichern('Auftrag_Claude.txt', new Blob([auftrag], { type: 'text/plain' }))) namen.push('Auftrag_Claude.txt');
     chatText = auftrag; const ok = await FS.kopieren(auftrag);
     $('chatFiles').textContent = namen.join(', ') || 'keine Datei gespeichert, bitte den Auftrag mit Strg+V einfügen';
@@ -525,6 +538,15 @@
   document.querySelectorAll('.steps button').forEach(b => b.addEventListener('click', () => schritt(+b.dataset.step)));
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { schritt(+b.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   $('pick').onclick = () => $('file').click(); $('bsp').onclick = () => beispielLaden();
+  $('arbPick').onclick = () => { if (S.gesperrt && !S.neuFrei) { FS.toast('Nach der Übergabe zuerst in Schritt 4 „Neue Zeichnung hochladen“ wählen.', 6000); return; } $('fileArb').click(); };
+  $('fileArb').onchange = e => { const fl = [...e.target.files]; e.target.value = ''; if (!fl.length) return;
+    const rel = f => String(f.webkitRelativePath || f.name), name = rel(fl[0]).split('/')[0];
+    const liste = fl.map(f => ({ p: rel(f).split('/').slice(1).join('/') || f.name, s: f.size })).filter(d => !d.p.split('/').some(x => /^(\.|~\$)/.test(x) || /^(thumbs\.db|desktop\.ini)$/i.test(x))).sort((a, b) => a.p.localeCompare(b.p, 'de'));
+    S.arb.name = name; S.arb.liste = liste; neuerStand(); listen(); FS.toast(`Ordner „${name}“ gewählt: ${liste.length} Dateien. Es wird nichts hochgeladen.`, 6000); if (!FS.arbPfad(S)) $('arbPfad').focus(); };
+  $('arbX').onclick = () => { S.arb = { name: '', pfad: '', liste: [] }; $('arbPfad').value = ''; neuerStand(); listen(); };
+  $('arbPfad').oninput = () => { S.arb.pfad = $('arbPfad').value; neuerStand(); listen(); };
+  $('einfachBtn').onclick = () => { S.einfach = !S.einfach; store.set('einfach', S.einfach ? '1' : ''); listen(); if (S.einfach) $('einfachText').focus(); };
+  $('einfachText').oninput = () => { S.einfachText = $('einfachText').value; listen(); };
   $('ablPick').onclick = () => $('fileAbl').click(); $('fileAbl').onchange = e => { const fl = [...e.target.files]; e.target.value = ''; ablaufDateien(fl); };
   $('upPdf').onclick = () => $('filePdf').click(); $('upStep').onclick = () => $('fileStep').click();
   ['file', 'filePdf', 'fileStep'].forEach(i => { $(i).onchange = e => { dateien(e.target.files); e.target.value = ''; }; });
@@ -603,7 +625,7 @@
 
   /* ================= Start ================= */
   document.querySelectorAll('[data-kurz]').forEach((el, i) => { el.dataset.kurzId = 'k' + i; const [k, r] = teilen(el.innerHTML.trim()); kurzBauen(el, k, r); });
-  $('begriffe').value = store.get('begriffe');
+  $('begriffe').value = store.get('begriffe'); S.einfach = store.get('einfach') === '1';
   ['upPdf', 'upStep', 'upAbl'].forEach(i => { $(i).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(i).click(); } }); });
   [['hChats', 'chats'], ['hOrdner', 'ordner'], ['hDatei', 'datei'], ['hAehnlich', 'aehnlich']].forEach(([id, k]) => { $(id).oninput = () => { S.herkunft[k] = $(id).value; if (k === 'ordner') store.set('refOrdner', $(id).value.trim()); listen(); }; });
   $('hOrdner').value = S.herkunft.ordner = store.get('refOrdner');

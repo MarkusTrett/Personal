@@ -380,3 +380,30 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 body[data-step="4"] .viewer { display: none; }
 body[data-step="4"] .work { grid-template-columns: minmax(0, 760px); justify-content: center; }
 .bOder { grid-column: 1 / -1; margin: 6px 0 -2px; font-size: 12.5px; }
+
+/* Arbeitsordner statt Anhängen (Schritt 1) */
+.oder { display: flex; align-items: center; gap: 12px; color: var(--ter); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.oder::before, .oder::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.ablauf.arb > label.f, .ablauf.arb > small, .ablauf.arb > .arbSel { flex: 1 1 100%; }
+.ablauf.arb > small { font-size: 12px; color: var(--ter); }
+.ablauf.arb.da { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--step) 55%, transparent); }
+.arbSel { display: flex; gap: 10px; align-items: center; background: var(--c3); border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+.arbSel .t { font: 700 10px var(--font); letter-spacing: .05em; background: var(--step); color: var(--step-ink); border-radius: 5px; padding: 3px 6px; }
+.arbSel .n { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.arbSel .muted { font-size: 12.5px; }
+#arbHint.fehler { color: #ff6961; }
+.arbNote { display: grid; gap: 6px; }
+
+/* Vereinfacht übergeben (Schritt 3) */
+.einfachBtn { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 0; cursor: pointer; background: var(--c2); color: var(--ink); border-radius: var(--rs); padding: 13px 16px; font: inherit; }
+.einfachBtn:hover { background: color-mix(in srgb, var(--c2) 85%, var(--c3)); }
+.einfachBtn .tx { display: grid; gap: 2px; flex: 1; min-width: 0; } .einfachBtn b { font-size: 15px; font-weight: 600; } .einfachBtn small { font-size: 12.5px; color: var(--muted); }
+.einfachBtn .sw { order: 2; flex: none; width: 46px; height: 28px; border-radius: 999px; background: var(--c3); position: relative; transition: background .2s; }
+.einfachBtn .sw i { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.35); transition: left .2s; }
+.einfachBtn[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--step) 55%, transparent); }
+.einfachBtn[aria-pressed="true"] .sw { background: var(--step); } .einfachBtn[aria-pressed="true"] .sw i { left: 20px; }
+#einfachText { min-height: 140px; font-size: 14.5px; }
+#einfachBox .lbl { font-size: 14px; font-weight: 600; color: var(--ink); }
+body.einfach #vgFelder, body.einfach #hBox, body.einfach #skillsBox, body.einfach #introBox > p, body.einfach .mit li.vorg { display: none; }
+.ablauf.arb input[type=text] { background: var(--c3); }
+#pane2.nurOrdner > :not(#arbNote2):not([data-go]) { display: none; }

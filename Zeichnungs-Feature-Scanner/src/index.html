@@ -57,6 +57,15 @@
           <div class="row"><button class="btn pri" id="pick">Dateien wählen</button><button class="btn" id="bsp">Beispiel laden</button></div>
           <input type="file" id="file" accept=".pdf,.step,.stp,.p21,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
         </div>
+        <div class="oder" aria-hidden="true"><span>oder</span></div>
+        <div class="ablauf arb" id="arbBox">
+          <div class="tx"><b>Ordner auswählen statt anhängen</b><span class="muted">Claude holt sich die Unterlagen selbst aus dem Ordner an deinem PC und arbeitet dort. Nichts wird hochgeladen, SKORTOOL liest nur die Dateinamen. Schwärzen entfällt.</span></div>
+          <button class="btn" id="arbPick">Ordner wählen</button>
+          <input type="file" id="fileArb" webkitdirectory directory multiple hidden>
+          <div class="arbSel" id="arbSel" hidden><span class="t">ORDNER</span><span class="n" id="arbN"></span><span class="muted" id="arbZ"></span><button class="x" id="arbX" aria-label="Ordner entfernen" title="entfernen">×</button></div>
+          <label class="f breit">Pfad am PC <span class="muted">(im Explorer oben aus der Adresszeile kopieren)</span><input type="text" id="arbPfad" placeholder="z. B. C:\Projekte\Bauteil 12345" autocomplete="off" spellcheck="false"></label>
+          <small class="muted" id="arbHint">Fragt der Browser „Dateien hochladen?“, bleibt trotzdem alles hier: gelesen werden nur Namen und Größen.</small>
+        </div>
         <ul class="files" id="files"></ul>
         <div class="ablauf">
           <div class="tx"><b>Bestehender Ablauf (optional)</b><span class="muted">Arbeitsplan, Werkzeugliste oder Zeitstudie des Kunden als PDF, Bild, Excel oder CSV. Er wird in Schritt 2 wie die Zeichnung geschwärzt und geht als eigene Datei an Claude.</span></div>
@@ -74,11 +83,12 @@
             <li><b>SolidWorks, Inventor, CATIA, Parasolid</b> und andere native CAD-Dateien im CAD-System als STEP exportieren.</li>
           </ul>
         </details>
-        <button class="btn pri" data-go="2">Weiter zum Schwärzen</button>
+        <button class="btn pri" data-go="2" id="go2">Weiter zum Schwärzen</button>
       </div>
 
       <!-- 2 -->
       <div class="pane" id="pane2" hidden>
+        <div class="note arbNote" id="arbNote2" hidden><b id="arbNote2B">Keine Schwärzung nötig</b> <span id="arbNote2T"></span></div>
         <div class="grp">
           <h2>Kundendaten schwärzen</h2>
           <p class="muted">Vorschläge kommen aus dem Text der Zeichnung. Logos, Stempel und alles Übersehene ziehst du mit der Maus als Rechteck auf.</p>
@@ -105,7 +115,12 @@
 
       <!-- 3 -->
       <div class="pane" id="pane3" hidden>
-        <div class="grp">
+        <button class="einfachBtn" id="einfachBtn" aria-pressed="false"><span class="sw" aria-hidden="true"><i></i></span><span class="tx"><b>Vereinfacht übergeben</b><small id="einfachT">Blendet alle zusätzlichen Angaben aus. Es bleibt nur ein Feld für deine Anweisungen.</small></span></button>
+        <div class="grp" id="einfachBox" hidden>
+          <label class="f breit"><span class="lbl">Anweisungen an Claude</span><textarea id="einfachText" rows="7" placeholder="z. B. Nur Bohrungen und Gewinde ausarbeiten, Maschine DMG DMU 65, keine Sonderwerkzeuge. Ergebnis als Excel."></textarea></label>
+          <small class="muted" id="einfachInfo">Leer gelassen, macht Claude die übliche Analyse mit Werkzeugempfehlung als Excel. Bitte keine Kundennamen hineinschreiben.</small>
+        </div>
+        <div class="grp" id="introBox">
           <h2>An Claude übergeben</h2>
           <p>Claude bekommt die geschwärzte Zeichnung, das STEP ohne Kundendaten, einen bestehenden Ablauf und deine Angaben. Die Features erkennt Claude selbst und arbeitet in einem eigenen Chat bis zur fertigen Excel.</p>
           <h3 class="mitT">Das geht an Claude</h3>
@@ -157,7 +172,7 @@
         <button class="btn pri big" id="claudeBtn">Prüfen und an Claude übergeben</button>
         <button class="btn big" id="dlAkt">Zeichnung (PDF) und STEP herunterladen</button>
         <p class="muted" id="claudeMode"></p>
-        <details class="dezent"><summary>So arbeitet Claude im Chat</summary>
+        <details class="dezent" id="skillsBox"><summary>So arbeitet Claude im Chat</summary>
         <ul class="skills">
           <li><b>drehfraes-bearbeitungsplan</b> Ablauf und Werkzeugliste</li>
           <li><b>walter-werkzeug-pruefen</b> Bezeichnungen und SAP auf walter-tools.com</li>

@@ -389,6 +389,33 @@ details.kurz > p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 body[data-step="4"] .viewer { display: none; }
 body[data-step="4"] .work { grid-template-columns: minmax(0, 760px); justify-content: center; }
 .bOder { grid-column: 1 / -1; margin: 6px 0 -2px; font-size: 12.5px; }
+
+/* Arbeitsordner statt Anhängen (Schritt 1) */
+.oder { display: flex; align-items: center; gap: 12px; color: var(--ter); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.oder::before, .oder::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.ablauf.arb > label.f, .ablauf.arb > small, .ablauf.arb > .arbSel { flex: 1 1 100%; }
+.ablauf.arb > small { font-size: 12px; color: var(--ter); }
+.ablauf.arb.da { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--step) 55%, transparent); }
+.arbSel { display: flex; gap: 10px; align-items: center; background: var(--c3); border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+.arbSel .t { font: 700 10px var(--font); letter-spacing: .05em; background: var(--step); color: var(--step-ink); border-radius: 5px; padding: 3px 6px; }
+.arbSel .n { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.arbSel .muted { font-size: 12.5px; }
+#arbHint.fehler { color: #ff6961; }
+.arbNote { display: grid; gap: 6px; }
+
+/* Vereinfacht übergeben (Schritt 3) */
+.einfachBtn { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 0; cursor: pointer; background: var(--c2); color: var(--ink); border-radius: var(--rs); padding: 13px 16px; font: inherit; }
+.einfachBtn:hover { background: color-mix(in srgb, var(--c2) 85%, var(--c3)); }
+.einfachBtn .tx { display: grid; gap: 2px; flex: 1; min-width: 0; } .einfachBtn b { font-size: 15px; font-weight: 600; } .einfachBtn small { font-size: 12.5px; color: var(--muted); }
+.einfachBtn .sw { order: 2; flex: none; width: 46px; height: 28px; border-radius: 999px; background: var(--c3); position: relative; transition: background .2s; }
+.einfachBtn .sw i { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.35); transition: left .2s; }
+.einfachBtn[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--step) 55%, transparent); }
+.einfachBtn[aria-pressed="true"] .sw { background: var(--step); } .einfachBtn[aria-pressed="true"] .sw i { left: 20px; }
+#einfachText { min-height: 140px; font-size: 14.5px; }
+#einfachBox .lbl { font-size: 14px; font-weight: 600; color: var(--ink); }
+body.einfach #vgFelder, body.einfach #hBox, body.einfach #skillsBox, body.einfach #introBox > p, body.einfach .mit li.vorg { display: none; }
+.ablauf.arb input[type=text] { background: var(--c3); }
+#pane2.nurOrdner > :not(#arbNote2):not([data-go]) { display: none; }
 </style>
 <div class="wrap">
   <header class="top">
@@ -449,6 +476,15 @@ body[data-step="4"] .work { grid-template-columns: minmax(0, 760px); justify-con
           <div class="row"><button class="btn pri" id="pick">Dateien wählen</button><button class="btn" id="bsp">Beispiel laden</button></div>
           <input type="file" id="file" accept=".pdf,.step,.stp,.p21,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
         </div>
+        <div class="oder" aria-hidden="true"><span>oder</span></div>
+        <div class="ablauf arb" id="arbBox">
+          <div class="tx"><b>Ordner auswählen statt anhängen</b><span class="muted">Claude holt sich die Unterlagen selbst aus dem Ordner an deinem PC und arbeitet dort. Nichts wird hochgeladen, SKORTOOL liest nur die Dateinamen. Schwärzen entfällt.</span></div>
+          <button class="btn" id="arbPick">Ordner wählen</button>
+          <input type="file" id="fileArb" webkitdirectory directory multiple hidden>
+          <div class="arbSel" id="arbSel" hidden><span class="t">ORDNER</span><span class="n" id="arbN"></span><span class="muted" id="arbZ"></span><button class="x" id="arbX" aria-label="Ordner entfernen" title="entfernen">×</button></div>
+          <label class="f breit">Pfad am PC <span class="muted">(im Explorer oben aus der Adresszeile kopieren)</span><input type="text" id="arbPfad" placeholder="z. B. C:\Projekte\Bauteil 12345" autocomplete="off" spellcheck="false"></label>
+          <small class="muted" id="arbHint">Fragt der Browser „Dateien hochladen?“, bleibt trotzdem alles hier: gelesen werden nur Namen und Größen.</small>
+        </div>
         <ul class="files" id="files"></ul>
         <div class="ablauf">
           <div class="tx"><b>Bestehender Ablauf (optional)</b><span class="muted">Arbeitsplan, Werkzeugliste oder Zeitstudie des Kunden als PDF, Bild, Excel oder CSV. Er wird in Schritt 2 wie die Zeichnung geschwärzt und geht als eigene Datei an Claude.</span></div>
@@ -466,11 +502,12 @@ body[data-step="4"] .work { grid-template-columns: minmax(0, 760px); justify-con
             <li><b>SolidWorks, Inventor, CATIA, Parasolid</b> und andere native CAD-Dateien im CAD-System als STEP exportieren.</li>
           </ul>
         </details>
-        <button class="btn pri" data-go="2">Weiter zum Schwärzen</button>
+        <button class="btn pri" data-go="2" id="go2">Weiter zum Schwärzen</button>
       </div>
 
       <!-- 2 -->
       <div class="pane" id="pane2" hidden>
+        <div class="note arbNote" id="arbNote2" hidden><b id="arbNote2B">Keine Schwärzung nötig</b> <span id="arbNote2T"></span></div>
         <div class="grp">
           <h2>Kundendaten schwärzen</h2>
           <p class="muted">Vorschläge kommen aus dem Text der Zeichnung. Logos, Stempel und alles Übersehene ziehst du mit der Maus als Rechteck auf.</p>
@@ -497,7 +534,12 @@ body[data-step="4"] .work { grid-template-columns: minmax(0, 760px); justify-con
 
       <!-- 3 -->
       <div class="pane" id="pane3" hidden>
-        <div class="grp">
+        <button class="einfachBtn" id="einfachBtn" aria-pressed="false"><span class="sw" aria-hidden="true"><i></i></span><span class="tx"><b>Vereinfacht übergeben</b><small id="einfachT">Blendet alle zusätzlichen Angaben aus. Es bleibt nur ein Feld für deine Anweisungen.</small></span></button>
+        <div class="grp" id="einfachBox" hidden>
+          <label class="f breit"><span class="lbl">Anweisungen an Claude</span><textarea id="einfachText" rows="7" placeholder="z. B. Nur Bohrungen und Gewinde ausarbeiten, Maschine DMG DMU 65, keine Sonderwerkzeuge. Ergebnis als Excel."></textarea></label>
+          <small class="muted" id="einfachInfo">Leer gelassen, macht Claude die übliche Analyse mit Werkzeugempfehlung als Excel. Bitte keine Kundennamen hineinschreiben.</small>
+        </div>
+        <div class="grp" id="introBox">
           <h2>An Claude übergeben</h2>
           <p>Claude bekommt die geschwärzte Zeichnung, das STEP ohne Kundendaten, einen bestehenden Ablauf und deine Angaben. Die Features erkennt Claude selbst und arbeitet in einem eigenen Chat bis zur fertigen Excel.</p>
           <h3 class="mitT">Das geht an Claude</h3>
@@ -549,7 +591,7 @@ body[data-step="4"] .work { grid-template-columns: minmax(0, 760px); justify-con
         <button class="btn pri big" id="claudeBtn">Prüfen und an Claude übergeben</button>
         <button class="btn big" id="dlAkt">Zeichnung (PDF) und STEP herunterladen</button>
         <p class="muted" id="claudeMode"></p>
-        <details class="dezent"><summary>So arbeitet Claude im Chat</summary>
+        <details class="dezent" id="skillsBox"><summary>So arbeitet Claude im Chat</summary>
         <ul class="skills">
           <li><b>drehfraes-bearbeitungsplan</b> Ablauf und Werkzeugliste</li>
           <li><b>walter-werkzeug-pruefen</b> Bezeichnungen und SAP auf walter-tools.com</li>
@@ -1490,9 +1532,9 @@ Das wird viel Arbeit und braucht viele Tokens. Arbeite trotzdem selbstständig u
     const nref = FS.referenzSeiten(S); const anbei = [n ? `die geschwärzte Zeichnung als PDF (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'}, nur Bilder, kein Text)` : '', S.stepAnon ? 'das STEP-Modell ohne Kundendaten (Bauteil_anonym.step)' : '', na ? `der bestehende Ablauf des Kunden, ebenfalls geschwärzt (Ablauf_geschwaerzt.pdf, ${na} ${na === 1 ? 'Seite' : 'Seiten'})` : '', nref ? `eine ähnliche Referenz, geschwärzt (Referenz_geschwaerzt.pdf, ${nref} ${nref === 1 ? 'Seite' : 'Seiten'})` : ''].filter(Boolean);
     return `Starte den Gesamtablauf für dieses Bauteil. Dieser Chat gehört nur zu diesem Bauteil.
 
-Anbei: ${anbei.join(' und ') || 'keine Datei'}.
-${n && S.stepAnon ? '' : nurAblauf ? 'Es gibt weder Zeichnung noch STEP. Die Excel-Ausarbeitung entsteht nur aus dem bestehenden Ablauf.\n' : (n ? 'Es gibt kein STEP-Modell. Anzahlen und Tiefen kommen nur aus der Zeichnung, was dort nicht eindeutig ist, bleibt offen.\n' : 'Es gibt keine Zeichnung. Passungen, Gewinde, Toleranzen und Oberflächen sind nicht bekannt und bleiben offen.\n')}${na ? `BESTEHENDER ABLAUF: Der angehängte Ablauf (Arbeitsplan, Werkzeugliste oder Zeitstudie des Kunden) ist der Ausgangsstand. Lies ihn ${nurAblauf ? 'ganz' : 'vor Schritt 1 ganz'}: Aufspannungen, Reihenfolge, Werkzeuge mit Schnittdaten und Zeiten. Übernimm, was gut ist, und begründe jede Abweichung. Für Fremdwerkzeuge darin den passenden Walter-Ersatz suchen (Skills walter-werkzeugvergleich und walter-werkzeuge-optimieren). Lege in der Excel ein Blatt „Vergleich Ablauf“ an (Pos. alt, Werkzeug alt, Walter neu, Änderung, Begründung). Was im Ablauf fehlt oder nicht zur Zeichnung passt, kommt auf die Liste der offenen Punkte.
-` : ''}Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt: ${nurAblauf ? 'im Ablauf geschwärzt.' : `in der Zeichnung${na ? ' und im Ablauf' : ''} geschwärzt, im STEP geleert.`} Frag nicht danach, suche nicht danach und versuche nicht, Geschwärztes zu erraten.
+Anbei: ${anbei.join(' und ') || (FS.arbDa(S) ? 'keine Datei, die Unterlagen liegen im Arbeitsordner an meinem PC (siehe unten)' : 'keine Datei')}.
+${(n && S.stepAnon) || FS.arbDa(S) ? '' : nurAblauf ? 'Es gibt weder Zeichnung noch STEP. Die Excel-Ausarbeitung entsteht nur aus dem bestehenden Ablauf.\n' : (n ? 'Es gibt kein STEP-Modell. Anzahlen und Tiefen kommen nur aus der Zeichnung, was dort nicht eindeutig ist, bleibt offen.\n' : 'Es gibt keine Zeichnung. Passungen, Gewinde, Toleranzen und Oberflächen sind nicht bekannt und bleiben offen.\n')}${na ? `BESTEHENDER ABLAUF: Der angehängte Ablauf (Arbeitsplan, Werkzeugliste oder Zeitstudie des Kunden) ist der Ausgangsstand. Lies ihn ${nurAblauf ? 'ganz' : 'vor Schritt 1 ganz'}: Aufspannungen, Reihenfolge, Werkzeuge mit Schnittdaten und Zeiten. Übernimm, was gut ist, und begründe jede Abweichung. Für Fremdwerkzeuge darin den passenden Walter-Ersatz suchen (Skills walter-werkzeugvergleich und walter-werkzeuge-optimieren). Lege in der Excel ein Blatt „Vergleich Ablauf“ an (Pos. alt, Werkzeug alt, Walter neu, Änderung, Begründung). Was im Ablauf fehlt oder nicht zur Zeichnung passt, kommt auf die Liste der offenen Punkte.
+` : ''}${FS.nurOrdner(S) ? '\n' + FS.arbText(S) : `Kunde, Bauteilname, Zeichnungs- und Projektnummer sind absichtlich entfernt: ${nurAblauf ? 'im Ablauf geschwärzt.' : `in der Zeichnung${na ? ' und im Ablauf' : ''} geschwärzt, im STEP geleert.`} Frag nicht danach, suche nicht danach und versuche nicht, Geschwärztes zu erraten.${FS.arbDa(S) ? '\n\n' + FS.arbText(S) : ''}`}
 
 ${FS.vorgabenText(S)}${FS.herkunftText(S)}
 
@@ -1540,10 +1582,10 @@ ${FS.herkunft(S).chats.length ? 'Das Projekt ist aus ' + (FS.herkunft(S).chats.l
 
 Bevor du anfängst: Bitte mich hier im Chat, dir diese Dateien anzuhängen, und warte, bis sie da sind:
 ${dateien.map(d => '- ' + d).join('\n')}
-${FS.zeichnungSeiten(S) || S.stepAnon ? 'Die Zeichnung ist geschwärzt, im STEP-Modell sind die Kundendaten entfernt.' : 'Der Ablauf ist geschwärzt. Es gibt keine Zeichnung und kein STEP, die Excel entsteht nur aus dem Ablauf.'} Fehlt danach noch eine Datei, frag gezielt nach genau dieser. Sind alle schon an dieser Nachricht angehängt, frag nicht noch einmal.
-Der vollständige Auftrag steht in Auftrag_Claude.txt. Lies ihn ganz, sag mir kurz, welche Dateien angekommen sind, und arbeite ihn dann ab: ${FS.zeichnungSeiten(S) || S.stepAnon ? 'Features selbst erkennen, Ablauf und Werkzeuge festlegen, Excel anlegen.' : 'Ablauf lesen, Walter-Werkzeuge festlegen, Excel anlegen.'}
+${FS.nurOrdner(S) ? 'Angehängt ist nur der Auftrag. Die Unterlagen liegen im Arbeitsordner an meinem PC, der Pfad steht im Auftrag. Hol sie dir dort selbst.' : FS.zeichnungSeiten(S) || S.stepAnon ? 'Die Zeichnung ist geschwärzt, im STEP-Modell sind die Kundendaten entfernt.' : 'Der Ablauf ist geschwärzt. Es gibt keine Zeichnung und kein STEP, die Excel entsteht nur aus dem Ablauf.'} Fehlt danach noch eine Datei, frag gezielt nach genau dieser. Sind alle schon an dieser Nachricht angehängt, frag nicht noch einmal.
+Der vollständige Auftrag steht in Auftrag_Claude.txt. Lies ihn ganz, sag mir kurz, welche Dateien angekommen sind, und arbeite ihn dann ab: ${S.einfach ? 'zuerst meine Anweisungen darin.' : FS.zeichnungSeiten(S) || S.stepAnon || FS.arbDa(S) ? 'Features selbst erkennen, Ablauf und Werkzeuge festlegen, Excel anlegen.' : 'Ablauf lesen, Walter-Werkzeuge festlegen, Excel anlegen.'}
 Arbeite selbstständig bis zum Ende durch. Schreib nach jedem Zwischenschritt einen kurzen Block „STAND – hier geht es weiter“ und mach ohne Rückfrage weiter, damit wir nach einem Abbruch dort weitermachen können.
-Sobald die Excel mit dem Ablauf steht, fragst du mich, ob es mit PPT, GPS-Schnittdaten oder CutView weitergeht. Kundendaten sind absichtlich entfernt, frag nicht danach.`;
+Sobald die Excel mit dem Ablauf steht, fragst du mich, ob es mit PPT, GPS-Schnittdaten oder CutView weitergeht. ${FS.nurOrdner(S) ? 'Kundennamen aus dem Ordner übernimmst du nirgends hin.' : 'Kundendaten sind absichtlich entfernt, frag nicht danach.'}`;
   };
   FS.chatUrl = text => 'https://claude.ai/new?q=' + encodeURIComponent(text);
 
@@ -1597,6 +1639,54 @@ Bitte:
 4. Am Ende „Kontrollieren“ und die Zeitberechnung laufen lassen und mir Hauptzeit, Nebenzeit und Auffälligkeiten nennen.
 5. Die CutView-Datei-Nr. ${FS.cvNummer(S) ? '(' + FS.cvNummer(S) + ') ' : ''}in die Projekt-Excel eintragen: Tabelle1 Zeile 3 unter der Projekt-Nr. als „CutView <Nr.>“ (Skill walter-projektliste-excel), als neue Version speichern. Kennst du die Nummer nicht, frag mich danach. Danach wieder anbieten, was noch fehlt (PPT, GPS).${FS.etappen('Werkzeuge, dann Arbeitsplan, dann Zeitberechnung')}`;
   };
+})();
+
+/* Arbeitsordner statt Anhängen (Schritt 1) und „vereinfacht übergeben“ (Schritt 3).
+   Ordner: Der Browser liest nur Namen und Größen der Dateien, nichts wird geöffnet oder hochgeladen. Claude holt sich die Unterlagen
+   am PC des Anwenders selbst und arbeitet dort. Deshalb gibt es dafür keine Schwärzung, nur die Regel zu Kundennamen.
+   Reine Funktionen ohne DOM. */
+'use strict';
+(function () {
+  const PFAD = /^([A-Za-z]:[\\/]|\\\\[^\\]|~?\/)/;
+  FS.arb = S => S.arb || {};
+  FS.arbPfad = S => { const p = String(FS.arb(S).pfad || '').trim().replace(/^"(.*)"$/, '$1').slice(0, 260); return PFAD.test(p) ? p : ''; };
+  FS.arbName = S => String(FS.arb(S).name || '').trim();
+  FS.arbDa = S => !!(FS.arbPfad(S) || FS.arbName(S));
+  /* nur der Ordner, nichts angehängt: dann braucht es keine Schwärzung */
+  FS.nurOrdner = S => FS.arbDa(S) && !S.pdf && !S.stepAnon;
+  FS.ARB_MAX = 80;
+  const groesse = b => b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+  FS.arbListe = function (S) {
+    const l = FS.arb(S).liste || []; if (!l.length) return '';
+    return l.slice(0, FS.ARB_MAX).map(d => '- ' + d.p + ' (' + groesse(d.s) + ')').join('\n') + (l.length > FS.ARB_MAX ? `\n- … und ${l.length - FS.ARB_MAX} weitere Dateien` : '');
+  };
+  FS.arbText = function (S) {
+    if (!FS.arbDa(S)) return '';
+    const p = FS.arbPfad(S), n = FS.arbName(S), l = FS.arbListe(S);
+    return `ARBEITSORDNER AN MEINEM PC (nicht angehängt)
+${p ? 'Pfad: ' + p : `Ordner „${n}“. Den vollständigen Pfad kennt der Browser nicht: such den Ordner an meinem PC, und findest du ihn nicht eindeutig, frag mich einmal nach dem Pfad.`}
+Die Unterlagen zu diesem Bauteil liegen in diesem Ordner. Hol dir die Infos dort selbst (Zeichnung, STEP, Ablauf, Excel, PPT, was da ist), über deinen Zugriff auf meinen PC (Ordnerzugriff, Remote Control oder Computer Use). Hast du keinen Zugriff, sag es mir in der ersten Antwort. Neue Dateien und neue Fassungen speicherst du in denselben Ordner, überschreib nichts.
+${l ? `Inhalt, wie ihn SKORTOOL gelistet hat (nur Namen, nichts geöffnet):\n${l}\n` : ''}KUNDENDATEN (verbindlich): Die Dateien im Ordner sind nicht geschwärzt. Lies sie, aber übernimm kundenbezogene Angaben (Kunde, Firma, Ansprechpartner, Bauteilname des Kunden, Zeichnungs- und Projektnummer des Kunden) nicht in neue Dateien, Dateinamen, Chat-Antworten oder an den Sandvik-Claude. Sprich von „Bauteil“ und nimm Platzhalter wie [KUNDE].`;
+  };
+
+  /* ---- Vereinfacht übergeben: nur freie Anweisungen, keine Vorgabenfelder ---- */
+  FS.einfachAuftrag = function (S) {
+    const n = FS.zeichnungSeiten(S), na = FS.ablaufSeiten(S), nr = FS.referenzSeiten(S), t = String(S.einfachText || '').trim();
+    const anbei = [n ? `die geschwärzte Zeichnung (Zeichnung_geschwaerzt.pdf, ${n} ${n === 1 ? 'Seite' : 'Seiten'})` : '', S.stepAnon ? 'das STEP-Modell ohne Kundendaten (Bauteil_anonym.step)' : '', na ? `der bestehende Ablauf, geschwärzt (Ablauf_geschwaerzt.pdf)` : '', nr ? 'eine Referenz, geschwärzt (Referenz_geschwaerzt.pdf)' : ''].filter(Boolean);
+    const ws = S.werkstoff ? 'Werkstoff: ' + S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO ' + S.iso : '') + '.\n' : '';
+    return `Auftrag aus SKORTOOL, vereinfacht übergeben. Dieser Chat gehört nur zu diesem Bauteil.
+
+${anbei.length ? 'Anbei: ' + anbei.join(', ') + '. Kundendaten darin sind absichtlich entfernt, frag nicht danach und rate sie nicht.' : 'Keine Datei angehängt.'}
+${FS.arbDa(S) ? '\n' + FS.arbText(S) + '\n' : ''}
+${FS.projNr(S) ? 'Projekt-Nr. ' + FS.projNr(S) + '.\n' : ''}${ws}
+MEINE ANWEISUNGEN
+${t || 'Keine eigenen Anweisungen. Analysiere die Unterlagen, erkenne die Features selbst und lege eine Walter-Werkzeugempfehlung als Projekt-Excel an (Skill walter-projektliste-excel). Was nicht angegeben ist, entscheidest du und nennst es unter Annahmen.'}
+
+Halte dich an meine Anweisungen. Was dort nicht steht, entscheidest du selbst und nennst es kurz als Annahme. Werkzeuge nur Walter, Standard vor Sonder. Bestellbezeichnungen und SAP-Nummern auf walter-tools.com prüfen (Skill walter-werkzeug-pruefen), nichts raten, Schnittdaten nur aus Walter GPS.
+${FS.dateinamen(S)}${FS.etappen('')}`;
+  };
+  /* der Auftrag, der in Schritt 3 übergeben wird */
+  FS.auftrag = S => S.einfach ? FS.einfachAuftrag(S) : FS.gesamtAuftrag(S);
 })();
 
 /* Weiterbearbeitung mit vorhandenem Stand: bestehender Chat, fertige Projekt-Excel, vorhandene PPT, CutView-Dateinummer,
@@ -1826,7 +1916,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   }
   function kurzSetzen(el, text) { const [k, r] = teilen(esc(text)); kurzBauen(el, k, r); }
   const S = FS.S = { pdf: null, dateien: [], stepName: '', page: 0, zoom: 1, fit: true, boxes: [], bid: 1, did: 1, step: null, stepAnon: null, zinfo: {},
-    projnr: '', kundennr: '', gesperrt: false, neuFrei: false, werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', ordner: '', excel: null, ppt: null, cv: '' }, herkunft: { chats: '', ordner: '', datei: '', aehnlich: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, rot: { a: -0.6, b: 1.05 } };
+    projnr: '', kundennr: '', gesperrt: false, neuFrei: false, werkstoff: '', zustand: '', iso: '', beispiel: false, vorgaben: {}, schritt: 1, ansicht: 'pdf', selBox: null, uebergeben: false, gpsBenutzt: false, best: { chat: '', ordner: '', excel: null, ppt: null, cv: '' }, herkunft: { chats: '', ordner: '', datei: '', aehnlich: '' }, dD: { text: '', ziele: { excel: true, ppt: false, cv: false }, neu: false }, arb: { name: '', pfad: '', liste: [] }, einfach: false, einfachText: '', rot: { a: -0.6, b: 1.05 } };
   const lokal = !(window.claude && typeof window.claude.use === 'function');
   const store = { get: k => { try { return localStorage.getItem('fs.' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem('fs.' + k, v); } catch (e) { /* ohne Speicher geht es auch */ } } };
 
@@ -1848,7 +1938,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   }
   async function ladeZeichnung(f) { seitenAnhaengen((istPdf(f) ? await FS.pdfLaden(await f.arrayBuffer()) : await FS.bildLaden(f)).pages, f.name); }
   function ladeStep(text, name) { const an = FS.stepAnonymisieren(text); S.step = FS.stepLesen(an.text); S.stepAnon = an; S.stepName = name; neuerStand(); }
-  function leeren() { warSchon = false; S.pdf = null; S.dateien = []; S.step = null; S.stepAnon = null; S.stepName = ''; S.boxes = []; S.page = 0; S.selBox = null; S.zinfo = {}; S.beispiel = false; neuerStand(); }
+  function leeren() { warSchon = false; S.pdf = null; S.dateien = []; S.step = null; S.stepAnon = null; S.stepName = ''; S.boxes = []; S.page = 0; S.selBox = null; S.zinfo = {}; S.beispiel = false; S.arb = { name: '', pfad: '', liste: [] }; if ($('arbPfad')) $('arbPfad').value = ''; neuerStand(); }
   function zeichnungWeg(id) {
     const alt = S.pdf.pages, neu = alt.filter(p => p.datei !== id), map = new Map(); neu.forEach((p, i) => map.set(p.nr, i + 1));
     S.boxes = S.boxes.filter(b => map.has(b.page)); S.boxes.forEach(b => { b.page = map.get(b.page); });
@@ -2103,19 +2193,31 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   const seiten = n => n + (n === 1 ? ' Seite' : ' Seiten'), stellen = n => n + (n === 1 ? ' Stelle' : ' Stellen');
   function listen() {
     document.body.dataset.step = S.schritt;
+    const ord = FS.arbDa(S), nurOrd = FS.nurOrdner(S);
+    document.body.classList.toggle('einfach', S.einfach); $('einfachBtn').setAttribute('aria-pressed', S.einfach); $('einfachBox').hidden = !S.einfach;
+    $('einfachT').textContent = S.einfach ? 'Ein: nur deine Anweisungen gehen an Claude. Zum Ausschalten nochmals tippen.' : 'Blendet alle zusätzlichen Angaben aus. Es bleibt nur ein Feld für deine Anweisungen.';
     const np = zSeiten().length, na = aSeiten().length, akt = S.boxes.filter(b => b.aktiv).length;
     $('chipBsp').hidden = !S.beispiel;
     $('chipNet').textContent = S.uebergeben ? 'Dateien für Claude gespeichert' : lokal ? 'Lokal: diese Datei kann keine Verbindung aufbauen' : 'Lokal im Browser: nichts wird gesendet';
     $('chipNet').classList.toggle('sent', S.uebergeben);
     [1, 2, 3].forEach(i => { $('tab' + i).classList.toggle('lock', gesperrtSchritt(i)); $('tab' + i).setAttribute('aria-disabled', gesperrtSchritt(i)); });
     $('w4Ueb').hidden = !S.gesperrt; $('w4UebT').textContent = (S.uebergebenAm ? 'Übergeben am ' + S.uebergebenAm + '. ' : '') + 'Originale, Schwärzungen und Schwärz-Begriffe sind aus SKORTOOL gelöscht. Im Chat liegen nur die geschwärzten Dateien. Für Schritt 4 bleiben Projekt-Nr., Werkstoff, Vorgaben und Chat. Schritt 1 bis 3 sind für dieses Projekt gesperrt.'; $('w4Neu').hidden = S.neuFrei;
-    [1, 2, 3, 4].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('tab' + i).classList.toggle('done', S.schritt !== i && ((i < 3 && !!(S.pdf || S.step) && i < S.schritt) || (i === 3 && S.uebergeben))); $('pane' + i).hidden = S.schritt !== i; });
+    [1, 2, 3, 4].forEach(i => { $('tab' + i).setAttribute('aria-selected', S.schritt === i); $('tab' + i).classList.toggle('done', S.schritt !== i && ((i < 3 && !!(S.pdf || S.step || ord) && i < S.schritt) || (i === 3 && S.uebergeben))); $('pane' + i).hidden = S.schritt !== i; });
     // 1
-    $('tab1s').textContent = np || na || S.step ? [np ? 'Zeichnung ' + seiten(np) : '', S.step ? 'STEP' : '', na ? 'Ablauf' : ''].filter(Boolean).join(' + ') : 'Zeichnung und STEP';
+    $('tab1s').textContent = np || na || S.step || ord ? [ord ? 'Ordner' : '', np ? 'Zeichnung ' + seiten(np) : '', S.step ? 'STEP' : '', na ? 'Ablauf' : ''].filter(Boolean).join(' + ') : 'Zeichnung und STEP';
+    { const l = FS.arb(S).liste || [], pf = String(S.arb.pfad || '').trim(); $('arbSel').hidden = !FS.arbName(S); $('arbN').textContent = FS.arbName(S); $('arbZ').textContent = l.length === 1 ? '1 Datei' : l.length + ' Dateien';
+      $('arbBox').classList.toggle('da', ord); $('arbPick').textContent = FS.arbName(S) ? 'Anderen Ordner' : 'Ordner wählen';
+      const falsch = pf && !FS.arbPfad(S), tr = FS.trefferIn(pf, kundenBegriffe());
+      $('arbHint').textContent = falsch ? 'Das ist kein vollständiger Pfad. Er beginnt z. B. mit C:\\ oder \\\\Server\\.' : tr.length ? 'Im Pfad steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.' : FS.arbName(S) && !FS.arbPfad(S) ? 'Der Browser verrät den vollständigen Pfad nicht. Trag ihn oben ein, sonst sucht Claude den Ordner „' + FS.arbName(S) + '“ selbst.' : ord ? 'Claude bekommt Pfad und Dateiliste im Auftrag und holt sich die Unterlagen dort. Schwärzen entfällt für den Ordner.' : 'Fragt der Browser „Dateien hochladen?“, bleibt trotzdem alles hier: gelesen werden nur Namen und Größen.';
+      $('arbHint').classList.toggle('fehler', !!(falsch || tr.length));
+      $('go2').dataset.go = nurOrd ? 3 : 2; $('go2').textContent = nurOrd ? 'Weiter zu Claude (Schwärzen entfällt)' : 'Weiter zum Schwärzen'; }
     $('files').innerHTML = S.dateien.map(d => `<li><span class="t${d.art === 'ablauf' || d.art === 'referenz' ? ' abl' : ''}">${d.art === 'ablauf' ? 'ABLAUF' : d.art === 'referenz' ? 'REFERENZ' : /\.pdf$/i.test(d.name) ? 'PDF' : 'BILD'}</span><span class="n">${esc(d.name)}</span><span class="muted">${seiten(d.n)}</span><button class="x" data-z="${d.id}" aria-label="${esc(d.name)} entfernen" title="entfernen">×</button></li>`).join('')
       + (S.step ? `<li><span class="t">STEP</span><span class="n">${esc(S.stepName)}</span><span class="muted">${S.step.nFlaechen} Flächen</span><button class="x" data-s="1" aria-label="STEP entfernen" title="entfernen">×</button></li>` : '');
     // 2
-    $('tab2s').textContent = S.pdf ? stellen(akt) + ' geschwärzt' : 'Kundendaten entfernen';
+    $('tab2s').textContent = S.pdf ? stellen(akt) + ' geschwärzt' : nurOrd ? 'nicht nötig (Ordner)' : 'Kundendaten entfernen';
+    $('arbNote2').hidden = !ord; $('pane2').classList.toggle('nurOrdner', nurOrd);
+    $('arbNote2B').textContent = nurOrd ? 'Keine Schwärzung nötig: Ordner gewählt' : 'Der Ordner braucht keine Schwärzung';
+    $('arbNote2T').textContent = nurOrd ? 'Claude holt sich die Unterlagen selbst aus dem Ordner an deinem PC. SKORTOOL gibt nichts weiter, angehängt wird nur der Auftrag. Die Dateien im Ordner sind nicht geschwärzt: Claude darf sie lesen, übernimmt Kundennamen laut Auftrag aber nirgends hin, auch nicht in Dateinamen oder an den Sandvik-Claude.' : 'Claude liest den Ordner direkt an deinem PC. Die hochgeladenen Dateien unten werden trotzdem geschwärzt, bevor sie mitgehen.';
     $('bSum').innerHTML = `<span><b>${akt}</b> geschwärzt</span><span><b>${S.boxes.length - akt}</b> ausgeschaltet</span><span><b>${S.boxes.filter(b => b.quelle === 'manuell').length}</b> von Hand</span>`;
     const ng = np + na; $('pgList').hidden = ng < 2;
     if (ng > 1) $('pgList').innerHTML = S.pdf.pages.map((p, i) => { const n = aktivAuf(p.nr); return `<button class="pg${i === S.page ? ' sel' : ''}${n ? '' : ' leer'}" data-p="${i}" title="${n ? stellen(n) + ' geschwärzt' : 'Auf dieser Seite ist nichts geschwärzt'}">${p.art === 'ablauf' ? 'Abl. ' : 'S. '}${p.nr}<b>${n}</b></button>`; }).join('');
@@ -2134,15 +2236,16 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
       S.stepAnon ? ['ok', 'STEP-Modell', 'ohne Kundendaten', `${S.stepAnon.gefunden.length} Kopfeinträge, ${S.stepAnon.namenEntfernt} Namen entfernt`] : ['fehlt', 'STEP-Modell', 'nicht geladen', ''],
       [S.werkstoff ? 'ok' : 'warn', 'Werkstoff', S.werkstoff ? esc(S.werkstoff) : 'noch offen', S.werkstoff ? (S.iso ? 'ISO-Gruppe ' + S.iso : '') : 'bestimmt Sorte und Schnittdaten'],
     ];
+    if (ord) { const l = FS.arb(S).liste || []; kacheln.unshift(['ok', 'Arbeitsordner', esc(FS.arbPfad(S) || FS.arbName(S)), (l.length ? (l.length === 1 ? '1 Datei' : l.length + ' Dateien') + ', ' : '') + 'nicht hochgeladen, Claude holt sie am PC']); for (let i = kacheln.length - 1; i > 0; i--) if (kacheln[i][0] === 'fehlt') kacheln.splice(i, 1); }
     const zeichen = { ok: '✓', warn: '!', fehlt: '–' };
     $('mitList').innerHTML = kacheln.map(k => `<li class="${k[0]}"><span class="ic" aria-hidden="true">${zeichen[k[0]]}</span><span class="t"><b>${k[1]}</b><span>${k[2]}</span>${k[3] ? `<small>${k[3]}</small>` : ''}</span></li>`).join('')
       + `<li class="vorg ${nf ? '' : 'ok'}"><span class="t"><b>Vorgaben für Claude</b><span>${fertig} von ${fr.length} angegeben${nf ? ' · den Rest entscheidet Claude' : ''}</span></span><span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${fr.length}" aria-valuenow="${fertig}"><i style="width:${Math.round(fertig / fr.length * 100)}%"></i></span></li>`;
     $('tab3s').textContent = S.uebergeben ? 'Dateien gespeichert' : 'Angaben und Übergabe';
-    $('claudeBtn').disabled = !S.pdf && !S.stepAnon;
+    $('claudeBtn').disabled = !S.pdf && !S.stepAnon && !ord;
     $('claudeMode').textContent = 'Vor dem Speichern siehst du jede Seite und den ganzen Auftrag und musst alles freigeben. ' + (lokal ? 'Diese lokale Datei baut keine Verbindung auf.' : 'Der Scanner sendet selbst nichts.') + ' Den Chat öffnest du mit einem Klick und hängst die Dateien dort an.';
     const hatZ = zSeiten().length > 0, beide = hatZ && S.stepAnon, abl = aSeiten().length ? ' und Ablauf' : '';
     $('dlAkt').disabled = !S.pdf && !S.stepAnon; $('dlAkt').textContent = beide || abl ? 'Nur Dateien herunterladen' : hatZ ? 'Nur Zeichnung (PDF) herunterladen' : S.stepAnon ? 'Nur STEP herunterladen' : 'Zeichnung (PDF) und STEP herunterladen';
-    $('aufTxt').textContent = FS.gesamtAuftrag(S);
+    $('aufTxt').textContent = FS.auftrag(S);
     { const h = FS.herkunft(S); $('hChatsN').textContent = h.chats.length ? (h.chats.length === 1 ? '1 Chat' : h.chats.length + ' Chats') : '';
       $('hChatsHint').textContent = h.falsch.length ? 'Kein Claude-Link: ' + h.falsch.join(', ') + '. Bitte die Adresse oben im Chat kopieren.' : 'Claude liest diese Chats über die Suche in früheren Chats und übernimmt Entscheidungen und offene Punkte.';
       $('hChatsHint').classList.toggle('fehler', !!h.falsch.length);
@@ -2270,8 +2373,8 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
     $('vgInfo').textContent = (n ? 'Bei der Übergabe frage ich einmal nach dem, was fehlt. Den Rest entscheidet Claude.' : 'Alle Vorgaben angegeben.') + ' Der Text geht unverändert an Claude, bitte keine Kundendaten hineinschreiben.';
   }
   function claudeStart() {
-    if (!S.pdf && !S.stepAnon) { FS.toast('Bitte zuerst eine Zeichnung, ein STEP oder einen bestehenden Ablauf hochladen.'); schritt(1); return; }
-    const fehlt = (S.werkstoff ? [] : WS).concat(FS.vorgabenFehlt(S)); if (!fehlt.length) { freigabeOeffnen(); return; }
+    if (!S.pdf && !S.stepAnon && !FS.arbDa(S)) { FS.toast('Bitte zuerst eine Zeichnung, ein STEP, einen bestehenden Ablauf oder einen Ordner wählen.'); schritt(1); return; }
+    const fehlt = (S.werkstoff ? [] : WS).concat(FS.vorgabenFehlt(S)); if (!fehlt.length || S.einfach) { freigabeOeffnen(); return; }
     $('vorFelder').innerHTML = fehlt.map(f => feld(f, 'vd_')).join(''); $('vorDlg').hidden = false;
     const erst = $('vorFelder').querySelector('select,input'); if (erst) erst.focus();
   }
@@ -2295,17 +2398,17 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
         fig.append(cap, im); box.appendChild(fig);
       }
       $('toast').hidden = true;
-    } else box.innerHTML = '<p class="note">Keine Zeichnung geladen. Übergeben wird nur das STEP ohne Kundendaten.</p>';
+    } else box.innerHTML = FS.nurOrdner(S) ? '<p class="note">Es wird keine Datei angehängt. Claude holt sich die Unterlagen selbst aus dem Arbeitsordner an deinem PC. Unten steht der Auftrag mit Pfad und Dateiliste.</p>' : '<p class="note">Keine Zeichnung geladen. Übergeben wird nur das STEP ohne Kundendaten.</p>';
     if (S.pdf && !zSeiten().length) box.insertAdjacentHTML('afterbegin', '<p class="note">Keine Zeichnung geladen. Claude erstellt die Excel nur aus dem Ablauf.</p>');
-    $('relStep').textContent = S.stepAnon ? `STEP ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt, Geometrie unverändert.` : (zSeiten().length ? 'Kein STEP geladen. Übergeben wird nur die Zeichnung.' : 'Kein STEP geladen.');
+    $('relStep').textContent = FS.nurOrdner(S) ? 'Arbeitsordner: ' + (FS.arbPfad(S) || FS.arbName(S)) + '. Nicht geschwärzt, Claude liest dort direkt.' : S.stepAnon ? `STEP ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt, Geometrie unverändert.` : (zSeiten().length ? 'Kein STEP geladen. Übergeben wird nur die Zeichnung.' : 'Kein STEP geladen.');
     const ang = Object.assign({ 'Projekt-Nr.': FS.projNr(S) || 'noch keine', 'Kunden-Nr.': FS.kundenNr(S) || 'keine', Werkstoff: S.werkstoff ? S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO ' + S.iso : '') : 'nicht angegeben' }, FS.vorgabenDaten(S));
     $('relVor').textContent = Object.entries(ang).map(([k, v]) => k + ': ' + v).join('\n');
-    $('relData').textContent = relModus ? FS.umarbeitenAuftrag(S, S.dD) : FS.gesamtAuftrag(S);
+    $('relData').textContent = relModus ? FS.umarbeitenAuftrag(S, S.dD) : FS.auftrag(S);
     $('relPc').textContent = relModus ? 'Dateien speichern und Auftrag kopieren' : 'Dateien speichern und Chat vorbereiten';
     const w = [], ohne = S.pdf ? S.pdf.pages.filter(p => !aktivAuf(p.nr)).map(p => p.nr) : [];
     if (ohne.length) w.push(S.pdf.pages.length === 1 ? 'Es ist nichts geschwärzt.' : `Auf Seite ${ohne.join(', ')} ist nichts geschwärzt.`);
     if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
-    { const vt = (Object.values(ang).join(' ') + (relModus ? ' ' + S.dD.text : '') + ' ' + [S.herkunft.ordner, S.herkunft.datei, S.herkunft.aehnlich].join(' ')).toLowerCase(), tr = $('begriffe').value.split(/[,;]/).map(x => x.trim()).filter(x => x.length > 1 && vt.includes(x.toLowerCase())); if (tr.length) w.push('In deinen Angaben steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.'); }
+    { const vt = (Object.values(ang).join(' ') + (relModus ? ' ' + S.dD.text : ' ' + (S.einfach ? S.einfachText : '')) + ' ' + [S.arb.pfad, S.herkunft.ordner, S.herkunft.datei, S.herkunft.aehnlich].join(' ')).toLowerCase(), tr = $('begriffe').value.split(/[,;]/).map(x => x.trim()).filter(x => x.length > 1 && vt.includes(x.toLowerCase())); if (tr.length) w.push('In deinen Angaben steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.'); }
     $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
     $('relOkT').textContent = S.pdf ? (S.pdf.pages.length > 1 ? `Ich habe alle ${S.pdf.pages.length} Seiten geprüft. Es sind keine Kundendaten mehr zu sehen.` : (zSeiten().length ? 'Ich habe die Zeichnung geprüft.' : 'Ich habe den Ablauf geprüft.') + ' Es sind keine Kundendaten mehr zu sehen.') : 'Ich habe die Angaben geprüft. Es stehen keine Kundendaten darin.';
     $('relOk').checked = false; $('relPc').disabled = true; $('relDlg').hidden = false; $('relDlg').querySelector('.dlg').scrollTop = 0;
@@ -2321,7 +2424,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   async function uebergeben() {                               // Dateien speichern, Auftrag kopieren, Fenster mit Link zum neuen Chat zeigen
     $('relDlg').hidden = true;
     if (relModus) { const n = await dateienSpeichern(); await kopiert(FS.umarbeitenAuftrag(S, S.dD), 'Auftrag zum Umarbeiten kopiert' + (n.length ? ', gespeichert: ' + n.join(', ') : '') + '.' + ziel()); if (S.gesperrt && S.dD.neu) nachUebergabe(); return; }
-    const auftrag = FS.gesamtAuftrag(S), namen = await dateienSpeichern();
+    const auftrag = FS.auftrag(S), namen = await dateienSpeichern();
     if (await FS.speichern('Auftrag_Claude.txt', new Blob([auftrag], { type: 'text/plain' }))) namen.push('Auftrag_Claude.txt');
     chatText = auftrag; const ok = await FS.kopieren(auftrag);
     $('chatFiles').textContent = namen.join(', ') || 'keine Datei gespeichert, bitte den Auftrag mit Strg+V einfügen';
@@ -2335,6 +2438,15 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
   document.querySelectorAll('.steps button').forEach(b => b.addEventListener('click', () => schritt(+b.dataset.step)));
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { schritt(+b.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   $('pick').onclick = () => $('file').click(); $('bsp').onclick = () => beispielLaden();
+  $('arbPick').onclick = () => { if (S.gesperrt && !S.neuFrei) { FS.toast('Nach der Übergabe zuerst in Schritt 4 „Neue Zeichnung hochladen“ wählen.', 6000); return; } $('fileArb').click(); };
+  $('fileArb').onchange = e => { const fl = [...e.target.files]; e.target.value = ''; if (!fl.length) return;
+    const rel = f => String(f.webkitRelativePath || f.name), name = rel(fl[0]).split('/')[0];
+    const liste = fl.map(f => ({ p: rel(f).split('/').slice(1).join('/') || f.name, s: f.size })).filter(d => !d.p.split('/').some(x => /^(\.|~\$)/.test(x) || /^(thumbs\.db|desktop\.ini)$/i.test(x))).sort((a, b) => a.p.localeCompare(b.p, 'de'));
+    S.arb.name = name; S.arb.liste = liste; neuerStand(); listen(); FS.toast(`Ordner „${name}“ gewählt: ${liste.length} Dateien. Es wird nichts hochgeladen.`, 6000); if (!FS.arbPfad(S)) $('arbPfad').focus(); };
+  $('arbX').onclick = () => { S.arb = { name: '', pfad: '', liste: [] }; $('arbPfad').value = ''; neuerStand(); listen(); };
+  $('arbPfad').oninput = () => { S.arb.pfad = $('arbPfad').value; neuerStand(); listen(); };
+  $('einfachBtn').onclick = () => { S.einfach = !S.einfach; store.set('einfach', S.einfach ? '1' : ''); listen(); if (S.einfach) $('einfachText').focus(); };
+  $('einfachText').oninput = () => { S.einfachText = $('einfachText').value; listen(); };
   $('ablPick').onclick = () => $('fileAbl').click(); $('fileAbl').onchange = e => { const fl = [...e.target.files]; e.target.value = ''; ablaufDateien(fl); };
   $('upPdf').onclick = () => $('filePdf').click(); $('upStep').onclick = () => $('fileStep').click();
   ['file', 'filePdf', 'fileStep'].forEach(i => { $(i).onchange = e => { dateien(e.target.files); e.target.value = ''; }; });
@@ -2413,7 +2525,7 @@ ${FS.cutviewVorhanden(S) && ziele.includes('CutView') ? '\n' + FS.cutviewVorhand
 
   /* ================= Start ================= */
   document.querySelectorAll('[data-kurz]').forEach((el, i) => { el.dataset.kurzId = 'k' + i; const [k, r] = teilen(el.innerHTML.trim()); kurzBauen(el, k, r); });
-  $('begriffe').value = store.get('begriffe');
+  $('begriffe').value = store.get('begriffe'); S.einfach = store.get('einfach') === '1';
   ['upPdf', 'upStep', 'upAbl'].forEach(i => { $(i).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(i).click(); } }); });
   [['hChats', 'chats'], ['hOrdner', 'ordner'], ['hDatei', 'datei'], ['hAehnlich', 'aehnlich']].forEach(([id, k]) => { $(id).oninput = () => { S.herkunft[k] = $(id).value; if (k === 'ordner') store.set('refOrdner', $(id).value.trim()); listen(); }; });
   $('hOrdner').value = S.herkunft.ordner = store.get('refOrdner');
