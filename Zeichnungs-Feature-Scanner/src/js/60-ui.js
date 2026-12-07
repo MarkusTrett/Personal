@@ -336,6 +336,7 @@
       S.stepAnon ? ['ok', 'STEP-Modell', 'ohne Kundendaten', `${S.stepAnon.gefunden.length} Kopfeinträge, ${S.stepAnon.namenEntfernt} Namen entfernt`] : ['fehlt', 'STEP-Modell', 'nicht geladen', ''],
       [S.werkstoff ? 'ok' : 'warn', 'Werkstoff', S.werkstoff ? esc(S.werkstoff) : 'noch offen', S.werkstoff ? (S.iso ? 'ISO-Gruppe ' + S.iso : '') : 'bestimmt Sorte und Schnittdaten'],
     ];
+    if (S.einfach) for (let i = kacheln.length - 1; i >= 0; i--) if (kacheln[i][1] === 'Werkstoff') kacheln.splice(i, 1);
     if (ord) { const l = FS.arb(S).liste || []; kacheln.unshift(['ok', 'Arbeitsordner', esc(FS.arbPfad(S) || FS.arbName(S)), (l.length ? (l.length === 1 ? '1 Datei' : l.length + ' Dateien') + ', ' : '') + 'nicht hochgeladen, Claude holt sie am PC']); for (let i = kacheln.length - 1; i > 0; i--) if (kacheln[i][0] === 'fehlt') kacheln.splice(i, 1); }
     const zeichen = { ok: '✓', warn: '!', fehlt: '–' };
     $('mitList').innerHTML = kacheln.map(k => `<li class="${k[0]}"><span class="ic" aria-hidden="true">${zeichen[k[0]]}</span><span class="t"><b>${k[1]}</b><span>${k[2]}</span>${k[3] ? `<small>${k[3]}</small>` : ''}</span></li>`).join('')
@@ -344,7 +345,7 @@
     $('claudeBtn').disabled = !S.pdf && !S.stepAnon && !ord;
     $('claudeMode').textContent = 'Vor dem Speichern siehst du jede Seite und den ganzen Auftrag und musst alles freigeben. ' + (lokal ? 'Diese lokale Datei baut keine Verbindung auf.' : 'Der Scanner sendet selbst nichts.') + ' Den Chat öffnest du mit einem Klick und hängst die Dateien dort an.';
     const hatZ = zSeiten().length > 0, beide = hatZ && S.stepAnon, abl = aSeiten().length ? ' und Ablauf' : '';
-    $('dlAkt').disabled = !S.pdf && !S.stepAnon; $('dlAkt').textContent = beide || abl ? 'Nur Dateien herunterladen' : hatZ ? 'Nur Zeichnung (PDF) herunterladen' : S.stepAnon ? 'Nur STEP herunterladen' : 'Zeichnung (PDF) und STEP herunterladen';
+    $('dlAkt').disabled = !S.pdf && !S.stepAnon; $('dlAkt').hidden = nurOrd; $('dlAkt').textContent = beide || abl ? 'Nur Dateien herunterladen' : hatZ ? 'Nur Zeichnung (PDF) herunterladen' : S.stepAnon ? 'Nur STEP herunterladen' : 'Zeichnung (PDF) und STEP herunterladen';
     $('aufTxt').textContent = FS.auftrag(S);
     { const h = FS.herkunft(S); $('hChatsN').textContent = h.chats.length ? (h.chats.length === 1 ? '1 Chat' : h.chats.length + ' Chats') : '';
       $('hChatsHint').textContent = h.falsch.length ? 'Kein Claude-Link: ' + h.falsch.join(', ') + '. Bitte die Adresse oben im Chat kopieren.' : 'Claude liest diese Chats über die Suche in früheren Chats und übernimmt Entscheidungen und offene Punkte.';
@@ -502,12 +503,14 @@
     if (S.pdf && !zSeiten().length) box.insertAdjacentHTML('afterbegin', '<p class="note">Keine Zeichnung geladen. Claude erstellt die Excel nur aus dem Ablauf.</p>');
     $('relStep').textContent = FS.nurOrdner(S) ? 'Arbeitsordner: ' + (FS.arbPfad(S) || FS.arbName(S)) + '. Nicht geschwärzt, Claude liest dort direkt.' : S.stepAnon ? `STEP ohne Kundendaten: ${S.stepAnon.gefunden.length} Kopfeinträge und ${S.stepAnon.namenEntfernt} Namen entfernt, Geometrie unverändert.` : (zSeiten().length ? 'Kein STEP geladen. Übergeben wird nur die Zeichnung.' : 'Kein STEP geladen.');
     const ang = Object.assign({ 'Projekt-Nr.': FS.projNr(S) || 'noch keine', 'Kunden-Nr.': FS.kundenNr(S) || 'keine', Werkstoff: S.werkstoff ? S.werkstoff + (S.zustand ? ' (' + S.zustand + ')' : '') + (S.iso ? ', ISO ' + S.iso : '') : 'nicht angegeben' }, FS.vorgabenDaten(S));
+    if (!relModus && S.einfach) { const e = { 'Vereinfacht übergeben': 'ja, ohne Vorgabenfelder' }; if (FS.projNr(S)) e['Projekt-Nr.'] = FS.projNr(S); if (S.werkstoff) e.Werkstoff = ang.Werkstoff; e['Anweisungen'] = String(S.einfachText || '').trim() || 'keine, Claude macht die übliche Analyse'; Object.keys(ang).forEach(k => delete ang[k]); Object.assign(ang, e); }
+    $('relFuss').textContent = FS.nurOrdner(S) && !relModus ? 'Der Knopf speichert nur den Auftrag (Auftrag_Claude.txt), kopiert ihn und zeigt den Link zum neuen Claude-Chat. Aus dem Ordner wird nichts kopiert.' : 'Der Knopf speichert die geschwärzte Zeichnung (PDF), das STEP ohne Kundendaten und den Auftrag, kopiert den Auftrag und zeigt den Link zum neuen Claude-Chat.';
     $('relVor').textContent = Object.entries(ang).map(([k, v]) => k + ': ' + v).join('\n');
     $('relData').textContent = relModus ? FS.umarbeitenAuftrag(S, S.dD) : FS.auftrag(S);
     $('relPc').textContent = relModus ? 'Dateien speichern und Auftrag kopieren' : 'Dateien speichern und Chat vorbereiten';
     const w = [], ohne = S.pdf ? S.pdf.pages.filter(p => !aktivAuf(p.nr)).map(p => p.nr) : [];
     if (ohne.length) w.push(S.pdf.pages.length === 1 ? 'Es ist nichts geschwärzt.' : `Auf Seite ${ohne.join(', ')} ist nichts geschwärzt.`);
-    if (!S.werkstoff) w.push('Es ist kein Werkstoff angegeben.');
+    if (!S.werkstoff && !(S.einfach && !relModus)) w.push('Es ist kein Werkstoff angegeben.');
     { const vt = (Object.values(ang).join(' ') + (relModus ? ' ' + S.dD.text : ' ' + (S.einfach ? S.einfachText : '')) + ' ' + [S.arb.pfad, S.herkunft.ordner, S.herkunft.datei, S.herkunft.aehnlich].join(' ')).toLowerCase(), tr = $('begriffe').value.split(/[,;]/).map(x => x.trim()).filter(x => x.length > 1 && vt.includes(x.toLowerCase())); if (tr.length) w.push('In deinen Angaben steht ein Begriff, der geschwärzt werden soll: ' + tr.join(', ') + '.'); }
     $('relWarn').hidden = !w.length; $('relWarn').textContent = w.join(' ');
     $('relOkT').textContent = S.pdf ? (S.pdf.pages.length > 1 ? `Ich habe alle ${S.pdf.pages.length} Seiten geprüft. Es sind keine Kundendaten mehr zu sehen.` : (zSeiten().length ? 'Ich habe die Zeichnung geprüft.' : 'Ich habe den Ablauf geprüft.') + ' Es sind keine Kundendaten mehr zu sehen.') : 'Ich habe die Angaben geprüft. Es stehen keine Kundendaten darin.';

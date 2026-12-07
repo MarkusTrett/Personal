@@ -63,7 +63,7 @@
           <button class="btn" id="arbPick">Ordner wählen</button>
           <input type="file" id="fileArb" webkitdirectory directory multiple hidden>
           <div class="arbSel" id="arbSel" hidden><span class="t">ORDNER</span><span class="n" id="arbN"></span><span class="muted" id="arbZ"></span><button class="x" id="arbX" aria-label="Ordner entfernen" title="entfernen">×</button></div>
-          <label class="f breit">Pfad am PC <span class="muted">(im Explorer oben aus der Adresszeile kopieren)</span><input type="text" id="arbPfad" placeholder="z. B. C:\Projekte\Bauteil 12345" autocomplete="off" spellcheck="false"></label>
+          <label class="f breit"><span>Pfad am PC <span class="muted">(im Explorer oben aus der Adresszeile kopieren)</span></span><input type="text" id="arbPfad" placeholder="z. B. C:\Projekte\Bauteil 12345" autocomplete="off" spellcheck="false"></label>
           <small class="muted" id="arbHint">Fragt der Browser „Dateien hochladen?“, bleibt trotzdem alles hier: gelesen werden nur Namen und Größen.</small>
         </div>
         <ul class="files" id="files"></ul>
@@ -308,7 +308,7 @@
     <details><summary>Ganzen Auftrag ansehen</summary><pre id="relData"></pre></details>
     <div class="note warn" id="relWarn" hidden></div>
     <label class="checkline"><input type="checkbox" id="relOk"><span id="relOkT">Ich habe alle Seiten geprüft. Es sind keine Kundendaten mehr zu sehen.</span></label>
-    <p class="muted">Der Knopf speichert die geschwärzte Zeichnung (PDF), das STEP ohne Kundendaten und den Auftrag, kopiert den Auftrag und zeigt den Link zum neuen Claude-Chat.</p>
+    <p class="muted" id="relFuss">Der Knopf speichert die geschwärzte Zeichnung (PDF), das STEP ohne Kundendaten und den Auftrag, kopiert den Auftrag und zeigt den Link zum neuen Claude-Chat.</p>
     <div class="end"><button class="btn" id="relNo">Abbrechen</button><button class="btn pri" id="relPc" disabled>Dateien speichern und Chat vorbereiten</button></div>
   </div>
 </div>
