@@ -7,7 +7,7 @@ from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
 
-F="Calibri"; INK="1D1D1F"; SEC="6E6E73"; TER="AEAEB2"; GRP="F5F5F7"; LINE="ECECF0"; HL="D2D2D7"
+F="Calibri"; INK="151816"; SEC="5D655F"; TER="A3ADA5"; GRP="F4F5F3"; LINE="E8EBE7"; HL="D4D9D3"   # Farbtöne wie Artefakt „Projektstart Mac-Cowork“ (08.12.2026)
 BLUE="0069AB"; GREEN="3C8326"; AMBER="B98900"; RED="D20A42"; INP="EEF4FA"
 thin=Side(style="thin",color=LINE)
 def fnt(**k): k.setdefault("name",F); k.setdefault("size",10); k.setdefault("color",INK); return Font(**k)
@@ -32,7 +32,7 @@ def kopf(ws,title,sub):
     ws.row_dimensions[H].height=30
     for c,t,_ in COLS:
         x=ws[f"{c}{H}"]; x.value=t.upper() if "\n" not in t else t.upper()
-        x.font=fnt(size=8,bold=True,color="8E8E93")
+        x.font=fnt(size=8,bold=True,color="8A928B")
         x.alignment=Alignment(horizontal="center" if c in CENTER else "left",vertical="bottom",wrap_text=True)
         x.border=Border(bottom=Side(style="thin",color=HL))
     ws["P10"]="MENGE"; ws["P10"].font=fnt(size=8,bold=True,color=BLUE)
@@ -50,7 +50,7 @@ def leer_vorbereiten(ws,archiv=False):
     for r in range(D0,END+1):
         ws[f"D{r}"].value=f'=IF($B{r}="","",IF($E{r}="",1,{"0" if archiv else dformel(r)}))'
         for c,_,_ in COLS:
-            x=ws[f"{c}{r}"]; x.font=fnt(color="515154"); x.alignment=Alignment(horizontal="center" if c in CENTER else "left",vertical="center")
+            x=ws[f"{c}{r}"]; x.font=fnt(color="3F4641"); x.alignment=Alignment(horizontal="center" if c in CENTER else "left",vertical="center")
         ws[f"D{r}"].font=fnt(bold=True); ws[f"D{r}"].number_format='0;-0;"–"'
         ws[f"B{r}"].font=fnt(color=SEC); ws[f"C{r}"].font=fnt(color=SEC); ws[f"E{r}"].font=fnt(size=9,color=TER); ws[f"F{r}"].font=fnt(size=9,color=SEC)
         ws[f"G{r}"].font=fnt(); ws[f"H{r}"].font=Font(name="Consolas",size=9,color=INK); ws[f"I{r}"].number_format='"●  "@'; ws[f"O{r}"].font=fnt(color=BLUE)
@@ -73,7 +73,7 @@ def zeilen(ws,rows):
             v["D"]=f'=IF({plz},0,ROUNDUP(IF($R{r}<>"",$R{r},{calc})/MAX(1,$Q{r}),0)*MAX(1,$Q{r}))'
         for c,_,_ in COLS:
             cell=ws[f"{c}{r}"]; cell.value=v.get(c)
-            cell.font=fnt(bold=isg and c in "BCDG", color=INK if (isg or c in "GD") else "515154")
+            cell.font=fnt(bold=isg and c in "BCDG", color=INK if (isg or c in "GD") else "3F4641")
             cell.alignment=Alignment(horizontal="center" if c in CENTER else "left",vertical="center",indent=2 if (c=="G" and not isg) else 0)
             cell.border=Border(bottom=thin)
             if isg:
@@ -102,7 +102,7 @@ def regeln(ws,last):
     cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="GPS geprüft"',font=Font(color=GREEN)))
     cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Katalogwerte"',font=Font(color=BLUE)))
     cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Richtwerte"',font=Font(color=AMBER)))
-    cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Manuell eingefügt"',font=Font(color="6E6E73")))
+    cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Manuell eingefügt"',font=Font(color=SEC)))
     cf.add(f"N{D0}:N{END}",rule(f'$N{D0}="☑"',font=Font(color=BLUE,bold=True)))
     # Übergruppe = Pos. eingetragen und Gr. leer; Gr. befüllt = Unterposition (egal welche Pos.-Nummer)
     istg=f'$E{D0}=""'
@@ -220,7 +220,7 @@ regeln(ws,last)
 ws["Q2"]='=SUMPRODUCT((C12:C300=5168847)*(E12:E300="")*(LEFT(J12:J300,11)<>"Platzhalter")*(J12:J300<>"wird nicht mehr gebraucht"))'; ws["Q2"].font=fnt(size=8,color="FFFFFF")   # Hilfswert: aktive Gruppen
 ws["R2"]='=IF(Q2=0,0,Q3/Q2)'; ws["R2"].font=fnt(size=8,color="FFFFFF")    # Hilfswert: Anteil
 ws["Q3"]='=SUMPRODUCT((C12:C300=5168847)*(E12:E300="")*(LEFT(J12:J300,11)<>"Platzhalter")*(J12:J300<>"wird nicht mehr gebraucht")*EXACT(LEFT(TRIM(M12:M300),1),"G")*(((LEN(TRIM(M12:M300))=1)+(MID(TRIM(M12:M300),2,1)=" ")+(MID(TRIM(M12:M300),2,1)="/"))>0))'; ws["Q3"].font=fnt(size=8,color="FFFFFF")  # Hilfswert: Gruppen mit G
-ws["I2"]="FREIGABE MIT G"; ws["I2"].font=fnt(size=8,bold=True,color="8E8E93"); ws["I2"].alignment=Alignment(vertical="bottom")
+ws["I2"]="FREIGABE MIT G"; ws["I2"].font=fnt(size=8,bold=True,color="8A928B"); ws["I2"].alignment=Alignment(vertical="bottom")
 ws.merge_cells("J2:K2")
 ws["J2"]='=TEXT(R2,"0 %")&"  ·  "&Q3&" von "&Q2&" Gruppen"'
 ws["J2"].font=fnt(size=9,bold=True,color=SEC); ws["J2"].alignment=Alignment(horizontal="right",vertical="bottom")
@@ -233,7 +233,7 @@ for z in ("I3:K3","J2:K2"):
     cf.add(z,rule("$R$2>=0.5",font=Font(color=AMBER),stopIfTrue=True))
     cf.add(z,rule("$Q$2>0",font=Font(color=RED),stopIfTrue=True))
 ws.row_dimensions[3].height=18
-ws["I4"]="ÜBERSICHT"; ws["I4"].font=fnt(size=8,bold=True,color="8E8E93"); ws["I4"].alignment=Alignment(vertical="bottom")
+ws["I4"]="ÜBERSICHT"; ws["I4"].font=fnt(size=8,bold=True,color="8A928B"); ws["I4"].alignment=Alignment(vertical="bottom")
 kpis=[["=COUNTIF(C12:C300,5168847)","Gruppen"],['=COUNTIF(I12:I300,"GPS geprüft")',"GPS geprüft"],['=COUNTIF(I12:I300,"Katalogwerte")',"Katalogwerte"],
       ['=COUNTIF(I12:I300,"Richtwerte")',"Richtwerte"],['=COUNTIF(J12:J300,"Sonder")',"Sonder"],["=Q3","G geprüft"],
       ['=COUNTIF(N12:N300,"☑")',"✦ geändert"],["=Saetze","Werkzeugsätze"],['=COUNTIF(Archiv!C12:C300,5168847)','=IF(COUNTIF(Archiv!C12:C300,5168847)>0,"Archiv · Pos. neu?","Archiv")']]
@@ -287,7 +287,7 @@ L=[("Spalte / Feld","Wert","Bedeutung"),
 for i,row in enumerate(L):
     for j,v in enumerate(row):
         c=lg.cell(row=3+i,column=2+j,value=v)
-        c.font=fnt(size=8 if i==0 else 10,bold=(i==0 or j==0),color="8E8E93" if i==0 else INK)
+        c.font=fnt(size=8 if i==0 else 10,bold=(i==0 or j==0),color="8A928B" if i==0 else INK)
         c.alignment=Alignment(vertical="center",wrap_text=True); c.border=Border(bottom=thin)
     lg.row_dimensions[3+i].height=44 if len(row[2])>160 else (30 if len(row[2])>80 else 18)
 wb.save(AUS)

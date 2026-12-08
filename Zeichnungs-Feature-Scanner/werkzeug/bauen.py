@@ -13,7 +13,9 @@ lies = lambda *p: open(os.path.join(R, *p), encoding="utf-8").read()
 b64 = lambda *p: base64.b64encode(open(os.path.join(R, *p), "rb").read()).decode()
 sicher = lambda js: js.replace("</script", "<\\/script")
 
-css, body = lies("src", "app.css"), lies("src", "index.html")
+css, body = lies("src", "app.css") + lies("src", "theme-hell.css"), lies("src", "index.html")
+thema = "<script>\n" + lies("src", "theme.js") + "</script>\n"
+PLEX = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">\n'
 app = "\n".join(lies(f) for f in sorted(glob.glob(os.path.join(R, "src", "js", "*.js"))))
 app = app.replace("if (typeof module !== 'undefined') module.exports = FS;", "")
 pdfjs = sicher(lies("vendor", "pdfjs-3.11.174", "pdf.min.js"))
@@ -23,7 +25,7 @@ daten = ("window.FS_BEISPIEL_PDF='%s';window.FS_BEISPIEL_STEP='%s';window.FS_VOR
 
 inhalt = ("<title>SKORTOOL</title>\n"
           '<meta name="claude:viewport-fit-sides" content="cover">\n'
-          "<style>\n" + css + "</style>\n" + body +
+          "<style>\n" + css + "</style>\n" + thema + body +
           "\n<script>/* pdf.js 3.11.174, Apache-2.0, Mozilla */\n" + pdfjs + "</script>\n"
           "<script>/* pdf.js Worker, läuft im Hauptfenster */\n" + worker + "</script>\n"
           "<script>" + daten + "</script>\n<script>\n" + sicher(app) + "\n</script>\n")
@@ -43,15 +45,16 @@ sw_app = sw_app.replace("if (typeof module !== 'undefined') module.exports = FS;
 sw_daten = ("window.FS_SCHWAERZER=true;window.FS_BEISPIEL_PDF='%s';window.FS_BEISPIEL_STEP='%s';" %
             (b64("beispiel", "Flansch_MB-4711-03.pdf"), b64("beispiel", "Flansch_MB-4711-03.step")))
 sw_inhalt = ("<title>SKORTOOL Schwärzer</title>\n"
+             '<meta name="claude:search" content="Werkzeug zum Schwärzen von Kundendaten in Zeichnungen, Arbeitsplänen und STEP-Modellen direkt im Browser. Man lädt Dateien, prüft vorgeschlagene Schwärzungen und lädt alles als ZIP herunter. Heller Werkstatt-Look mit weißen Karten und Walter-Farben, abends automatisch dunkel. Auch Anonymisierer oder Redaktionswerkzeug.">\n'
              '<meta name="claude:viewport-fit-sides" content="cover">\n'
-             "<style>\n" + css + lies("src", "schwaerzer", "schwaerzer.css") + "</style>\n" + body.replace("<h1>SKORTOOL</h1>", "<h1>SKORTOOL Schwärzer</h1>") +
+             "<style>\n" + css + lies("src", "schwaerzer", "schwaerzer.css") + "</style>\n" + thema + body.replace("<h1>SKORTOOL</h1>", "<h1>SKORTOOL Schwärzer</h1>") +
              "\n<script>/* pdf.js 3.11.174, Apache-2.0, Mozilla */\n" + pdfjs + "</script>\n"
              "<script>/* pdf.js Worker, läuft im Hauptfenster */\n" + worker + "</script>\n"
              "<script>" + sw_daten + "</script>\n<script>\n" + sicher(sw_app) + "\n</script>\n")
 sw_lokal = lokal.replace(inhalt, sw_inhalt)
 
 os.makedirs(os.path.join(R, "dist"), exist_ok=True)
-for name, text in (("Zeichnungs-Feature-Scanner.html", lokal), ("artifact.html", inhalt),
-                   ("SKORTOOL-Schwaerzer.html", sw_lokal), ("schwaerzer-artifact.html", sw_inhalt)):
+for name, text in (("Zeichnungs-Feature-Scanner.html", lokal), ("artifact.html", PLEX + inhalt),
+                   ("SKORTOOL-Schwaerzer.html", sw_lokal), ("schwaerzer-artifact.html", PLEX + sw_inhalt)):
     open(os.path.join(R, "dist", name), "w", encoding="utf-8").write(text)
     print(name, round(len(text.encode()) / 1e6, 2), "MB")

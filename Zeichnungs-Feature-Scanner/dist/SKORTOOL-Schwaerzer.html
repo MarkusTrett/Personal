@@ -5,6 +5,7 @@
 <style>[hidden]{display:none!important}img{max-width:100%}</style>
 </head><body>
 <title>SKORTOOL Schwärzer</title>
+<meta name="claude:search" content="Werkzeug zum Schwärzen von Kundendaten in Zeichnungen, Arbeitsplänen und STEP-Modellen direkt im Browser. Man lädt Dateien, prüft vorgeschlagene Schwärzungen und lädt alles als ZIP herunter. Heller Werkstatt-Look mit weißen Karten und Walter-Farben, abends automatisch dunkel. Auch Anonymisierer oder Redaktionswerkzeug.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 [hidden] { display: none !important; }
@@ -416,6 +417,50 @@ body[data-step="4"] .work { grid-template-columns: minmax(0, 760px); justify-con
 body.einfach #vgFelder, body.einfach #hBox, body.einfach #skillsBox, body.einfach #introBox > p, body.einfach .mit li.vorg { display: none; }
 .ablauf.arb input[type=text] { background: var(--c3); }
 #pane2.nurOrdner > :not(#arbNote2):not([data-go]) { display: none; }
+/* ---- Heller Look nach „Projektstart Mac-Cowork“: Laufkarte, weiße Karten mit feinem Rand, Walter-Farben, IBM Plex.
+   Aktiv mit <html data-theme="light">; Umschalter oben rechts (#themeBtn), Wahl bleibt gespeichert. ---- */
+:root[data-theme="light"] {
+  --bg: #f4f5f3; --c1: #ffffff; --c2: #f4f5f3; --c3: #e8ebe7; --c4: #d4d9d3;
+  --ink: #151816; --muted: #5d655f; --ter: #8a928b; --line: #dfe3de;
+  --blau: #0069ab; --gelb: #fcc300; --rot: #d20a42; --gruen: #3c8326;
+  --ok: #3c8326; --warn: #b98900; --warn-soft: #fdf6dc; --bad: #d20a42;
+  --font: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Consolas, Menlo, monospace;
+  --r: 8px; --rk: 12px; --rs: 8px; color-scheme: light;
+}
+:root[data-theme="light"] body[data-step="1"], :root[data-theme="light"] .steps button:nth-child(1) { --step-ink: #fff; }
+:root[data-theme="light"] body[data-step="2"], :root[data-theme="light"] .steps button:nth-child(2) { --step-ink: #151816; }
+:root[data-theme="light"] body.sw[data-step="3"], :root[data-theme="light"] body.sw .steps button:nth-child(3),
+:root[data-theme="light"] body[data-step="4"], :root[data-theme="light"] .steps button:nth-child(4) { --step-ink: #fff; }
+:root[data-theme="light"] body { -webkit-font-smoothing: auto; letter-spacing: 0; }
+:root[data-theme="light"] h1 { font-weight: 600; letter-spacing: -.01em; }
+:root[data-theme="light"] h3 { color: var(--muted); }
+/* Karten: weiß mit 1px Rand statt grauer Flächen */
+:root[data-theme="light"] .viewer, :root[data-theme="light"] .panel,
+:root[data-theme="light"] .steps, :root[data-theme="light"] .dlg { box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme="light"] .steps button[aria-selected="true"] { background: #fff; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(21,24,22,.08); }
+:root[data-theme="light"] .steps button.done .no { color: #fff; }
+:root[data-theme="light"] .glow { background: var(--line); }
+:root[data-theme="light"] .glow i, :root[data-theme="light"] .chip::before { box-shadow: none; }
+:root[data-theme="light"] .marke::after { background: #fff; }
+:root[data-theme="light"] .chip { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme="light"] .stage { background: var(--c3); }
+:root[data-theme="light"] .blatt { box-shadow: 0 0 0 1px var(--line), 0 2px 8px rgba(21,24,22,.10); }
+:root[data-theme="light"] .v3d { background: radial-gradient(ellipse at 50% 40%, #ffffff, #e8ebe7 72%); }
+:root[data-theme="light"] .vcube button, :root[data-theme="light"] .hud button, :root[data-theme="light"] .info3d { background: rgba(255,255,255,.88); box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme="light"] .hud button[aria-pressed="true"] { background: color-mix(in srgb, var(--step) 18%, #fff); }
+:root[data-theme="light"] .btn.pri { box-shadow: none; }
+:root[data-theme="light"] input[type=text], :root[data-theme="light"] input[type=url], :root[data-theme="light"] select, :root[data-theme="light"] textarea { background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme="light"] input:focus, :root[data-theme="light"] select:focus, :root[data-theme="light"] textarea:focus { background: #fff; }
+:root[data-theme="light"] .mit li.ok .ic { color: #fff; }
+:root[data-theme="light"] .note.err b, :root[data-theme="light"] #arbHint.fehler { color: var(--bad); }
+:root[data-theme="light"] .modal { background: rgba(21,24,22,.35); }
+:root[data-theme="light"] .dlg { box-shadow: inset 0 0 0 1px var(--line), 0 30px 80px rgba(21,24,22,.25); }
+:root[data-theme="light"] #toast { background: rgba(21,24,22,.92); color: #fff; }
+/* Umschalter Hell/Dunkel */
+.themeBtn { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 12px; font: 500 12.5px var(--font); background: var(--c1); color: var(--muted); cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); }
+.themeBtn:hover { color: var(--ink); }
+:root[data-theme="light"] .seg button[aria-pressed="true"] { background: #fff; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(21,24,22,.08); }
 /* SKORTOOL Schwärzer: 3 Schritte, Schritt 3 grün, nur der eigene Bereich in pane3 */
 body.sw[data-step="3"], body.sw .steps button:nth-child(3) { --step: var(--gruen); --step-ink: #000; }
 body.sw .glow i { width: 33.3%; } body.sw[data-step="2"] .glow i { left: 33.3%; } body.sw[data-step="3"] .glow i { left: 66.6%; }
@@ -431,6 +476,49 @@ body.sw #pane3 > :not(#swPane) { display: none !important; }
 #swGo { background: var(--gruen); color: #000; }
 #swGo:disabled { opacity: .45; }
 </style>
+<script>
+/* Hell/Dunkel: tagsüber hell, nach Sonnenuntergang dunkel (Wunsch Markus 08.12.2026). Ort fest: Linz, Österreich.
+   Der Knopf .themeBtn schaltet von Hand um; die Wahl gilt bis zum nächsten Sonnenauf- bzw. -untergang, danach wieder automatisch. */
+(function () {
+  var LAT = 48.31, LON = 14.29, KEY = 'skortool-theme', rad = Math.PI / 180;
+  function sonne(d, auf) {           // Sonnenauf-/untergang (NOAA-Näherung) als Date
+    var n = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+    var g = 2 * Math.PI / 365 * (n - 1);
+    var eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    var dek = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    var c = (Math.cos(90.833 * rad) / (Math.cos(LAT * rad) * Math.cos(dek))) - Math.tan(LAT * rad) * Math.tan(dek);
+    var ha = Math.acos(Math.max(-1, Math.min(1, c))) / rad;
+    var min = 720 - 4 * (LON + (auf ? ha : -ha)) - eq;                 // Minuten nach Mitternacht UTC
+    return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + min * 6e4);
+  }
+  function auto(t) { return t >= sonne(t, true) && t < sonne(t, false) ? 'light' : 'dark'; }
+  function grenze(t) {               // nächster Wechsel nach t
+    var h = [], i, d;
+    for (i = 0; i < 2; i++) { d = new Date(t.getTime() + i * 864e5); h.push(sonne(d, true), sonne(d, false)); }
+    return h.filter(function (x) { return x > t; }).sort(function (a, b) { return a - b; })[0];
+  }
+  function lies() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function setze() {
+    var t = new Date(), m = lies(), th = auto(t);
+    if (m && m.bis > t.getTime()) th = m.th; else if (m) { try { localStorage.removeItem(KEY); } catch (e) {} }
+    document.documentElement.dataset.theme = th;
+    document.querySelectorAll('.themeBtn').forEach(function (b) {
+      b.textContent = th === 'light' ? '☾  Dunkel' : '☀︎  Hell';
+      b.title = (m && m.bis > t.getTime() ? 'Von Hand gewählt bis ' : 'Automatisch, Wechsel um ') + grenze(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
+    });
+  }
+  window.FS_THEME = { setze: setze, sonne: sonne, auto: auto };
+  setze();
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.themeBtn'); if (!b) return;
+    var t = new Date(), th = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    try { localStorage.setItem(KEY, JSON.stringify({ th: th, bis: grenze(t).getTime() })); } catch (e2) {}
+    setze();
+  });
+  document.addEventListener('DOMContentLoaded', setze);
+  setInterval(setze, 60000);
+})();
+</script>
 <div class="wrap">
   <header class="top">
     <span class="marke" aria-hidden="true"></span>
@@ -439,6 +527,7 @@ body.sw #pane3 > :not(#swPane) { display: none !important; }
     <span class="chip bsp" id="chipBsp" hidden>Beispiel mit erfundenen Daten</span>
     <span class="sp"></span>
     <span class="muted ver" id="ver"></span>
+    <button type="button" class="themeBtn" title="Hell/Dunkel">☾  Dunkel</button>
     <nav class="steps" role="tablist" aria-label="Schritte">
       <button role="tab" data-step="1" id="tab1"><span class="no">1</span><span class="nm">Hochladen<small id="tab1s">Zeichnung und STEP</small></span></button>
       <button role="tab" data-step="2" id="tab2"><span class="no">2</span><span class="nm">Schwärzen<small id="tab2s">Kundendaten entfernen</small></span></button>
