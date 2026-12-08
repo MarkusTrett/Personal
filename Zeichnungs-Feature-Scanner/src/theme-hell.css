@@ -1,0 +1,44 @@
+/* ---- Heller Look nach „Projektstart Mac-Cowork“: Laufkarte, weiße Karten mit feinem Rand, Walter-Farben, IBM Plex.
+   Aktiv mit <html data-theme="light">; Umschalter oben rechts (#themeBtn), Wahl bleibt gespeichert. ---- */
+:root[data-theme="light"] {
+  --bg: #f4f5f3; --c1: #ffffff; --c2: #f4f5f3; --c3: #e8ebe7; --c4: #d4d9d3;
+  --ink: #151816; --muted: #5d655f; --ter: #8a928b; --line: #dfe3de;
+  --blau: #0069ab; --gelb: #fcc300; --rot: #d20a42; --gruen: #3c8326;
+  --ok: #3c8326; --warn: #b98900; --warn-soft: #fdf6dc; --bad: #d20a42;
+  --font: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Consolas, Menlo, monospace;
+  --r: 8px; --rk: 12px; --rs: 8px; color-scheme: light;
+}
+:root[data-theme="light"] body[data-step="1"], :root[data-theme="light"] .steps button:nth-child(1) { --step-ink: #fff; }
+:root[data-theme="light"] body[data-step="2"], :root[data-theme="light"] .steps button:nth-child(2) { --step-ink: #151816; }
+:root[data-theme="light"] body.sw[data-step="3"], :root[data-theme="light"] body.sw .steps button:nth-child(3),
+:root[data-theme="light"] body[data-step="4"], :root[data-theme="light"] .steps button:nth-child(4) { --step-ink: #fff; }
+:root[data-theme="light"] body { -webkit-font-smoothing: auto; letter-spacing: 0; }
+:root[data-theme="light"] h1 { font-weight: 600; letter-spacing: -.01em; }
+:root[data-theme="light"] h3 { color: var(--muted); }
+/* Karten: weiß mit 1px Rand statt grauer Flächen */
+:root[data-theme="light"] .viewer, :root[data-theme="light"] .panel,
+:root[data-theme="light"] .steps, :root[data-theme="light"] .dlg { box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme="light"] .steps button[aria-selected="true"] { background: #fff; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(21,24,22,.08); }
+:root[data-theme="light"] .steps button.done .no { color: #fff; }
+:root[data-theme="light"] .glow { background: var(--line); }
+:root[data-theme="light"] .glow i, :root[data-theme="light"] .chip::before { box-shadow: none; }
+:root[data-theme="light"] .marke::after { background: #fff; }
+:root[data-theme="light"] .chip { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme="light"] .stage { background: var(--c3); }
+:root[data-theme="light"] .blatt { box-shadow: 0 0 0 1px var(--line), 0 2px 8px rgba(21,24,22,.10); }
+:root[data-theme="light"] .v3d { background: radial-gradient(ellipse at 50% 40%, #ffffff, #e8ebe7 72%); }
+:root[data-theme="light"] .vcube button, :root[data-theme="light"] .hud button, :root[data-theme="light"] .info3d { background: rgba(255,255,255,.88); box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme="light"] .hud button[aria-pressed="true"] { background: color-mix(in srgb, var(--step) 18%, #fff); }
+:root[data-theme="light"] .btn.pri { box-shadow: none; }
+:root[data-theme="light"] input[type=text], :root[data-theme="light"] input[type=url], :root[data-theme="light"] select, :root[data-theme="light"] textarea { background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme="light"] input:focus, :root[data-theme="light"] select:focus, :root[data-theme="light"] textarea:focus { background: #fff; }
+:root[data-theme="light"] .mit li.ok .ic { color: #fff; }
+:root[data-theme="light"] .note.err b, :root[data-theme="light"] #arbHint.fehler { color: var(--bad); }
+:root[data-theme="light"] .modal { background: rgba(21,24,22,.35); }
+:root[data-theme="light"] .dlg { box-shadow: inset 0 0 0 1px var(--line), 0 30px 80px rgba(21,24,22,.25); }
+:root[data-theme="light"] #toast { background: rgba(21,24,22,.92); color: #fff; }
+/* Umschalter Hell/Dunkel */
+.themeBtn { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 12px; font: 500 12.5px var(--font); background: var(--c1); color: var(--muted); cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); }
+.themeBtn:hover { color: var(--ink); }
+:root[data-theme="light"] .seg button[aria-pressed="true"] { background: #fff; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(21,24,22,.08); }

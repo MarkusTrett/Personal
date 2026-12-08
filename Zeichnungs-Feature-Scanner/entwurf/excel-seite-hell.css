@@ -1,0 +1,17 @@
+:root[data-theme="light"]{--bg:#f4f5f3;--card:#fff;--card2:#fff;--ink:#151816;--sec:#5d655f;--line:#dfe3de;
+--blue:#0069ab;--blueb:#0069ab;--yel:#fcc300;--red:#d20a42;--grn:#3c8326;--grnb:#3c8326;color-scheme:light;
+--f:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+:root[data-theme="light"] body{font-family:var(--f)}
+:root[data-theme="light"] h1{font-weight:600}
+:root[data-theme="light"] .card,:root[data-theme="light"] .fact,:root[data-theme="light"] .prev{border:1px solid var(--line);border-radius:12px}
+:root[data-theme="light"] .step{border:1px solid var(--line);border-left:3px solid var(--c);border-radius:8px}
+:root[data-theme="light"] .num{color:#fff}:root[data-theme="light"] .step[style*="yel"] .num{color:#151816}
+:root[data-theme="light"] button{border-radius:8px}
+:root[data-theme="light"] button.q{background:#fff;color:var(--ink);border:1px solid var(--line)}
+:root[data-theme="light"] .drop{border-color:var(--line);background:var(--bg)}
+:root[data-theme="light"] label.f input,:root[data-theme="light"] label.f select,:root[data-theme="light"] textarea{background:var(--bg)}
+:root[data-theme="light"] .tw{background:#fff;border:1px solid var(--line);border-radius:8px}
+:root[data-theme="light"] th{background:#f4f5f3}
+:root[data-theme="light"] tr.grp td{background:#f4f5f3}
+:root[data-theme="light"] .mono,:root[data-theme="light"] td.sap{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.themeBtn{position:fixed;top:16px;right:16px;display:inline-flex;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:500 12.5px var(--f);background:var(--card);color:var(--sec);cursor:pointer}
