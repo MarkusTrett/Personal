@@ -15,10 +15,13 @@ def fill(c): return PatternFill("solid",fgColor=c)
 def rule(f,**k): return FormulaRule(formula=[f],**k)
 
 H=11; D0=12; END=300   # Kopfzeile, erste Datenzeile
-COLS=[("B","Pos.",8),("C","SAP",10),("D","Stk.",8),("E","Gr.",7),("F","Typ",12),("G","Bestellbezeichnung",36),
-      ("H","GPS-Daten",42),("I","Schnittdaten",17),("J","Auswahl",17),("K","kW · Nm",17),("L","Standzeit\nmin",10),
-      ("M","Bemerkungen",28),("N","✦",7),("O","✦ Arbeitsschritte",28),("P","je\nWkz.",9),("Q","Min.-\nmenge",10),("R","Menge\nmanuell",11)]
-CENTER=set("BDELNPQR")
+# G = geprüft (09.12.2026): eigene schmale Spalte direkt vor der Bestellbezeichnung (Beschreibung)
+COLS=[("B","Pos.",8),("C","SAP",10),("D","Stk.",8),("E","Gr.",7),("F","Typ",12),("G","G",4),("H","Bestellbezeichnung",36),
+      ("I","GPS-Daten",42),("J","Schnittdaten",17),("K","Auswahl",17),("L","kW · Nm",17),("M","Standzeit\nmin",10),
+      ("N","Bemerkungen",28),("O","✦",7),("P","✦ Arbeitsschritte",28),("Q","je\nWkz.",9),("R","Min.-\nmenge",10),("S","Menge\nmanuell",11)]
+CENTER=set("BDEGMOQRS")
+def gok(r):  # „G“ in Spalte G der Gruppenzeile = vom Nutzer geprüft und freigegeben
+    return f'AND($B{r}<>"",$E{r}="",UPPER(TRIM($G{r}))="G")'
 
 def rng(c): return f"${c}${D0}:${c}${END}"
 
@@ -35,15 +38,15 @@ def kopf(ws,title,sub):
         x.font=fnt(size=8,bold=True,color="8A928B")
         x.alignment=Alignment(horizontal="center" if c in CENTER else "left",vertical="bottom",wrap_text=True)
         x.border=Border(bottom=Side(style="thin",color=HL))
-    ws["P10"]="MENGE"; ws["P10"].font=fnt(size=8,bold=True,color=BLUE)
-    for c in "PQR": ws[f"{c}10"].border=Border(bottom=Side(style="thin",color=BLUE))
+    ws["Q10"]="MENGE"; ws["Q10"].font=fnt(size=8,bold=True,color=BLUE)
+    for c in "QRS": ws[f"{c}10"].border=Border(bottom=Side(style="thin",color=BLUE))
 
 def dformel(r):
-    plz=f'COUNTIFS({rng("B")},$E{r},{rng("J")},"Platzhalter*")>0'
-    halter=f'(SUMIFS({rng("R")},{rng("E")},$E{r},{rng("F")},"WP-Halter")+COUNTIFS({rng("E")},$E{r},{rng("F")},"WP-Halter",{rng("R")},"")*Saetze*Faktor_WP)'
+    plz=f'COUNTIFS({rng("B")},$E{r},{rng("K")},"Platzhalter*")>0'
+    halter=f'(SUMIFS({rng("S")},{rng("E")},$E{r},{rng("F")},"WP-Halter")+COUNTIFS({rng("E")},$E{r},{rng("F")},"WP-Halter",{rng("S")},"")*Saetze*Faktor_WP)'
     fak=f'IF($F{r}="Bohrer",Faktor_Bohrer,IF($F{r}="Fräser",Faktor_Fraeser,IF($F{r}="WP-Halter",Faktor_WP,Faktor_Sonst)))'
-    calc=f'IF($F{r}="Wendeplatte",$P{r}*{halter}*Plattensaetze,$P{r}*Saetze*{fak})'
-    return f'IF({plz},0,ROUNDUP(IF($R{r}<>"",$R{r},{calc})/MAX(1,$Q{r}),0)*MAX(1,$Q{r}))'
+    calc=f'IF($F{r}="Wendeplatte",$Q{r}*{halter}*Plattensaetze,$Q{r}*Saetze*{fak})'
+    return f'IF({plz},0,ROUNDUP(IF($S{r}<>"",$S{r},{calc})/MAX(1,$R{r}),0)*MAX(1,$R{r}))'
 
 def leer_vorbereiten(ws,archiv=False):
     """Leere Vorlage: Formeln und Formate in allen Datenzeilen, Gruppen per bedingter Formatierung."""
@@ -53,7 +56,7 @@ def leer_vorbereiten(ws,archiv=False):
             x=ws[f"{c}{r}"]; x.font=fnt(color="3F4641"); x.alignment=Alignment(horizontal="center" if c in CENTER else "left",vertical="center")
         ws[f"D{r}"].font=fnt(bold=True); ws[f"D{r}"].number_format='0;-0;"–"'
         ws[f"B{r}"].font=fnt(color=SEC); ws[f"C{r}"].font=fnt(color=SEC); ws[f"E{r}"].font=fnt(size=9,color=TER); ws[f"F{r}"].font=fnt(size=9,color=SEC)
-        ws[f"G{r}"].font=fnt(); ws[f"H{r}"].font=Font(name="Consolas",size=9,color=INK); ws[f"I{r}"].number_format='"●  "@'; ws[f"O{r}"].font=fnt(color=BLUE)
+        ws[f"G{r}"].font=fnt(bold=True,color="1E5E2E"); ws[f"H{r}"].font=fnt(); ws[f"I{r}"].font=Font(name="Consolas",size=9,color=INK); ws[f"J{r}"].number_format='"●  "@'; ws[f"P{r}"].font=fnt(color=BLUE)
         ws.row_dimensions[r].height=20
 
 def zeilen(ws,rows):
@@ -61,20 +64,20 @@ def zeilen(ws,rows):
     for x in rows:
         isg=x.get("g",False)
         ws.row_dimensions[r].height=20 if not (x.get("bem") and x.get("ai")) else 20
-        v={"B":x["pos"],"C":x["sap"],"D":x["stk"],"E":x.get("gr"),"F":x.get("typ"),"G":x["name"],"H":x.get("gps"),
-           "I":x.get("st"),"N":x.get("man") or "☐","J":x.get("wahl"),"K":x.get("kw"),"L":x.get("sz"),
-           "P":x.get("je"),"Q":x.get("moq"),"R":x.get("manu")}
+        v={"B":x["pos"],"C":x["sap"],"D":x["stk"],"E":x.get("gr"),"F":x.get("typ"),"G":x.get("gok"),"H":x["name"],"I":x.get("gps"),
+           "J":x.get("st"),"O":x.get("man") or "☐","K":x.get("wahl"),"L":x.get("kw"),"M":x.get("sz"),
+           "Q":x.get("je"),"R":x.get("moq"),"S":x.get("manu")}
         if not isg:
-            v["N"]=x.get("man") or "☐"
-            plz=f'COUNTIFS({rng("B")},$E{r},{rng("J")},"Platzhalter*")>0'
-            halter=f'(SUMIFS({rng("R")},{rng("E")},$E{r},{rng("F")},"WP-Halter")+COUNTIFS({rng("E")},$E{r},{rng("F")},"WP-Halter",{rng("R")},"")*Saetze*Faktor_WP)'
+            v["O"]=x.get("man") or "☐"
+            plz=f'COUNTIFS({rng("B")},$E{r},{rng("K")},"Platzhalter*")>0'
+            halter=f'(SUMIFS({rng("S")},{rng("E")},$E{r},{rng("F")},"WP-Halter")+COUNTIFS({rng("E")},$E{r},{rng("F")},"WP-Halter",{rng("S")},"")*Saetze*Faktor_WP)'
             fak=f'IF($F{r}="Bohrer",Faktor_Bohrer,IF($F{r}="Fräser",Faktor_Fraeser,IF($F{r}="WP-Halter",Faktor_WP,Faktor_Sonst)))'
-            calc=f'IF($F{r}="Wendeplatte",$P{r}*{halter}*Plattensaetze,$P{r}*Saetze*{fak})'
-            v["D"]=f'=IF({plz},0,ROUNDUP(IF($R{r}<>"",$R{r},{calc})/MAX(1,$Q{r}),0)*MAX(1,$Q{r}))'
+            calc=f'IF($F{r}="Wendeplatte",$Q{r}*{halter}*Plattensaetze,$Q{r}*Saetze*{fak})'
+            v["D"]=f'=IF({plz},0,ROUNDUP(IF($S{r}<>"",$S{r},{calc})/MAX(1,$R{r}),0)*MAX(1,$R{r}))'
         for c,_,_ in COLS:
             cell=ws[f"{c}{r}"]; cell.value=v.get(c)
-            cell.font=fnt(bold=isg and c in "BCDG", color=INK if (isg or c in "GD") else "3F4641")
-            cell.alignment=Alignment(horizontal="center" if c in CENTER else "left",vertical="center",indent=2 if (c=="G" and not isg) else 0)
+            cell.font=fnt(bold=isg and c in "BCDGH", color=INK if (isg or c in "HD") else "3F4641")
+            cell.alignment=Alignment(horizontal="center" if c in CENTER else "left",vertical="center",indent=2 if (c=="H" and not isg) else 0)
             cell.border=Border(bottom=thin)
             if isg:
                 cell.fill=fill(GRP)
@@ -83,62 +86,59 @@ def zeilen(ws,rows):
         ws[f"B{r}"].font=fnt(bold=isg,color=SEC)
         ws[f"E{r}"].font=fnt(size=9,color=TER)
         ws[f"F{r}"].font=fnt(size=9,color=SEC)
-        ws[f"H{r}"].font=Font(name="Consolas",size=9,color=INK)
-        pz=str(x.get("wahl") or "").startswith("Platzhalter")
-        if x.get("bem"): ws[f"M{r}"].value=x["bem"]
-        if x.get("ai"): ws[f"O{r}"].value="✦ "+x["ai"]
-        ws[f"O{r}"].font=fnt(color=BLUE)
-        ws[f"I{r}"].number_format='"●  "@'
+        ws[f"I{r}"].font=Font(name="Consolas",size=9,color=INK)
+        ws[f"G{r}"].font=fnt(bold=True,color="1E5E2E")
+        if x.get("bem"): ws[f"N{r}"].value=x["bem"]
+        if x.get("ai"): ws[f"P{r}"].value="✦ "+x["ai"]
+        ws[f"P{r}"].font=fnt(color=BLUE)
+        ws[f"J{r}"].number_format='"●  "@'
         ws[f"D{r}"].number_format='0;-0;"–"'
         if not isg: ws[f"D{r}"].font=fnt(bold=True)
-        if x.get("manu") is not None: ws[f"R{r}"].font=fnt(bold=True,color=BLUE)
+        if x.get("manu") is not None: ws[f"S{r}"].font=fnt(bold=True,color=BLUE)
         if isg: groups.append(r)
         r+=1
     return r-1
 
 def regeln(ws,last):
-    A=f"B{D0}:R{END}"
     cf=ws.conditional_formatting
-    cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="GPS geprüft"',font=Font(color=GREEN)))
-    cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Katalogwerte"',font=Font(color=BLUE)))
-    cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Richtwerte"',font=Font(color=AMBER)))
-    cf.add(f"I{D0}:I{END}",rule(f'$I{D0}="Manuell eingefügt"',font=Font(color=SEC)))
-    cf.add(f"N{D0}:N{END}",rule(f'$N{D0}="☑"',font=Font(color=BLUE,bold=True)))
+    cf.add(f"J{D0}:J{END}",rule(f'$J{D0}="GPS geprüft"',font=Font(color=GREEN)))
+    cf.add(f"J{D0}:J{END}",rule(f'$J{D0}="Katalogwerte"',font=Font(color=BLUE)))
+    cf.add(f"J{D0}:J{END}",rule(f'$J{D0}="Richtwerte"',font=Font(color=AMBER)))
+    cf.add(f"J{D0}:J{END}",rule(f'$J{D0}="Manuell eingefügt"',font=Font(color=SEC)))
+    cf.add(f"O{D0}:O{END}",rule(f'$O{D0}="☑"',font=Font(color=BLUE,bold=True)))
+    # G = vom Nutzer geprüft und freigegeben: „G“ in der schmalen Spalte G der Gruppenzeile -> hellgrün (vor dem Grau, stopIfTrue)
+    cf.add(f"G{D0}:G{END}",rule(gok(D0),fill=PatternFill(bgColor="E6F4EA"),font=Font(color="1E5E2E",bold=True),stopIfTrue=True))
     # Übergruppe = Pos. eingetragen und Gr. leer; Gr. befüllt = Unterposition (egal welche Pos.-Nummer)
     istg=f'$E{D0}=""'
     grp=lambda f=None: dict(fill=PatternFill(bgColor=GRP),font=f or Font(bold=True),border=Border(top=Side(style="thin",color=HL),bottom=thin))
-    for z in (f"B{D0}:L{END}",f"N{D0}:R{END}"): cf.add(z,rule(f'AND($B{D0}<>"",{istg})',**grp()))
-    cf.add(f"M{D0}:M{END}",rule(f'AND($B{D0}<>"",{istg},NOT(EXACT(LEFT(TRIM($M{D0}),1),"G")))',**grp(Font(color=INK))))
-    cf.add(f"B{D0}:R{END}",rule(f'$B{D0}<>""',border=Border(bottom=thin)))
-    cf.add(f"G{D0}:G{END}",rule(f'AND($B{D0}<>"",NOT({istg}))',font=Font(color=INK)))
-    # G = vom Nutzer geprüft und freigegeben: „G“ allein oder „G / Bemerkung“ (großes G, danach Leerzeichen oder /)
-    gok=f'AND($B{D0}<>"",$E{D0}="",EXACT(LEFT(TRIM($M{D0}),1),"G"),OR(LEN(TRIM($M{D0}))=1,MID(TRIM($M{D0}),2,1)=" ",MID(TRIM($M{D0}),2,1)="/"))'
-    cf.add(f"M{D0}:M{END}",rule(gok,fill=PatternFill(bgColor="E6F4EA"),font=Font(color="1E5E2E"),stopIfTrue=True))
-    cf.add(f"J{D0}:J{END}",rule(f'$J{D0}="Sonder"',font=Font(color=RED,bold=True)))
-    plz=f'OR(LEFT($J{D0},11)="Platzhalter",AND($E{D0}<>"",COUNTIFS($B${D0}:$B${END},$E{D0},$J${D0}:$J${END},"Platzhalter*")>0))'
-    for A2 in (f"B{D0}:M{END}",f"O{D0}:R{END}"): cf.add(A2,rule(plz,font=Font(italic=True,color=TER)))
-    cf.add(f"N{D0}:N{END}",rule(plz.replace("$J{D0}","$J"+str(D0)),font=Font(color=TER)))
-    alt=f'OR($J{D0}="wird nicht mehr gebraucht",AND($E{D0}<>"",COUNTIFS($B${D0}:$B${END},$E{D0},$J${D0}:$J${END},"wird nicht mehr gebraucht")>0))'
-    for A2 in (f"B{D0}:M{END}",f"O{D0}:R{END}"): cf.add(A2,rule(alt,font=Font(strike=True,color=TER)))
+    cf.add(f"B{D0}:S{END}",rule(f'AND($B{D0}<>"",{istg})',**grp()))
+    cf.add(f"B{D0}:S{END}",rule(f'$B{D0}<>""',border=Border(bottom=thin)))
+    cf.add(f"H{D0}:H{END}",rule(f'AND($B{D0}<>"",NOT({istg}))',font=Font(color=INK)))
+    cf.add(f"K{D0}:K{END}",rule(f'$K{D0}="Sonder"',font=Font(color=RED,bold=True)))
+    plz=f'OR(LEFT($K{D0},11)="Platzhalter",AND($E{D0}<>"",COUNTIFS($B${D0}:$B${END},$E{D0},$K${D0}:$K${END},"Platzhalter*")>0))'
+    for A2 in (f"B{D0}:N{END}",f"P{D0}:S{END}"): cf.add(A2,rule(plz,font=Font(italic=True,color=TER)))
+    cf.add(f"O{D0}:O{END}",rule(plz,font=Font(color=TER)))
+    alt=f'OR($K{D0}="wird nicht mehr gebraucht",AND($E{D0}<>"",COUNTIFS($B${D0}:$B${END},$E{D0},$K${D0}:$K${END},"wird nicht mehr gebraucht")>0))'
+    for A2 in (f"B{D0}:N{END}",f"P{D0}:S{END}"): cf.add(A2,rule(alt,font=Font(strike=True,color=TER)))
     # Validierungen
     for col,lst,tit,msg in [
-        ("I",'"Richtwerte,Katalogwerte,GPS geprüft,Manuell eingefügt"',"Schnittdaten",""),
-        ("N",'"☐,☑"',"✦ geändert","☑ = SKORTOOL prüft diese Position bei Punkt D neu."),
-        ("J",'"Standard,aus Katalog,Sonder,wird nicht mehr gebraucht,Platzhalter (in PPT ausgeblendet)"',"Werkzeugauswahl","„wird nicht mehr gebraucht“: SKORTOOL verschiebt die Gruppe ins Archiv und fragt nach neuer Pos.-Nummerierung."),
+        ("J",'"Richtwerte,Katalogwerte,GPS geprüft,Manuell eingefügt"',"Schnittdaten",""),
+        ("O",'"☐,☑"',"✦ geändert","☑ = SKORTOOL prüft diese Position bei Punkt D neu."),
+        ("K",'"Standard,aus Katalog,Sonder,wird nicht mehr gebraucht,Platzhalter (in PPT ausgeblendet)"',"Werkzeugauswahl","„wird nicht mehr gebraucht“: SKORTOOL verschiebt die Gruppe ins Archiv und fragt nach neuer Pos.-Nummerierung."),
         ("F",'"Bohrer,Fräser,WP-Halter,Wendeplatte,Aufnahme,Sonstiges"',"Typ","Bestimmt die Mengenformel. Igelfräser = WP-Halter, Stk. der Platte = alle Plattensitze.")]:
         dv=DataValidation(type="list",formula1=lst,allow_blank=True,showInputMessage=bool(msg),showErrorMessage=True,promptTitle=tit,prompt=msg,errorTitle="Ungültig",error="Bitte aus der Liste wählen.")
         ws.add_data_validation(dv); dv.add(f"{col}{D0}:{col}{END}")
-    dvm=DataValidation(allow_blank=True,showInputMessage=True,promptTitle="Bemerkung · G = geprüft",prompt="Nur in der Gruppenzeile: „G“ am Anfang = Gruppe zur Bearbeitung von dir geprüft (grün, zählt im Fortschritt). Komponenten gehören zur Gruppe, dort kein G. Bemerkung mit /, z. B. „G / Werkzeug passt“. Ändert SKORTOOL die Gruppe, nimmt es das G heraus.")
-    ws.add_data_validation(dvm); dvm.add(f"M{D0}:M{END}")
-    for col,tit,msg in [("P","Stk. je Werkzeug","Wie viele je Werkzeug: Bohrer/Halter meist 1, Wendeplatte = Plattensitze (Igelfräser: alle Sitze)."),("Q","Mindestbestellmenge","Stk. wird auf ein Vielfaches davon aufgerundet (z. B. Platten 10)."),
-                        ("R","Menge manuell","Leer = Formel. Eine Zahl ersetzt die gerechnete Menge (Stk.) dieser Zeile (bei WP-Haltern auch für die Platten).")]:
+    dvg=DataValidation(type="list",formula1='"G"',allow_blank=True,showInputMessage=True,showErrorMessage=True,promptTitle="G = geprüft",prompt="Nur in der Gruppenzeile: G = Gruppe zur Bearbeitung von dir geprüft und freigegeben (grün, zählt im Fortschritt). Komponenten bekommen kein G. Ändert SKORTOOL die Gruppe, löscht es das G.",errorTitle="Ungültig",error="Nur G oder leer.")
+    ws.add_data_validation(dvg); dvg.add(f"G{D0}:G{END}")
+    for col,tit,msg in [("Q","Stk. je Werkzeug","Wie viele je Werkzeug: Bohrer/Halter meist 1, Wendeplatte = Plattensitze (Igelfräser: alle Sitze)."),("R","Mindestbestellmenge","Stk. wird auf ein Vielfaches davon aufgerundet (z. B. Platten 10)."),
+                        ("S","Menge manuell","Leer = Formel. Eine Zahl ersetzt die gerechnete Menge (Stk.) dieser Zeile (bei WP-Haltern auch für die Platten).")]:
         dv=DataValidation(type="whole",operator="greaterThanOrEqual",formula1="0",allow_blank=True,showInputMessage=True,promptTitle=tit,prompt=msg)
         ws.add_data_validation(dv); dv.add(f"{col}{D0}:{col}{END}")
-    for c in "PQR":
+    for c in "QRS":
         for r in range(D0,last+1):
             if ws[f"B{r}"].value is not None and ws[f"E{r}"].value is not None: ws[f"{c}{r}"].fill=fill(INP)
     ws.freeze_panes=f"A{D0}"
-    ws.auto_filter.ref=f"B{H}:R{last}"
+    ws.auto_filter.ref=f"B{H}:S{last}"
     ws.page_setup.orientation="landscape"; ws.page_setup.fitToWidth=1; ws.page_setup.fitToHeight=0
     ws.sheet_properties.pageSetUpPr.fitToPage=True
     ws.print_title_rows=f"{H}:{H}"
@@ -154,7 +154,7 @@ rows=[
  dict(pos=22,sap="[SAP]",stk=None,je=1,gr=20,typ="Aufnahme",name="Hydrodehnspannfutter",moq=1,manu=2),
  dict(g=1,pos=30,sap=5168847,stk=1,name="Stufe Ø12/Ø18 in einem Zug (OP20)",gps="Z 2 · vc 70 · fn 0,12",st="Manuell eingefügt",man="☐",wahl="Sonder",bem="Zeichnung folgt",ai="Sonderzeichnung anfragen"),
  dict(pos=31,sap="[SAP]",stk=None,je=1,gr=30,typ="Bohrer",name="Sonder-Stufenbohrer",moq=2),
- dict(g=1,pos=40,sap=5168847,stk=1,name="Schulter schruppen, Igelfräser (OP20)",gps="Z 4 · vc 180 · fz 0,12 · ap 40 · ae 12",st="GPS geprüft",man="☐",wahl="Standard",kw="GPS  14,5 kW · 290 Nm",sz=25,bem="G / Igelfräser passt"),
+ dict(g=1,pos=40,sap=5168847,stk=1,name="Schulter schruppen, Igelfräser (OP20)",gps="Z 4 · vc 180 · fz 0,12 · ap 40 · ae 12",st="GPS geprüft",man="☐",wahl="Standard",kw="GPS  14,5 kW · 290 Nm",sz=25,gok="G",bem="Igelfräser passt"),
  dict(pos=41,sap="[SAP]",stk=None,je=1,gr=40,typ="WP-Halter",name="Igelfräser Ø50, 4 Reihen",moq=1),
  dict(pos=42,sap="[SAP]",stk=None,je=24,gr=40,typ="Wendeplatte",name="Wendeschneidplatte (alle 24 Sitze)",moq=10),
  dict(g=1,pos=50,sap=5168847,stk=1,name="Entgraten Kontur (OP20)",st="Richtwerte",man="☐",wahl="Platzhalter (in PPT ausgeblendet)",bem="nicht in PPT"),
@@ -195,7 +195,7 @@ for i,(nm,lab,val,hint) in enumerate(sets):
     c=ws[f"F{r}"]; c.value=val; c.font=fnt(bold=True,color=BLUE); c.fill=fill(INP); c.alignment=Alignment(horizontal="center",vertical="center")
     c.border=Border(bottom=Side(style="thin",color="FFFFFF"))
     wb.defined_names[nm]=DefinedName(nm,attr_text=f"Tabelle1!$F${r}")
-    if hint: ws[f"G{r}"]=hint; ws[f"G{r}"].font=fnt(size=9,color=TER); ws[f"G{r}"].alignment=Alignment(vertical="center",indent=1)
+    if hint: ws[f"H{r}"]=hint; ws[f"H{r}"].font=fnt(size=9,color=TER); ws[f"H{r}"].alignment=Alignment(vertical="center",indent=1)
 # G ist breit; Eingabefeld schmaler wirken lassen: Text links ausrichten
 dvn=DataValidation(type="whole",operator="greaterThanOrEqual",formula1="0",allow_blank=False,showErrorMessage=True,error="Ganze Zahl ≥ 0")
 ws.add_data_validation(dvn); dvn.add("F5:F10")
@@ -211,35 +211,35 @@ if LEER:
          (20,5168847,None,None,"Beispiel – nächste Gruppe (OP20)",None,None,"Beispiel, überschreiben")]
     for i,(b,c,e,f,g,pj,q,m) in enumerate(bsp):
         r=D0+i
-        for k,v in zip("BCEFGPQM",(b,c,e,f,g,pj,q,m)): ws[f"{k}{r}"].value=v
-        ws[f"N{r}"].value="☐"
-        if e is not None: ws[f"G{r}"].alignment=Alignment(vertical="center",indent=2)
+        for k,v in zip("BCEFHQRN",(b,c,e,f,g,pj,q,m)): ws[f"{k}{r}"].value=v
+        ws[f"O{r}"].value="☐"
+        if e is not None: ws[f"H{r}"].alignment=Alignment(vertical="center",indent=2)
 regeln(ws,last)
 
-# Übersicht: kompakter Block I:K (drei gleich breite Spalten), oben Freigabe-Balken, darunter 3 × 3 Kacheln
-ws["Q2"]='=SUMPRODUCT((C12:C300=5168847)*(E12:E300="")*(LEFT(J12:J300,11)<>"Platzhalter")*(J12:J300<>"wird nicht mehr gebraucht"))'; ws["Q2"].font=fnt(size=8,color="FFFFFF")   # Hilfswert: aktive Gruppen
+# Übersicht: kompakter Block J:L (drei gleich breite Spalten), oben Freigabe-Balken, darunter 3 × 3 Kacheln
+ws["Q2"]='=SUMPRODUCT((C12:C300=5168847)*(E12:E300="")*(LEFT(K12:K300,11)<>"Platzhalter")*(K12:K300<>"wird nicht mehr gebraucht"))'; ws["Q2"].font=fnt(size=8,color="FFFFFF")   # Hilfswert: aktive Gruppen
 ws["R2"]='=IF(Q2=0,0,Q3/Q2)'; ws["R2"].font=fnt(size=8,color="FFFFFF")    # Hilfswert: Anteil
-ws["Q3"]='=SUMPRODUCT((C12:C300=5168847)*(E12:E300="")*(LEFT(J12:J300,11)<>"Platzhalter")*(J12:J300<>"wird nicht mehr gebraucht")*EXACT(LEFT(TRIM(M12:M300),1),"G")*(((LEN(TRIM(M12:M300))=1)+(MID(TRIM(M12:M300),2,1)=" ")+(MID(TRIM(M12:M300),2,1)="/"))>0))'; ws["Q3"].font=fnt(size=8,color="FFFFFF")  # Hilfswert: Gruppen mit G
-ws["I2"]="FREIGABE MIT G"; ws["I2"].font=fnt(size=8,bold=True,color="8A928B"); ws["I2"].alignment=Alignment(vertical="bottom")
-ws.merge_cells("J2:K2")
-ws["J2"]='=TEXT(R2,"0 %")&"  ·  "&Q3&" von "&Q2&" Gruppen"'
-ws["J2"].font=fnt(size=9,bold=True,color=SEC); ws["J2"].alignment=Alignment(horizontal="right",vertical="bottom")
-ws.merge_cells("I3:K3")
-ws["I3"]='=REPT("█",ROUND(R2*54,0))&REPT("░",54-ROUND(R2*54,0))'
-ws["I3"].font=Font(name="Consolas",size=9,color=TER); ws["I3"].alignment=Alignment(vertical="center",shrink_to_fit=True)
+ws["Q3"]='=SUMPRODUCT((C12:C300=5168847)*(E12:E300="")*(LEFT(K12:K300,11)<>"Platzhalter")*(K12:K300<>"wird nicht mehr gebraucht")*(UPPER(TRIM(G12:G300))="G"))'; ws["Q3"].font=fnt(size=8,color="FFFFFF")  # Hilfswert: Gruppen mit G
+ws["J2"]="FREIGABE MIT G"; ws["K2"].font=fnt(size=8,bold=True,color="8A928B"); ws["K2"].alignment=Alignment(vertical="bottom")
+ws.merge_cells("K2:L2")
+ws["K2"]='=TEXT(R2,"0 %")&"  ·  "&Q3&" von "&Q2&" Gruppen"'
+ws["K2"].font=fnt(size=9,bold=True,color=SEC); ws["K2"].alignment=Alignment(horizontal="right",vertical="bottom")
+ws.merge_cells("J3:L3")
+ws["J3"]='=REPT("█",ROUND(R2*54,0))&REPT("░",54-ROUND(R2*54,0))'
+ws["J3"].font=Font(name="Consolas",size=9,color=TER); ws["J3"].alignment=Alignment(vertical="center",shrink_to_fit=True)
 cf=ws.conditional_formatting
-for z in ("I3:K3","J2:K2"):
+for z in ("J3:L3","K2:L2"):
     cf.add(z,rule("$R$2>=1",font=Font(color=GREEN),stopIfTrue=True))
     cf.add(z,rule("$R$2>=0.5",font=Font(color=AMBER),stopIfTrue=True))
     cf.add(z,rule("$Q$2>0",font=Font(color=RED),stopIfTrue=True))
 ws.row_dimensions[3].height=18
-ws["I4"]="ÜBERSICHT"; ws["I4"].font=fnt(size=8,bold=True,color="8A928B"); ws["I4"].alignment=Alignment(vertical="bottom")
-kpis=[["=COUNTIF(C12:C300,5168847)","Gruppen"],['=COUNTIF(I12:I300,"GPS geprüft")',"GPS geprüft"],['=COUNTIF(I12:I300,"Katalogwerte")',"Katalogwerte"],
-      ['=COUNTIF(I12:I300,"Richtwerte")',"Richtwerte"],['=COUNTIF(J12:J300,"Sonder")',"Sonder"],["=Q3","G geprüft"],
-      ['=COUNTIF(N12:N300,"☑")',"✦ geändert"],["=Saetze","Werkzeugsätze"],['=COUNTIF(Archiv!C12:C300,5168847)','=IF(COUNTIF(Archiv!C12:C300,5168847)>0,"Archiv · Pos. neu?","Archiv")']]
+ws["J4"]="ÜBERSICHT"; ws["J4"].font=fnt(size=8,bold=True,color="8A928B"); ws["J4"].alignment=Alignment(vertical="bottom")
+kpis=[["=COUNTIF(C12:C300,5168847)","Gruppen"],['=COUNTIF(J12:J300,"GPS geprüft")',"GPS geprüft"],['=COUNTIF(J12:J300,"Katalogwerte")',"Katalogwerte"],
+      ['=COUNTIF(J12:J300,"Richtwerte")',"Richtwerte"],['=COUNTIF(K12:K300,"Sonder")',"Sonder"],["=Q3","G geprüft"],
+      ['=COUNTIF(O12:O300,"☑")',"✦ geändert"],["=Saetze","Werkzeugsätze"],['=COUNTIF(Archiv!C12:C300,5168847)','=IF(COUNTIF(Archiv!C12:C300,5168847)>0,"Archiv · Pos. neu?","Archiv")']]
 weiss=Side(style="thick",color="FFFFFF")
 for i,(f,lab) in enumerate(kpis):
-    c="IJK"[i%3]; r=5+2*(i//3)
+    c="JKL"[i%3]; r=5+2*(i//3)
     z,t=ws[f"{c}{r}"],ws[f"{c}{r+1}"]
     z.value=f; t.value=lab
     z.font=fnt(size=15,bold=True,color=GREEN if lab=="G geprüft" else (RED if lab=="Sonder" else INK)); t.font=fnt(size=8.5,color=SEC)
@@ -265,6 +265,7 @@ L=[("Spalte / Feld","Wert","Bedeutung"),
  ("Pos.","10, 20 … / 11, 12 …","Übergruppen in Zehnerschritten (10, 20 …), Unterpositionen darunter (11, 21, 35 …). Ob eine Zeile Übergruppe ist, entscheidet nur Gr.: leer = Übergruppe (grau, fett, Stk. 1), befüllt = Unterposition. Leere Zeilen bleiben weiß."),
  ("Gr.","Pos. der Gruppe","Zeigt, zu welcher Gruppe eine Komponente gehört (für Formeln und Archiv)."),
  ("Typ","Bohrer, Fräser, WP-Halter, Wendeplatte, Aufnahme, Sonstiges","Bestimmt die Mengenformel. Igelfräser = WP-Halter; bei der Platte steht unter je Wkz. die Zahl aller Plattensitze."),
+ ("G","G oder leer","Schmale Spalte vor der Bestellbezeichnung. „G“ nur in der Gruppenzeile = Werkzeuggruppe zur Bearbeitung von Ihnen geprüft und freigegeben, Zelle wird hellgrün. Komponenten gehören zur Gruppe und bekommen kein G (zählt dort nicht). Nur Sie setzen das G. Ändert SKORTOOL später etwas an der Gruppe, löscht es das G."),
  ("GPS-Daten","leer / „Z … · vc … · fz/fn … · ap … · ae …“","Leer = noch keine GPS-Werte. Bei Fräsern und Bohrern steht die Zähnezahl Z vorne, bei Fräsern am Ende die Eingriffsbreite ae (mm)."),
  ("Schnittdaten","Richtwerte · Katalogwerte · GPS geprüft","Herkunft der Schnittwerte; füllt SKORTOOL."),
  ("","Manuell eingefügt","Sie haben die Werte selbst eingetragen; SKORTOOL lässt sie stehen."),
@@ -274,7 +275,7 @@ L=[("Spalte / Feld","Wert","Bedeutung"),
  ("","Platzhalter (in PPT ausgeblendet)","Bleibt in der Liste (grau kursiv), wird nicht bestellt und in der PPT ausgeblendet."),
  ("kW · Nm","GPS … / CV …","Schnittleistung und Drehmoment, Quelle GPS oder CutView davor."),
  ("Standzeit min","Zahl","Standzeit je Schneide bzw. Werkzeug in Minuten (aus GPS, Katalog oder CutView)."),
- ("Bemerkungen","Freitext · G / …","Normale Bemerkungen. „G“ am Anfang (z. B. „G / Werkzeug passt“) nur in der Gruppenzeile = Werkzeuggruppe zur Bearbeitung von Ihnen geprüft und freigegeben, Zelle wird hellgrün. Komponenten gehören zur Gruppe und bekommen kein G (zählt dort nicht). Nur Sie setzen das G. Ändert SKORTOOL später etwas an der Gruppe, nimmt es das G heraus, der Text nach / bleibt."),
+ ("Bemerkungen","Freitext","Normale Bemerkungen."),
  ("Freigabe mit G","Balken über der Übersicht","Anteil der aktiven Gruppen (ohne Platzhalter und Archiv) mit G: unter 50 % rot, ab 50 % gelb, 100 % grün."),
  ("✦ Arbeitsschritte","Freitext","Arbeitsschritte und Hinweise für SKORTOOL (blau), kommen nicht in die PPT."),
  ("Werkzeugsätze","Einstellung","Anzahl kompletter Sätze; alle Mengen rechnen damit."),
