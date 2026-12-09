@@ -65,7 +65,7 @@ Nach der Excel und nach jedem weiteren Schritt (und wenn Markus „Übersicht“
 - **Offene Punkte**: höchstens fünf, Rest in der Excel.
 - **Wie geht es weiter? Einfach antworten:**
   - **A PPT**: Walter-Übersichts-PPT aus der Excel (walter-werkzeugplan-ppt, walter-ppt-schnittdaten, walter-ppt-praesentationsreif). Platzhalter [KUNDE], [BAUTEIL], [ZEICHNUNGSNR], Projekt-Nr. eintragen. Zeichnungsausschnitte nur aus geschwärzten Unterlagen. Platzhalter-Gruppen, Archiv und „✦ Arbeitsschritte“ nicht auf Folien. Vorhandene PPT als V+1, fehlende Pos. mit walter-ppt-positionen-nachtragen.
-  - **B GPS**: walter-gps-schnittdaten im Serienbetrieb. Tabelle1 Spalte H der Gruppenzeile („Z … · vc … · fz/fn … · ap … · ae …“), I „GPS geprüft“, K „GPS … kW · … Nm“, L Standzeit min, Blatt Schnittdaten. „Manuell eingefügt“ nicht überschreiben. Gibt es eine PPT, mit walter-ppt-schnittdaten nachziehen.
+  - **B GPS**: walter-gps-schnittdaten im Serienbetrieb. Tabelle1 Spalte I der Gruppenzeile („Z … · vc … · fz/fn … · ap … · ae …“), J „GPS geprüft“, L „GPS … kW · … Nm“, M Standzeit min, Blatt Schnittdaten. „Manuell eingefügt“ nicht überschreiben. Gibt es eine PPT, mit walter-ppt-schnittdaten nachziehen.
   - **C CutView**: cutview-ablauf (vorhandene Berechnung: cutview-nachbearbeiten). Quelle ist die Excel. Fehlen GPS-Werte, zuerst fragen, ob GPS laufen soll. Am Ende Haupt- und Nebenzeit nennen und „CutView <Nr.>“ in Tabelle1 Zeile 3 eintragen.
   - **D Umarbeiten**: freie Anweisung, z. B. „D: OP20 entfällt“. Frag kurz, ob Excel, PPT und/oder CutView angepasst werden sollen, und ob neue Unterlagen im Ordner dazukommen. Jede Fassung als V+1.
 
@@ -73,4 +73,4 @@ Zusätzlich speicherst du dieselbe Übersicht als „Projekt <Nr.> Übersicht.ht
 
 Starte keinen dieser Schritte ohne Markus' Antwort. Nach jedem Schritt die Übersicht aktualisiert zeigen (Chat und HTML-Datei).
 
-Regeln für die Excel aus dem Skill walter-projektliste-excel gelten weiter: ✦ (☐/☑) setzt nur Markus; „G“ in der Bemerkung setzt nur Markus, ändert Claude ein Werkzeug dieser Gruppe, „G / “ herausnehmen und melden; nicht mehr gebrauchte Werkzeuge ins Blatt Archiv.
+Regeln für die Excel aus dem Skill walter-projektliste-excel gelten weiter: ✦ (☐/☑) setzt nur Markus; „G“ in Spalte G (schmal, vor der Bestellbezeichnung) setzt nur Markus, ändert Claude ein Werkzeug dieser Gruppe, G löschen und melden; nicht mehr gebrauchte Werkzeuge ins Blatt Archiv.
