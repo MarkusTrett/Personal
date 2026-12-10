@@ -73,7 +73,43 @@
     $('swOk').onchange = () => { $('swZip').disabled = $('swEinzeln').disabled = !$('swOk').checked; };
     $('swZip').onclick = () => speichern(true); $('swEinzeln').onclick = () => speichern(false);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') $('swDlg').hidden = true; });
+    aufbau();
   };
+
+  /* ---- Aufbau wie Excel-Vorlage und Projektstart (Wunsch 10.12.2026): Kopf mit Titel, links Schritt-Karten, rechts Laufkarte ---- */
+  const TITEL = ['Dateien laden', 'Prüfen und schwärzen', 'Herunterladen'];
+  function aufbau() {
+    const top = document.querySelector('.top');
+    top.querySelector('h1').outerHTML = '<div class="swKopf"><div class="swE">Walter · SKORTOOL</div><h1>Kundendaten schwärzen</h1><p>Zeichnung, STEP und Ablauf laden, Vorschläge prüfen, als ZIP herunterladen. Alles bleibt auf diesem Gerät.</p></div>';
+    const panel = document.querySelector('.panel');
+    [1, 2, 3].forEach(n => {
+      const pane = $('pane' + n), k = document.createElement('section');
+      k.className = 'swKarte'; k.dataset.n = n;
+      k.innerHTML = `<button type="button" class="swKH" aria-controls="pane${n}"><span class="swNum">${n}</span><b>${TITEL[n - 1]}</b><small id="swKs${n}"></small></button>`;
+      panel.insertBefore(k, pane); k.appendChild(pane);
+      k.querySelector('.swKH').onclick = () => { if (S.schritt !== n) $('tab' + n).click(); };
+    });
+    const v = document.querySelector('.viewer');
+    v.insertAdjacentHTML('afterbegin', `<div class="swLauf"><div class="swLK"><div><small>Laufkarte · Schwärzen</small><div class="swNo" id="swLNo">Projekt —</div></div><div class="swStempel" id="swStempel">Noch nichts geschwärzt</div></div><div class="swRows" id="swRows"></div></div>`);
+    v.insertAdjacentHTML('beforeend', '<div class="swAct" id="swAct"><span class="msg" id="swActT"></span></div>');
+    $('swAct').prepend($('swGo'), $('swNeu'));
+    $('swNr').addEventListener('input', laufkarte);
+  }
+  function laufkarte() {
+    if (!$('swRows')) return;
+    const n = projNr(); $('swLNo').textContent = 'Projekt ' + (n || '—'); $('swLNo').classList.toggle('leer', !n);
+    const alle = gruppen().reduce((a, g) => a + summe(g[2]), 0);
+    $('swStempel').textContent = alle ? stellen(alle) + ' geschwärzt' : (S.stepAnon ? 'STEP bereinigt' : 'Noch nichts geschwärzt');
+    $('swStempel').classList.toggle('leer', !alle && !S.stepAnon);
+    const z = [];
+    gruppen().forEach(([t, name, ps]) => { const leer = ps.filter(p => !U.aktivAuf(p.nr)).length; z.push([{ '2D': 'Zeichnung', 'ABLAUF': 'Ablauf', 'SONST.': 'Sonstiges' }[t], name, leer ? leer + (leer === 1 ? ' Seite' : ' Seiten') + ' ohne Schwärzung' : '✓ ' + stellen(summe(ps)), leer ? 'offen' : 'ok']); });
+    if (S.stepAnon) z.push(['3D-Modell', 'Bauteil_anonym.step', '✓ ohne Kopfdaten', 'ok']);
+    $('swRows').innerHTML = z.length ? z.map(r => `<div>${r[0]}</div><div><code>${esc(r[1])}</code></div><div class="${r[3]}">${esc(r[2])}</div>`).join('') : '<div class="swLeer">Noch keine Dateien geladen.</div>';
+    $('swActT').textContent = etwasDa() ? zipName() : 'Erst Dateien laden.';
+    [1, 2, 3].forEach(i => { const k = document.querySelector(`.swKarte[data-n="${i}"]`); if (!k) return;
+      k.classList.toggle('an', S.schritt === i); k.classList.toggle('ok', $('tab' + i).classList.contains('done'));
+      $('swKs' + i).textContent = $('tab' + i + 's').textContent; });
+  }
 
   FS.nachListen = function () {
     if (!U) return;
@@ -89,6 +125,7 @@
     const ohne = S.pdf ? S.pdf.pages.filter(p => !U.aktivAuf(p.nr)) : [];
     $('swWarn').hidden = !ohne.length; $('swWarn').textContent = ohne.length ? 'Nichts geschwärzt auf: ' + ohne.map(U.seitenName).join(', ') + '. Bitte in Schritt 2 prüfen.' : '';
     $('swGo').disabled = !etwasDa();
+    laufkarte();
     const h = $('vHint'); if (h && /Claude/.test(h.textContent)) h.textContent = h.textContent.replace(/ Ohne Zeichnung fehlen Claude[^.]*\./, '');
   };
 

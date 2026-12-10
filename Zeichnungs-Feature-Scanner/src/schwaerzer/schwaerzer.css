@@ -12,3 +12,52 @@ body.sw #pane3 > :not(#swPane) { display: none !important; }
 .swList li.warn .pill { background: color-mix(in srgb, var(--gelb) 22%, var(--c2)); color: var(--gelb); }
 #swGo { background: var(--gruen); color: #000; }
 #swGo:disabled { opacity: .45; }
+
+/* ---- Aufbau wie Excel-Vorlage und Projektstart, grau und Apple-like (Wunsch 10.12.2026) ----
+   Links Schritt-Karten (nur die aktive ist offen), rechts Laufkarte mit Projekt-Nr., Stempel, Dateien, Vorschau und Aktionsleiste. Keine Schrittfarben: alles grau. */
+body.sw, body.sw[data-step] , body.sw .steps button { --step: var(--ink); --step-ink: var(--bg); --blau: var(--ink); --gruen: var(--ink); --gelb: var(--ink); --ok: var(--ink); }
+:root[data-theme="light"] body.sw { --bg: #f5f5f7; --c1: #fff; --c2: #f5f5f7; --c3: #e8e8ed; --c4: #d2d2d7; --ink: #1d1d1f; --muted: #6e6e73; --ter: #86868b; --line: #d2d2d7; --gelb: #1d1d1f; --ok: #1d1d1f; --warn: #86868b; --warn-soft: #f5f5f7; --accent-soft: #f5f5f7;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; background: var(--bg); }
+body.sw .steps, body.sw .glow, body.sw .marke { display: none; }
+body.sw .top { align-items: flex-end; padding: 12px 2px 18px; }
+.swKopf .swE { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.swKopf h1 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.1; margin: 2px 0 0; font-weight: 600; letter-spacing: -.02em; }
+.swKopf p { margin: 6px 0 0; color: var(--muted); max-width: 70ch; font-size: 15px; }
+body.sw .top .chip { order: 2; } body.sw .top .ver { display: none; } body.sw .themeBtn { order: 3; }
+body.sw .chip::before { background: var(--muted); box-shadow: none; }
+body.sw .work { grid-template-columns: minmax(340px, 5fr) minmax(0, 7fr); gap: 24px; }
+@media (max-width: 980px) { body.sw .work { grid-template-columns: minmax(0, 1fr); } }
+body.sw .panel { order: -1; padding: 16px; gap: 12px; }
+.swKarte { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line), inset 3px 0 0 var(--c4); background: var(--c1); }
+.swKarte.an { box-shadow: inset 0 0 0 1px var(--line), inset 3px 0 0 var(--ink); }
+.swKarte > .pane { padding: 4px 16px 16px 19px; }
+.swKH { appearance: none; border: 0; background: transparent; color: var(--ink); font: inherit; width: 100%; display: grid; grid-template-columns: 24px auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 14px 16px 14px 19px; text-align: left; cursor: pointer; }
+.swKH b { font-size: 15px; font-weight: 600; } .swKH small { color: var(--muted); font-size: 13px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.swNum { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--font); background: var(--c3); color: var(--muted); }
+.swKarte.an .swNum { background: var(--ink); color: var(--bg); }
+.swKarte.ok .swNum { background: var(--ink); color: var(--bg); font-size: 0; } .swKarte.ok .swNum::before { content: "✓"; font-size: 12px; }
+.swKarte:not(.an) .swKH:hover b { text-decoration: underline; }
+body.sw .pane h2 { font-size: 18px; } body.sw #pane2 .grp h2, body.sw #swPane h2 { display: none; }
+body.sw .kv dd { text-decoration-color: var(--muted); }
+/* Laufkarte */
+body.sw .viewer { padding: 0; overflow: hidden; gap: 0; }
+body.sw .viewer > .vbar, body.sw .viewer > .vbody, body.sw .viewer > .hint { margin: 0 20px; }
+body.sw .viewer > .vbar { margin-top: 14px; } body.sw .viewer > .vbody { margin-top: 12px; } body.sw .viewer > .hint { margin-bottom: 12px; }
+.swLK { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; padding: 18px 20px; border-bottom: 2px solid var(--ink); }
+.swLK small { display: block; color: var(--muted); font-size: 13px; }
+.swNo { font: 500 clamp(30px, 4vw, 44px)/1 var(--mono); letter-spacing: -.02em; } .swNo.leer { color: var(--ter); }
+.swStempel { border: 2px solid var(--ink); color: var(--ink); border-radius: 6px; padding: 4px 10px; font-weight: 600; font-size: 14px; transform: rotate(-3deg); white-space: nowrap; }
+.swStempel.leer { border-color: var(--c4); color: var(--ter); }
+.swRows { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; font-size: 14px; }
+.swRows > div { padding: 8px 20px; border-bottom: 1px solid var(--line); min-width: 0; }
+.swRows > div:nth-child(3n+1) { color: var(--muted); padding-right: 0; } .swRows code { font: 13px var(--mono); overflow-wrap: anywhere; }
+.swRows .ok { font-weight: 500; } .swRows .offen { color: var(--muted); }
+.swRows .swLeer { grid-column: 1 / -1; color: var(--muted) !important; }
+.swAct { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 20px; background: var(--c1); border-top: 1px solid var(--line); }
+.swAct .msg { font-size: 13px; color: var(--muted); }
+body.sw #swGo { background: var(--ink); color: var(--bg); width: auto; padding: 11px 18px; }
+body.sw #swNeu { background: var(--c1); box-shadow: inset 0 0 0 1px var(--line); padding: 11px 18px; }
+body.sw .btn.pri { background: var(--ink); color: var(--bg); box-shadow: none; }
+body.sw .stage { background: var(--c2); }
+/* gelbe Schwärz-Häkchen und Hinweise grau */
+:root[data-theme="light"] body.sw .swList li.warn .pill { background: var(--c3); color: var(--ink); }

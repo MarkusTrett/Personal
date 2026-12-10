@@ -45,7 +45,7 @@ sw_app = sw_app.replace("if (typeof module !== 'undefined') module.exports = FS;
 sw_daten = ("window.FS_SCHWAERZER=true;window.FS_BEISPIEL_PDF='%s';window.FS_BEISPIEL_STEP='%s';" %
             (b64("beispiel", "Flansch_MB-4711-03.pdf"), b64("beispiel", "Flansch_MB-4711-03.step")))
 sw_inhalt = ("<title>SKORTOOL Schwärzer</title>\n"
-             '<meta name="claude:search" content="Werkzeug zum Schwärzen von Kundendaten in Zeichnungen, Arbeitsplänen und STEP-Modellen direkt im Browser. Man lädt Dateien, prüft vorgeschlagene Schwärzungen und lädt alles als ZIP herunter. Heller Werkstatt-Look mit weißen Karten und Walter-Farben, abends automatisch dunkel. Auch Anonymisierer oder Redaktionswerkzeug.">\n'
+             '<meta name="claude:search" content="Werkzeug zum Schwärzen von Kundendaten in Zeichnungen, Arbeitsplänen und STEP-Modellen direkt im Browser. Man lädt Dateien, prüft vorgeschlagene Schwärzungen und lädt alles als ZIP herunter. Aufbau wie eine Laufkarte: links Schritt-Karten, rechts Projekt-Nr., Dateien und Vorschau, grau und schlicht, abends automatisch dunkel. Auch Anonymisierer oder Redaktionswerkzeug.">\n'
              '<meta name="claude:viewport-fit-sides" content="cover">\n'
              "<style>\n" + css + lies("src", "schwaerzer", "schwaerzer.css") + "</style>\n" + thema + body.replace("<h1>SKORTOOL</h1>", "<h1>SKORTOOL Schwärzer</h1>") +
              "\n<script>/* pdf.js 3.11.174, Apache-2.0, Mozilla */\n" + pdfjs + "</script>\n"
