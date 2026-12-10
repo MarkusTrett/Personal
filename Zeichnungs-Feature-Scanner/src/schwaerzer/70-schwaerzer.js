@@ -57,10 +57,10 @@
       </div>
       <label class="f">Projekt-Nr. (optional, nur für den ZIP-Namen)<input type="text" id="swNr" placeholder="z. B. 4711" autocomplete="off"></label>
       <button class="btn pri big" id="swGo">Alle Seiten prüfen und herunterladen (ZIP)</button>
-      <button class="btn" id="swNeu">Neu beginnen</button>
+      <button class="btn" id="swNeu">Leeren</button>
     </div>`);
     $('swNr').oninput = () => { nr = $('swNr').value; };
-    $('swGo').onclick = pruefen; $('swNeu').onclick = () => { U.leeren(); U.schritt(1); };
+    $('swGo').onclick = pruefen; $('swNeu').onclick = allesLeeren;
     document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="swDlg" hidden><div class="dlg breit" role="dialog" aria-modal="true" aria-labelledby="swT">
       <h2 id="swT">Freigabe: Das wird gespeichert</h2>
       <p class="muted">Bitte jede Seite prüfen, ob noch Kundendaten zu sehen sind. Gespeichert wird nur, was hier steht.</p>
@@ -94,6 +94,15 @@
     v.insertAdjacentHTML('beforeend', '<div class="swAct" id="swAct"><span class="msg" id="swActT"></span></div>');
     $('swAct').prepend($('swGo'), $('swNeu'));
     $('swNr').addEventListener('input', laufkarte);
+    document.querySelector('.themeBtn').insertAdjacentHTML('beforebegin', '<button type="button" class="swLeerBtn" id="swLeeren" title="Alle Dateien, Schwärzungen, Begriffe und die Projekt-Nr. entfernen">⌫  Leeren</button>');
+    $('swLeeren').onclick = allesLeeren;
+  }
+  /* Leeren (Wunsch 10.12.2026): Dateien, Schwärzungen, Begriffe und Projekt-Nr. weg, zurück zu Schritt 1 */
+  function allesLeeren() {
+    U.leeren(); nr = ''; $('swNr').value = ''; $('begriffe').value = '';
+    try { localStorage.removeItem('fs.begriffe'); } catch (e) {}
+    $('swDlg').hidden = true; U.schritt(1); laufkarte();
+    FS.toast('Alles geleert: Dateien, Schwärzungen, Begriffe und Projekt-Nr. sind entfernt.', 5000);
   }
   function laufkarte() {
     if (!$('swRows')) return;
